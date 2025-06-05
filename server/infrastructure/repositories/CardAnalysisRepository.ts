@@ -4,11 +4,11 @@ import { CardAnalysis } from '../../domain/entities/Card';
 import { storage } from '../../storage';
 
 export class CardAnalysisRepository implements ICardAnalysisRepository {
-  async save(analysis: Omit<CardAnalysis, 'id'>): Promise<CardAnalysis> {
+  async save(analysis: Omit<CardAnalysis, 'id'>, userId?: string): Promise<CardAnalysis> {
     const insertData = {
+      userId: userId || null,
       fileName: analysis.fileName,
       cardName: analysis.card.name,
-      cardSet: analysis.card.set,
       cardNumber: analysis.card.number || null,
       rarity: analysis.card.rarity || null,
       year: analysis.card.year || null,
