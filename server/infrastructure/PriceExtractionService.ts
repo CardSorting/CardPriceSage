@@ -5,6 +5,28 @@ import { IPriceExtractionService, PriceMatch, ExtractionContext } from '../domai
 import { SearchResult } from '../domain/services/IPriceSearchService';
 
 export class PriceExtractionService implements IPriceExtractionService {
+  
+  async extractPrices(searchResults: SearchResult[], card: any): Promise<any[]> {
+    console.log(`=== PRICE EXTRACTION ACTIVATED ===`);
+    console.log(`Processing ${searchResults.length} search results for ${card.name}`);
+    
+    const allPrices = [];
+    
+    for (const result of searchResults) {
+      const context = {
+        cardName: card.name,
+        setName: card.set,
+        cardNumber: card.number,
+        targetCondition: card.condition || 'Near Mint'
+      };
+      
+      const extractedPrices = this.extractPricesFromResult(result, context);
+      allPrices.push(...extractedPrices);
+    }
+    
+    console.log(`Extracted ${allPrices.length} total price matches`);
+    return allPrices;
+  }
   private readonly pricePatterns = [
     // High priority - specific pricing contexts
     { pattern: /available\s+for\s+\$(\d+(?:\.\d{1,2})?)/gi, priority: 'high' as const, type: 'specific' as const },
