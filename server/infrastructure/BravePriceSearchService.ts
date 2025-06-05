@@ -65,13 +65,42 @@ export class BravePriceSearchService implements IPriceSearchService {
 
     const queries: string[] = [];
 
-    // Primary TCGPlayer search
-    if (cardNumber && cleanSetName) {
-      queries.push(`site:tcgplayer.com "${cleanCardName}" "${cleanSetName}" "${cardNumber}"`);
-    } else if (cleanSetName) {
-      queries.push(`site:tcgplayer.com "${cleanCardName}" "${cleanSetName}"`);
+    // Game-specific search optimization
+    const isMagic = game?.toLowerCase()?.includes('magic') || setName?.toLowerCase()?.includes('horizons');
+    const isPokemon = game?.toLowerCase()?.includes('pokemon') || setName?.toLowerCase()?.includes('sword');
+
+    console.log(`Building search queries for ${isMagic ? 'Magic' : isPokemon ? 'Pokemon' : 'Generic'} card`);
+
+    if (isMagic) {
+      // Magic cards: Don't use card numbers, focus on name + set
+      if (cleanSetName) {
+        queries.push(`site:tcgplayer.com "${cleanCardName}" "${cleanSetName}" magic`);
+        queries.push(`site:tcgplayer.com "${cleanCardName}" "${cleanSetName}"`);
+      } else {
+        queries.push(`site:tcgplayer.com "${cleanCardName}" magic`);
+      }
+      
+      // Add marketplace searches for Magic cards
+      queries.push(`"${cleanCardName}" "${cleanSetName || 'magic'}" price "$" tcgplayer`);
+      queries.push(`"${cleanCardName}" magic card price market value`);
+      
+    } else if (isPokemon) {
+      // Pokemon cards: Include card numbers as they're more standardized
+      if (cardNumber && cleanSetName) {
+        queries.push(`site:tcgplayer.com "${cleanCardName}" "${cleanSetName}" "${cardNumber}"`);
+      } else if (cleanSetName) {
+        queries.push(`site:tcgplayer.com "${cleanCardName}" "${cleanSetName}"`);
+      } else {
+        queries.push(`site:tcgplayer.com "${cleanCardName}" pokemon`);
+      }
+      
     } else {
-      queries.push(`site:tcgplayer.com "${cleanCardName}"`);
+      // Generic fallback
+      if (cleanSetName) {
+        queries.push(`site:tcgplayer.com "${cleanCardName}" "${cleanSetName}"`);
+      } else {
+        queries.push(`site:tcgplayer.com "${cleanCardName}"`);
+      }
     }
 
     return queries;
