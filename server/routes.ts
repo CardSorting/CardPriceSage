@@ -337,12 +337,13 @@ async function searchTCGPlayerPrices(cardData: any) {
   
   console.log(`Enhanced search strategy with ${queries.length} queries`);
   
+  let allPrices = [];
   let allSearchResults = [];
   
   // Execute multiple search queries to gather comprehensive pricing data
   for (let i = 0; i < queries.length; i++) {
     const query = queries[i];
-    console.log(`\n🔍 Executing search query ${i + 1}/${queries.length}: "${query}"`);
+    console.log(`Executing search query ${i + 1}/${queries.length}: "${query}"`);
     
     try {
       const url = new URL('https://api.search.brave.com/res/v1/web/search');
@@ -366,7 +367,7 @@ async function searchTCGPlayerPrices(cardData: any) {
         const results = searchData.web?.results || [];
         console.log(`Query ${i + 1} returned ${results.length} results`);
         
-        // Filter relevant results
+        // Filter relevant results that might contain pricing
         const relevantResults = results.filter((result: any) => {
           const text = `${result.title} ${result.description || ''} ${result.url}`.toLowerCase();
           return text.includes(cleanCardName.toLowerCase()) || 
@@ -377,6 +378,11 @@ async function searchTCGPlayerPrices(cardData: any) {
         
         console.log(`Filtered to ${relevantResults.length} relevant results`);
         allSearchResults.push(...relevantResults);
+        
+        // Extract prices from this batch
+        const batchPrices = extractTCGPlayerPrices(relevantResults, cardData);
+        allPrices.push(...batchPrices);
+        console.log(`Extracted ${batchPrices.length} prices from query ${i + 1}`);
       }
     } catch (error) {
       console.error(`Search query ${i + 1} failed:`, error);
@@ -388,73 +394,8 @@ async function searchTCGPlayerPrices(cardData: any) {
     }
   }
   
-  console.log(`\n📋 Total search results collected: ${allSearchResults.length}`);
-  
-  // Extract prices from all collected results
-  const prices = extractTCGPlayerPrices(allSearchResults, cardData);
-  allPrices.push(...prices);
-  
-  let tcgPlayerQuery = queries[0]; // Keep for legacy logging
-
-  console.log(`TCGPlayer-focused search query: "${tcgPlayerQuery}"`);
-
-  let allPrices = [];
-  
-  try {
-    const url = new URL('https://api.search.brave.com/res/v1/web/search');
-    url.searchParams.append('q', tcgPlayerQuery);
-    url.searchParams.append('count', '20'); // Get more TCGPlayer results
-    url.searchParams.append('offset', '0');
-    url.searchParams.append('mkt', 'en-US');
-    url.searchParams.append('safesearch', 'moderate');
-
-    const response = await fetch(url.toString(), {
-      method: 'GET',
-      headers: {
-        'Accept': 'application/json',
-        'Accept-Encoding': 'gzip',
-        'X-Subscription-Token': braveApiKey
-      }
-    });
-
-    if (response.ok) {
-      const searchData = await response.json();
-      const results = searchData.web?.results || [];
-      console.log(`TCGPlayer search returned ${results.length} results`);
-      
-      // Filter to only relevant TCGPlayer product pages (not category/store pages)
-      const tcgPlayerResults = results.filter((result: any) => 
-        result.url && 
-        result.url.includes('tcgplayer.com') &&
-        (result.url.includes('/product/') || 
-         result.url.includes('/listing') || 
-         result.title.toLowerCase().includes(cardData.name.toLowerCase()))
-      );
-      
-      console.log(`Filtered TCGPlayer results: ${tcgPlayerResults.length}`);
-      
-      // Debug: Log the actual search results we're working with
-      tcgPlayerResults.forEach((result, index) => {
-        console.log(`\n=== TCGPlayer Result ${index + 1} ===`);
-        console.log(`Title: ${result.title}`);
-        console.log(`URL: ${result.url}`);
-        console.log(`Description: ${result.description || 'No description'}`);
-        console.log(`Snippet: ${result.snippet || 'No snippet'}`);
-      });
-      
-      const prices = extractTCGPlayerPrices(tcgPlayerResults, cardData);
-      allPrices.push(...prices);
-      
-    } else {
-      console.error(`Brave Search API error: ${response.status} ${response.statusText}`);
-      if (response.status === 429) {
-        console.log('Rate limited - using fallback pricing');
-        return generateFallbackPricing(cardData);
-      }
-    }
-  } catch (error) {
-    console.error('TCGPlayer search failed:', error);
-  }
+  console.log(`Total search results collected: ${allSearchResults.length}`);
+  console.log(`Total pricing entries extracted: ${allPrices.length}`);
 
   console.log(`Total prices found: ${allPrices.length}`);
 
