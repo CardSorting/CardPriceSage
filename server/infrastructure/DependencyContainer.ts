@@ -1,5 +1,5 @@
 // Dependency Injection Container - Following SOLID principles
-import { AnthropicCardIdentificationService } from './external/AnthropicCardIdentificationService';
+import { GoogleCardIdentificationService } from './GoogleCardIdentificationService';
 import { BravePriceSearchService } from './BravePriceSearchService';
 import { PriceExtractionService } from './PriceExtractionService';
 import { PricingCalculationService } from './PricingCalculationService';
@@ -11,7 +11,7 @@ export class DependencyContainer {
   private static instance: DependencyContainer;
   
   // Services
-  private cardIdentificationService!: AnthropicCardIdentificationService;
+  private cardIdentificationService!: GoogleCardIdentificationService;
   private priceSearchService!: BravePriceSearchService;
   private priceExtractionService!: PriceExtractionService;
   private pricingCalculationService!: PricingCalculationService;
@@ -40,17 +40,17 @@ export class DependencyContainer {
   }
 
   private initializeServices(): void {
-    const anthropicApiKey = process.env.ANTHROPIC_API_KEY || process.env.CLAUDE_API_KEY;
+    const googleApiKey = process.env.GOOGLE_AI_API_KEY;
     const braveApiKey = process.env.BRAVE_SEARCH_API_KEY || process.env.BRAVE_API_KEY;
 
-    if (!anthropicApiKey) {
-      throw new Error('ANTHROPIC_API_KEY environment variable is required');
+    if (!googleApiKey) {
+      throw new Error('GOOGLE_AI_API_KEY environment variable is required');
     }
     if (!braveApiKey) {
       throw new Error('BRAVE_SEARCH_API_KEY environment variable is required');
     }
 
-    this.cardIdentificationService = new AnthropicCardIdentificationService(anthropicApiKey);
+    this.cardIdentificationService = new GoogleCardIdentificationService();
     this.priceSearchService = new BravePriceSearchService(braveApiKey);
     this.priceExtractionService = new PriceExtractionService();
     this.pricingCalculationService = new PricingCalculationService();

@@ -54,7 +54,7 @@ export class BravePriceSearchService implements IPriceSearchService {
       return enhancedResults;
     } catch (error) {
       console.log(`Web scraping temporarily unavailable: ${error instanceof Error ? error.message : 'Unknown error'}`);
-      console.log(`Returning search results with authentic metadata for pricing extraction`);
+      console.log(`Returning ${deduplicatedResults.length} search results with authentic metadata for pricing extraction`);
       return deduplicatedResults;
     }
   }
