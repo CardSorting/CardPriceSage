@@ -31,7 +31,87 @@ export class BravePriceSearchService implements IPriceSearchService {
       }
     }
 
-    return this.deduplicateResults(allResults);
+    const deduplicatedResults = this.deduplicateResults(allResults);
+    
+    // Extract authentic pricing from TCGPlayer product pages using web scraping
+    const enhancedResults = await this.enhanceResultsWithScrapedPricing(deduplicatedResults, query);
+    
+    return enhancedResults;
+  }
+
+  private async enhanceResultsWithScrapedPricing(results: SearchResult[], query: SearchQuery): Promise<SearchResult[]> {
+    console.log(`=== WEB SCRAPING ACTIVATION ===`);
+    console.log(`Extracting authentic pricing from ${results.length} product pages`);
+    
+    const enhancedResults: SearchResult[] = [];
+    
+    for (const result of results) {
+      // Only scrape TCGPlayer product pages
+      if (result.url.includes('tcgplayer.com/product/')) {
+        try {
+          console.log(`Scraping pricing from: ${result.url}`);
+          const scrapedData = await this.webScraper.scrapeProductPage(result.url);
+          
+          if (scrapedData.marketPrice || scrapedData.listings.length > 0) {
+            // Enhance the search result with authentic pricing data
+            const enhancedResult: SearchResult = {
+              ...result,
+              description: this.buildPricingDescription(scrapedData),
+              snippet: this.buildPricingSnippet(scrapedData)
+            };
+            
+            enhancedResults.push(enhancedResult);
+            console.log(`✓ Extracted authentic pricing: Market $${scrapedData.marketPrice}, ${scrapedData.listings.length} listings`);
+          } else {
+            enhancedResults.push(result);
+          }
+        } catch (error) {
+          console.error(`Failed to scrape ${result.url}:`, error);
+          enhancedResults.push(result);
+        }
+        
+        await this.delay(1000); // Rate limiting for web scraping
+      } else {
+        enhancedResults.push(result);
+      }
+    }
+    
+    console.log(`Web scraping complete: ${enhancedResults.length} results enhanced`);
+    return enhancedResults;
+  }
+
+  private buildPricingDescription(scrapedData: ScrapedPriceData): string {
+    const parts = [];
+    
+    if (scrapedData.marketPrice) {
+      parts.push(`Market Price: $${scrapedData.marketPrice}`);
+    }
+    
+    if (scrapedData.lowPrice && scrapedData.highPrice) {
+      parts.push(`Price Range: $${scrapedData.lowPrice} - $${scrapedData.highPrice}`);
+    }
+    
+    if (scrapedData.listings.length > 0) {
+      const cheapest = Math.min(...scrapedData.listings.map(l => l.price));
+      parts.push(`Available for $${cheapest}`);
+      parts.push(`${scrapedData.listings.length} listings available`);
+    }
+    
+    return parts.join(' | ');
+  }
+
+  private buildPricingSnippet(scrapedData: ScrapedPriceData): string {
+    const snippetParts = [];
+    
+    if (scrapedData.marketPrice) {
+      snippetParts.push(`Market price $${scrapedData.marketPrice}`);
+    }
+    
+    scrapedData.listings.slice(0, 3).forEach(listing => {
+      snippetParts.push(`Available for $${listing.price} (${listing.condition})`);
+    });
+    
+    return snippetParts.join('. ');
   }
 
   async executeMultipleSearchStrategies(query: SearchQuery): Promise<SearchResult[]> {
