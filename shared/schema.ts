@@ -1,12 +1,66 @@
-import { pgTable, text, serial, integer, boolean, jsonb, timestamp } from "drizzle-orm/pg-core";
+import { 
+  pgTable, 
+  text, 
+  serial, 
+  integer, 
+  boolean, 
+  jsonb, 
+  timestamp, 
+  varchar,
+  index 
+} from "drizzle-orm/pg-core";
+import { relations } from "drizzle-orm";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
 
+// Session storage table for Replit Auth
+export const sessions = pgTable(
+  "sessions",
+  {
+    sid: varchar("sid").primaryKey(),
+    sess: jsonb("sess").notNull(),
+    expire: timestamp("expire").notNull(),
+  },
+  (table) => [index("IDX_session_expire").on(table.expire)],
+);
+
+// User storage table for Replit Auth
+export const users = pgTable("users", {
+  id: varchar("id").primaryKey().notNull(),
+  email: varchar("email").unique(),
+  firstName: varchar("first_name"),
+  lastName: varchar("last_name"),
+  profileImageUrl: varchar("profile_image_url"),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+// Product categories for better organization
+export const categories = pgTable("categories", {
+  id: serial("id").primaryKey(),
+  name: varchar("name", { length: 100 }).notNull().unique(),
+  description: text("description"),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+});
+
+// Card sets for organizing cards by expansion/series
+export const cardSets = pgTable("card_sets", {
+  id: serial("id").primaryKey(),
+  name: varchar("name", { length: 200 }).notNull(),
+  game: varchar("game", { length: 50 }).notNull(), // Pokemon, MTG, Yu-Gi-Oh, etc.
+  releaseDate: timestamp("release_date"),
+  totalCards: integer("total_cards"),
+  categoryId: integer("category_id").references(() => categories.id),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+});
+
+// Enhanced card analyses with user association
 export const cardAnalyses = pgTable("card_analyses", {
   id: serial("id").primaryKey(),
+  userId: varchar("user_id").references(() => users.id),
   fileName: text("file_name").notNull(),
   cardName: text("card_name"),
-  cardSet: text("card_set"),
+  cardSetId: integer("card_set_id").references(() => cardSets.id),
   cardNumber: text("card_number"),
   rarity: text("rarity"),
   year: text("year"),
@@ -30,13 +84,105 @@ export const cardAnalyses = pgTable("card_analyses", {
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
 
+// User card inventory with quantities and descriptions
+export const userCards = pgTable("user_cards", {
+  id: serial("id").primaryKey(),
+  userId: varchar("user_id").notNull().references(() => users.id),
+  analysisId: integer("analysis_id").references(() => cardAnalyses.id),
+  cardName: varchar("card_name", { length: 200 }).notNull(),
+  cardSetId: integer("card_set_id").references(() => cardSets.id),
+  cardNumber: varchar("card_number", { length: 50 }),
+  condition: varchar("condition", { length: 50 }),
+  quantity: integer("quantity").notNull().default(1),
+  description: text("description"),
+  personalNotes: text("personal_notes"),
+  acquiredDate: timestamp("acquired_date").defaultNow(),
+  estimatedValue: integer("estimated_value"), // in cents
+  forTrade: boolean("for_trade").default(false),
+  forSale: boolean("for_sale").default(false),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+});
+
+// Define relations between tables
+export const usersRelations = relations(users, ({ many }) => ({
+  cardAnalyses: many(cardAnalyses),
+  userCards: many(userCards),
+}));
+
+export const categoriesRelations = relations(categories, ({ many }) => ({
+  cardSets: many(cardSets),
+}));
+
+export const cardSetsRelations = relations(cardSets, ({ one, many }) => ({
+  category: one(categories, {
+    fields: [cardSets.categoryId],
+    references: [categories.id],
+  }),
+  cardAnalyses: many(cardAnalyses),
+  userCards: many(userCards),
+}));
+
+export const cardAnalysesRelations = relations(cardAnalyses, ({ one, many }) => ({
+  user: one(users, {
+    fields: [cardAnalyses.userId],
+    references: [users.id],
+  }),
+  cardSet: one(cardSets, {
+    fields: [cardAnalyses.cardSetId],
+    references: [cardSets.id],
+  }),
+  userCards: many(userCards),
+}));
+
+export const userCardsRelations = relations(userCards, ({ one }) => ({
+  user: one(users, {
+    fields: [userCards.userId],
+    references: [users.id],
+  }),
+  analysis: one(cardAnalyses, {
+    fields: [userCards.analysisId],
+    references: [cardAnalyses.id],
+  }),
+  cardSet: one(cardSets, {
+    fields: [userCards.cardSetId],
+    references: [cardSets.id],
+  }),
+}));
+
+// Insert schemas
 export const insertCardAnalysisSchema = createInsertSchema(cardAnalyses).omit({
   id: true,
   createdAt: true,
 });
 
-export type InsertCardAnalysis = z.infer<typeof insertCardAnalysisSchema>;
+export const insertUserCardSchema = createInsertSchema(userCards).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+export const insertCategorySchema = createInsertSchema(categories).omit({
+  id: true,
+  createdAt: true,
+});
+
+export const insertCardSetSchema = createInsertSchema(cardSets).omit({
+  id: true,
+  createdAt: true,
+});
+
+// Type definitions
+export type User = typeof users.$inferSelect;
+export type UpsertUser = typeof users.$inferInsert;
+export type Category = typeof categories.$inferSelect;
+export type InsertCategory = z.infer<typeof insertCategorySchema>;
+export type CardSet = typeof cardSets.$inferSelect;
+export type InsertCardSet = z.infer<typeof insertCardSetSchema>;
 export type CardAnalysis = typeof cardAnalyses.$inferSelect;
+export type InsertCardAnalysis = z.infer<typeof insertCardAnalysisSchema>;
+export type UserCard = typeof userCards.$inferSelect;
+export type InsertUserCard = z.infer<typeof insertUserCardSchema>;
 
 // API response types
 export const cardIdentificationSchema = z.object({
