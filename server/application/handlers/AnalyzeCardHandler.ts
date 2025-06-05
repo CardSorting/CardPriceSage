@@ -2,8 +2,6 @@
 import { AnalyzeCardCommand, AnalyzeCardResult } from '../commands/AnalyzeCardCommand';
 import { ICardIdentificationService } from '../../domain/services/ICardIdentificationService';
 import { IPriceSearchService } from '../../domain/services/IPriceSearchService';
-import { IPriceExtractionService } from '../../domain/services/IPriceExtractionService';
-import { IPricingCalculationService } from '../../domain/services/IPricingCalculationService';
 import { CardAnalysis } from '../../domain/entities/Card';
 
 export interface ICardAnalysisRepository {
@@ -14,8 +12,6 @@ export class AnalyzeCardHandler {
   constructor(
     private readonly cardIdentificationService: ICardIdentificationService,
     private readonly priceSearchService: IPriceSearchService,
-    private readonly priceExtractionService: IPriceExtractionService,
-    private readonly pricingCalculationService: IPricingCalculationService,
     private readonly repository: ICardAnalysisRepository
   ) {}
 
