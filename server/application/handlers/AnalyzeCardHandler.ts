@@ -23,7 +23,15 @@ export class AnalyzeCardHandler {
       command.mimeType
     );
 
-    const searchResults = await this.priceSearchService.searchPrices(card);
+    const searchQuery = {
+      cardName: card.name,
+      setName: card.set,
+      cardNumber: card.number,
+      game: card.game,
+      condition: card.condition,
+      rarity: card.rarity
+    };
+    const searchResults = await this.priceSearchService.searchCardPricing(searchQuery);
     const priceSources = await this.priceExtractionService.extractPrices(searchResults, card);
     const pricing = this.pricingCalculationService.calculatePricing(priceSources);
 

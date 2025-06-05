@@ -12,6 +12,9 @@ export class BravePriceSearchService implements IPriceSearchService {
   }
 
   async searchCardPricing(query: SearchQuery): Promise<SearchResult[]> {
+    console.log(`=== MULTI-MARKETPLACE SEARCH ACTIVATED ===`);
+    console.log(`Searching for: ${query.cardName} | Set: ${query.setName} | Number: ${query.cardNumber}`);
+    
     const searchQueries = this.buildSearchQueries(query);
     const allResults: SearchResult[] = [];
 
