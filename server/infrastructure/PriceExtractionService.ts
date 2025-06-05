@@ -48,6 +48,11 @@ export class PriceExtractionService implements IPriceExtractionService {
     { pattern: /lightly\s+played[:\s-]+\$(\d+(?:\.\d{1,2})?)/gi, priority: 'medium' as const, type: 'contextual' as const },
     
     // TCGPlayer specific patterns
+    { pattern: /\$(\d+(?:\.\d{1,2})?)\s+on\s+TCGplayer/gi, priority: 'high' as const, type: 'specific' as const },
+    { pattern: /TCGplayer.*?\$(\d+(?:\.\d{1,2})?)/gi, priority: 'medium' as const, type: 'contextual' as const },
+    
+    // Generic dollar amount patterns (lower priority)
+    { pattern: /\$(\d+(?:\.\d{1,2})?)/gi, priority: 'low' as const, type: 'general' as const },
     { pattern: /tcgplayer[:\s]+\$(\d+(?:\.\d{1,2})?)/gi, priority: 'high' as const, type: 'specific' as const },
     { pattern: /tcg\s+player[:\s]+\$(\d+(?:\.\d{1,2})?)/gi, priority: 'high' as const, type: 'specific' as const },
     
