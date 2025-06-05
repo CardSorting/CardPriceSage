@@ -2,7 +2,7 @@
 // Provides authentic pricing data extraction using cloud browsers
 
 import { Browserbase } from "@browserbasehq/sdk";
-import { chromium } from "playwright";
+import { chromium } from "playwright-core";
 
 export interface ScrapedPriceData {
   marketPrice: number | null;
@@ -31,12 +31,13 @@ export class BrowserbaseWebScraper {
     try {
       // Create cloud browser session
       const session = await this.browserbase.sessions.create({
-        projectId: process.env.BROWSERBASE_PROJECT_ID!,
-        keepAlive: false
+        projectId: process.env.BROWSERBASE_PROJECT_ID!
       });
 
-      // Connect to cloud browser
+      // Connect to cloud browser using proper CDP connection
       const browser = await chromium.connectOverCDP(session.connectUrl);
+      
+      // Use default context and page for stealth features
       const context = browser.contexts()[0];
       const page = context.pages()[0];
 
