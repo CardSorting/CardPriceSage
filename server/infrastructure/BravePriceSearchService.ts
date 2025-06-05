@@ -35,8 +35,11 @@ export class BravePriceSearchService implements IPriceSearchService {
 
     for (const searchQuery of searchQueries) {
       try {
+        console.log(`Executing search: ${searchQuery}`);
         const results = await this.executeSearch(searchQuery);
+        console.log(`Raw search returned ${results.length} results`);
         const relevantResults = this.filterRelevantResults(results, query);
+        console.log(`Filtered to ${relevantResults.length} relevant results`);
         allResults.push(...relevantResults);
       } catch (error) {
         console.error(`Search failed for query: ${searchQuery}`, error);
@@ -165,14 +168,20 @@ export class BravePriceSearchService implements IPriceSearchService {
 
     const queries: string[] = [];
 
-    // Primary TCGPlayer search
+    // Primary searches for individual cards
     if (cardNumber && cleanSetName) {
-      queries.push(`site:tcgplayer.com "${cleanCardName}" "${cleanSetName}" "${cardNumber}"`);
-    } else if (cleanSetName) {
-      queries.push(`site:tcgplayer.com "${cleanCardName}" "${cleanSetName}"`);
-    } else {
-      queries.push(`site:tcgplayer.com "${cleanCardName}"`);
+      queries.push(`site:tcgplayer.com/product "${cleanCardName}" "${cleanSetName}" "${cardNumber}"`);
+      queries.push(`"${cleanCardName}" "${cleanSetName}" "${cardNumber}" tcgplayer price`);
     }
+    
+    if (cleanSetName) {
+      queries.push(`site:tcgplayer.com "${cleanCardName}" "${cleanSetName}" -tin -bundle`);
+      queries.push(`"${cleanCardName}" "${cleanSetName}" pokemon card price`);
+    }
+    
+    // Fallback searches
+    queries.push(`"${cleanCardName}" tcgplayer individual card price`);
+    queries.push(`"${cleanCardName}" pokemon trading card market value`);
 
     return queries;
   }
@@ -271,8 +280,8 @@ export class BravePriceSearchService implements IPriceSearchService {
         return false;
       }
       
-      // Exclude bundles, tins, and packs - target individual cards only
-      const excludeTerms = ['tin', 'bundle', 'pack', 'booster', 'box', 'collection', 'lot', 'deck'];
+      // Exclude obvious bundles but be less restrictive for authentic data
+      const excludeTerms = ['mini tin', 'booster box', 'collection box', 'bundle pack'];
       const hasExcludedTerms = excludeTerms.some(term => text.includes(term));
       
       if (hasExcludedTerms) {
