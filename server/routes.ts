@@ -6,6 +6,12 @@ import { setupAuth, isAuthenticated } from "./replitAuth";
 import { insertCardAnalysisSchema, type AnalysisResponse } from "@shared/schema";
 import Anthropic from "@anthropic-ai/sdk";
 
+// Clean Architecture Services
+import { CardPricingService } from "./application/CardPricingService";
+import { BravePriceSearchService } from "./infrastructure/BravePriceSearchService";
+import { PriceExtractionService } from "./infrastructure/PriceExtractionService";
+import { PricingCalculationService } from "./infrastructure/PricingCalculationService";
+
 // Configure multer for file uploads
 const upload = multer({
   storage: multer.memoryStorage(),
@@ -26,9 +32,28 @@ const anthropic = new Anthropic({
   apiKey: process.env.ANTHROPIC_API_KEY || process.env.CLAUDE_API_KEY || "default_key",
 });
 
+// Initialize Clean Architecture Services
+const initializePricingServices = () => {
+  const braveApiKey = process.env.BRAVE_SEARCH_API_KEY || process.env.BRAVE_API_KEY;
+  
+  if (!braveApiKey || braveApiKey === "default_key") {
+    console.warn("Brave Search API key not configured - pricing will be limited");
+    return null;
+  }
+
+  const searchService = new BravePriceSearchService(braveApiKey);
+  const extractionService = new PriceExtractionService();
+  const calculationService = new PricingCalculationService();
+  
+  return new CardPricingService(searchService, extractionService, calculationService);
+};
+
 export async function registerRoutes(app: Express): Promise<Server> {
   // Auth middleware
   await setupAuth(app);
+  
+  // Initialize pricing services
+  const pricingService = initializePricingServices();
 
   // Auth routes
   app.get('/api/auth/user', isAuthenticated, async (req: any, res) => {
@@ -128,8 +153,48 @@ If information is not clearly visible, use "Unknown" rather than guessing. Be as
         };
       }
 
-      // Search for current market prices on TCGPlayer
-      const priceData = await searchTCGPlayerPrices(cardData);
+      // Get pricing data using Clean Architecture services
+      let priceData;
+      
+      if (pricingService) {
+        try {
+          const pricingQuery = {
+            cardName: cardData.name,
+            setName: cardData.set !== 'Unknown' ? cardData.set : undefined,
+            cardNumber: cardData.number,
+            game: cardData.game !== 'Unknown' ? cardData.game : undefined,
+            condition: cardData.condition !== 'Unknown' ? cardData.condition : undefined,
+            rarity: cardData.rarity !== 'Unknown' ? cardData.rarity : undefined
+          };
+          
+          const calculatedPricing = await pricingService.getPricing(pricingQuery);
+          
+          priceData = {
+            current: calculatedPricing.current,
+            range: calculatedPricing.range,
+            confidence: calculatedPricing.confidence,
+            sources: calculatedPricing.sources
+          };
+          
+          console.log(`Pricing complete: $${priceData.current} (confidence: ${priceData.confidence}%)`);
+        } catch (error) {
+          console.error("Pricing service failed:", error);
+          priceData = {
+            current: 0,
+            range: { low: 0, high: 0 },
+            confidence: 0,
+            sources: []
+          };
+        }
+      } else {
+        console.log("Pricing service not available - API configuration required");
+        priceData = {
+          current: 0,
+          range: { low: 0, high: 0 },
+          confidence: 0,
+          sources: []
+        };
+      }
 
       // Get user ID from authenticated request
       const userId = req.user.claims.sub;
@@ -716,10 +781,9 @@ function calculatePriceVariation(prices: number[]): number {
   return stdDev / mean; // Coefficient of variation
 }
 
-function generateFallbackPricing(cardData: any) {
-  console.log("No authentic pricing data available - TCGPlayer API access required");
+function generateAuthenticPricingRequired(cardData: any) {
+  console.log("Authentic pricing data requires configured API access");
   
-  // Return zero pricing to indicate authentic data is needed
   return {
     current: 0,
     range: {
@@ -728,11 +792,11 @@ function generateFallbackPricing(cardData: any) {
     },
     confidence: 0,
     sources: [{
-      platform: 'TCGPlayer API Required',
+      platform: 'API Configuration Required',
       price: 0,
       date: new Date().toISOString().split('T')[0],
       condition: cardData.condition || 'Near Mint',
-      url: 'Direct TCGPlayer API access needed for authentic pricing',
+      url: 'Marketplace API access needed for authentic pricing',
       confidence: 0
     }]
   };
