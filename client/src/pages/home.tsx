@@ -240,7 +240,58 @@ export default function Home() {
             )}
           </div>
         </div>
+      </main>
 
+      {/* Mobile Main Interface */}
+      <div className="md:hidden px-4 space-y-6">
+        <FileUpload
+          onFileSelect={handleFileSelect}
+          onFileRemove={handleFileRemove}
+          selectedFile={selectedFile}
+          isUploading={analysisMutation.isPending}
+          uploadProgress={analysisStage === 'uploading' ? 25 : analysisStage === 'identifying' ? 50 : analysisStage === 'pricing' ? 75 : 100}
+        />
+
+        {selectedFile && !analysisMutation.isPending && analysisStage !== 'complete' && (
+          <div className="flex justify-center">
+            <Button
+              onClick={handleAnalyze}
+              className="bg-blue-600 hover:bg-blue-700 w-full py-3 text-lg"
+              disabled={analysisMutation.isPending}
+            >
+              <Search className="mr-2" size={20} />
+              Analyze Card & Get Price
+            </Button>
+          </div>
+        )}
+
+        <CardAnalysis
+          card={analysisResult?.card}
+          isAnalyzing={analysisMutation.isPending}
+          analysisStage={analysisStage}
+        />
+
+        {analysisResult && (
+          <PriceAnalysis
+            pricing={analysisResult.pricing}
+            onExport={handleExport}
+            onReset={handleReset}
+          />
+        )}
+
+        {/* Mobile Quick Tips */}
+        <div className="bg-white rounded-lg p-4 border border-gray-200">
+          <h3 className="text-sm font-semibold text-gray-900 mb-2">Quick Tips</h3>
+          <ul className="text-xs text-gray-600 space-y-1">
+            <li>• Ensure good lighting</li>
+            <li>• Keep the card flat</li>
+            <li>• Avoid shadows and glare</li>
+          </ul>
+        </div>
+      </div>
+
+      {/* Desktop API Demo Section */}
+      <div className="hidden md:block max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         {/* API Demo Section */}
         <Card className="mb-12">
           <CardContent className="p-8">
@@ -307,7 +358,7 @@ Content-Type: multipart/form-data
             </div>
           </CardContent>
         </Card>
-      </main>
+      </div>
 
       {/* Footer */}
       <footer className="bg-white border-t border-gray-200 mt-16">
