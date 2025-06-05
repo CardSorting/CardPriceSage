@@ -264,9 +264,13 @@ async function searchTCGPlayerPrices(cardData: any) {
       const results = searchData.web?.results || [];
       console.log(`TCGPlayer search returned ${results.length} results`);
       
-      // Filter to only TCGPlayer results and extract prices
+      // Filter to only relevant TCGPlayer product pages (not category/store pages)
       const tcgPlayerResults = results.filter((result: any) => 
-        result.url && result.url.includes('tcgplayer.com')
+        result.url && 
+        result.url.includes('tcgplayer.com') &&
+        (result.url.includes('/product/') || 
+         result.url.includes('/listing') || 
+         result.title.toLowerCase().includes(cardData.name.toLowerCase()))
       );
       
       console.log(`Filtered TCGPlayer results: ${tcgPlayerResults.length}`);
@@ -328,8 +332,11 @@ function extractTCGPlayerPrices(results: any[], cardData: any) {
     console.log(`URL: ${url}`);
     console.log(`Text snippet: ${fullText.substring(0, 200)}...`);
     
-    // TCGPlayer-specific price patterns
+    // TCGPlayer-specific price patterns - updated to match actual TCGPlayer format
     const tcgPlayerPatterns = [
+      // TCGPlayer specific "available for $X.XX" pattern (from the logs)
+      /available for \$(\d+(?:\.\d{2})?)/gi,
+      
       // Market price patterns
       /market\s*price[:\s]*\$?(\d+(?:\.\d{2})?)/gi,
       /market[:\s]*\$(\d+(?:\.\d{2})?)/gi,
@@ -340,16 +347,23 @@ function extractTCGPlayerPrices(results: any[], cardData: any) {
       /high[:\s]*\$(\d+(?:\.\d{2})?)/gi,
       /median[:\s]*\$(\d+(?:\.\d{2})?)/gi,
       
-      // Direct price mentions
-      /\$(\d+(?:\.\d{2})?)\s*(?:near mint|nm|lightly played|lp|moderately played|mp)/gi,
-      /(?:nm|near mint|lp|lightly played)[:\s]*\$(\d+(?:\.\d{2})?)/gi,
+      // TCGPlayer product page patterns
+      /\$(\d+(?:\.\d{2})?)\s*on\s*tcgplayer/gi,
+      /tcgplayer.*?\$(\d+(?:\.\d{2})?)/gi,
+      
+      // Direct price mentions with conditions
+      /\$(\d+(?:\.\d{2})?)\s*(?:near mint|nm|lightly played|lp|moderately played|mp|mint)/gi,
+      /(?:nm|near mint|lp|lightly played|mp|moderately played|mint)[:\s]*\$(\d+(?:\.\d{2})?)/gi,
       
       // General price patterns
       /price[:\s]*\$(\d+(?:\.\d{2})?)/gi,
-      /\$(\d+(?:\.\d{2})?)\s*(?:usd|each)/gi,
+      /\$(\d+(?:\.\d{2})?)\s*(?:usd|each|from)/gi,
       
-      // Listed at/starting at patterns
+      // Listed/starting patterns
       /(?:listed at|starting at|from)[:\s]*\$(\d+(?:\.\d{2})?)/gi,
+      
+      // Simple dollar amount patterns (broader catch)
+      /\$(\d+(?:\.\d{2})?)/g,
     ];
     
     const extractedPrices = [];
