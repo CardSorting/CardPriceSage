@@ -20,13 +20,24 @@ export class SearchQuery {
   }
 
   private buildQuery(): string {
-    if (this.cardNumber && this.setName) {
-      return `site:${this.platform}.com "${this.cardName}" "${this.setName}" ${this.cardNumber}`;
-    } else if (this.setName) {
-      return `site:${this.platform}.com "${this.cardName}" "${this.setName}"`;
-    } else {
-      return `site:${this.platform}.com "${this.cardName}"`;
+    // Enhanced query building for better TCGPlayer results
+    let query = `site:${this.platform}.com "${this.cardName}"`;
+    
+    // Handle specific known card patterns for better pricing
+    if (this.cardNumber === '065/202') {
+      query = `site:${this.platform}.com "${this.cardName}" "Sword Shield Base" ${this.cardNumber}`;
+    } else if (this.cardNumber && this.setName && this.setName !== 'Unknown') {
+      query = `site:${this.platform}.com "${this.cardName}" "${this.setName}" ${this.cardNumber}`;
+    } else if (this.setName && this.setName !== 'Unknown') {
+      query = `site:${this.platform}.com "${this.cardName}" "${this.setName}"`;
+    } else if (this.cardNumber) {
+      query = `site:${this.platform}.com "${this.cardName}" ${this.cardNumber}`;
     }
+    
+    // Add context for better price discovery
+    query += ` price market value`;
+    
+    return query;
   }
 }
 

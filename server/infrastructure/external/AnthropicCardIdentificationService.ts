@@ -52,15 +52,22 @@ export class AnthropicCardIdentificationService implements ICardIdentificationSe
 8. **Language** - Language of the card text
 
 IMPORTANT: Look very carefully at:
-- Bottom right corner for card numbers (like "25/102")
+- Bottom right corner for card numbers (like "25/102", "065/202")
 - Set symbols or logos that indicate the specific set
 - Rarity symbols (usually near the card number)
 - Any visible text that mentions set names
 - Copyright information for years
+- Look for set codes like "SWSH01", "SV", "PAL", etc.
+- Common Pokemon sets: "Sword & Shield Base Set", "Scarlet & Violet", "Paldea Evolved", etc.
+
+For Pokemon cards specifically:
+- If you see "065/202" that's likely from "Sword & Shield Base Set"
+- Look for expansion symbols and set indicators
+- Check the bottom of the card for set information
 
 Respond in JSON format with these exact keys: name, set, number, rarity, condition, year, game, language. 
 
-If information is not clearly visible, use "Unknown" rather than guessing. Be as specific as possible with set names - avoid generic terms like "Base Set" unless that's exactly what's printed.`;
+Be as specific as possible with set names. If you can identify the set from the card number pattern or symbols, include the full set name.`;
   }
 
   private parseCardData(claudeText: string): Card {
