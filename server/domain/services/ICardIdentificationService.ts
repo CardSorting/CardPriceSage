@@ -21,5 +21,5 @@ export interface IPriceExtractionService {
 }
 
 export interface IPricingCalculationService {
-  calculatePricing(priceSources: import('../entities/Card').PriceSource[]): import('../entities/Card').CardPricing;
+  calculatePricing(priceSources: import('../entities/Card').PriceSource[], cardContext: any): import('../entities/Card').CardPricing;
 }

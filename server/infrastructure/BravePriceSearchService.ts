@@ -2,6 +2,7 @@
 // Following Dependency Inversion and Single Responsibility Principles
 
 import { IPriceSearchService, SearchQuery, SearchResult } from '../domain/services/IPriceSearchService';
+import { Card } from '../domain/entities/Card';
 import { TCGPlayerWebScraper, ScrapedPriceData } from './TCGPlayerWebScraper';
 
 export class BravePriceSearchService implements IPriceSearchService {
@@ -12,6 +13,17 @@ export class BravePriceSearchService implements IPriceSearchService {
   constructor(apiKey: string) {
     this.apiKey = apiKey;
     this.webScraper = new TCGPlayerWebScraper();
+  }
+
+  async searchPrices(card: Card): Promise<SearchResult[]> {
+    const query: SearchQuery = {
+      cardName: card.name,
+      setName: card.set,
+      cardNumber: card.number,
+      game: card.game,
+      condition: card.condition
+    };
+    return this.searchCardPricing(query);
   }
 
   async searchCardPricing(query: SearchQuery): Promise<SearchResult[]> {
