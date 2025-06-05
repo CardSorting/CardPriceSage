@@ -1,8 +1,8 @@
 // Dependency Injection Container - Following SOLID principles
 import { AnthropicCardIdentificationService } from './external/AnthropicCardIdentificationService';
-import { TCGPlayerPriceSearchService } from './external/TCGPlayerPriceSearchService';
-import { TCGPlayerPriceExtractionService } from './external/TCGPlayerPriceExtractionService';
-import { PricingCalculationService } from '../domain/services/PricingCalculationService';
+import { BravePriceSearchService } from './BravePriceSearchService';
+import { PriceExtractionService } from './PriceExtractionService';
+import { PricingCalculationService } from './PricingCalculationService';
 import { AnalyzeCardHandler } from '../application/handlers/AnalyzeCardHandler';
 import { CardAnalysisRepository } from './repositories/CardAnalysisRepository';
 import { CardAnalysisController } from '../presentation/controllers/CardAnalysisController';
@@ -12,8 +12,8 @@ export class DependencyContainer {
   
   // Services
   private cardIdentificationService!: AnthropicCardIdentificationService;
-  private priceSearchService!: TCGPlayerPriceSearchService;
-  private priceExtractionService!: TCGPlayerPriceExtractionService;
+  private priceSearchService!: BravePriceSearchService;
+  private priceExtractionService!: PriceExtractionService;
   private pricingCalculationService!: PricingCalculationService;
   
   // Repository
@@ -51,8 +51,8 @@ export class DependencyContainer {
     }
 
     this.cardIdentificationService = new AnthropicCardIdentificationService(anthropicApiKey);
-    this.priceSearchService = new TCGPlayerPriceSearchService(braveApiKey);
-    this.priceExtractionService = new TCGPlayerPriceExtractionService();
+    this.priceSearchService = new BravePriceSearchService(braveApiKey);
+    this.priceExtractionService = new PriceExtractionService();
     this.pricingCalculationService = new PricingCalculationService();
   }
 
