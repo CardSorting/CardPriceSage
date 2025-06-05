@@ -36,16 +36,25 @@ const anthropic = new Anthropic({
 const initializePricingServices = () => {
   const braveApiKey = process.env.BRAVE_SEARCH_API_KEY || process.env.BRAVE_API_KEY;
   
+  console.log(`Initializing pricing services with API key: ${braveApiKey ? 'configured' : 'missing'}`);
+  
   if (!braveApiKey || braveApiKey === "default_key") {
     console.warn("Brave Search API key not configured - pricing will be limited");
     return null;
   }
 
-  const searchService = new BravePriceSearchService(braveApiKey);
-  const extractionService = new PriceExtractionService();
-  const calculationService = new PricingCalculationService();
-  
-  return new CardPricingService(searchService, extractionService, calculationService);
+  try {
+    const searchService = new BravePriceSearchService(braveApiKey);
+    const extractionService = new PriceExtractionService();
+    const calculationService = new PricingCalculationService();
+    
+    const service = new CardPricingService(searchService, extractionService, calculationService);
+    console.log("Clean Architecture pricing services initialized successfully");
+    return service;
+  } catch (error) {
+    console.error("Failed to initialize pricing services:", error);
+    return null;
+  }
 };
 
 export async function registerRoutes(app: Express): Promise<Server> {
@@ -535,12 +544,21 @@ async function searchTCGPlayerPrices(cardData: any) {
     }
   }
 
-  console.log("No pricing data found in search results - TCGPlayer uses dynamic pricing not indexed by search");
-  console.log("Search results contain product URLs but pricing requires direct API access");
+  console.log("No pricing data found in search results - returning zero pricing for authentic data requirement");
   
-  // For authentic pricing data, we need direct access to TCGPlayer's API
-  // Since search results don't contain pricing, we should indicate this limitation
-  return generateFallbackPricing(cardData);
+  return {
+    current: 0,
+    range: { low: 0, high: 0 },
+    confidence: 0,
+    sources: [{
+      platform: 'No Pricing Data',
+      price: 0,
+      date: new Date().toISOString().split('T')[0],
+      condition: cardData.condition || 'Near Mint',
+      url: 'Authentic pricing requires marketplace API access',
+      confidence: 0
+    }]
+  };
 }
 
 function extractTCGPlayerPrices(results: any[], cardData: any) {
