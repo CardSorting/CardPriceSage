@@ -14,7 +14,40 @@ export class PricingCalculationService implements IPricingCalculationService {
     // Convert price matches to price sources
     const priceSources = this.convertMatchesToSources(priceMatches, cardContext);
     
-    // Filter and rank sources
+    // Check for authentic scraped pricing data and prioritize it
+    const scrapedSources = priceSources.filter(source => 
+      source.sourceText.includes('Market Price:') || 
+      source.sourceText.includes('Market $') ||
+      source.sourceText.includes('listings available')
+    );
+
+    if (scrapedSources.length > 0) {
+      console.log('Prioritizing authentic scraped pricing data');
+      
+      // Extract market price from authentic scraped data
+      const marketPriceSources = scrapedSources.filter(source => {
+        const text = source.sourceText;
+        const marketPriceMatch = text.match(/Market (?:Price:\s*)?\$?([\d,]+\.?\d*)/i);
+        return marketPriceMatch && parseFloat(marketPriceMatch[1]) === source.price;
+      });
+
+      if (marketPriceSources.length > 0) {
+        const marketPrice = marketPriceSources[0].price;
+        console.log(`Using authentic market price: $${marketPrice.toFixed(2)}`);
+        
+        return {
+          current: Math.round(marketPrice * 100) / 100,
+          range: {
+            low: Math.round(marketPrice * 100) / 100,
+            high: Math.round(marketPrice * 100) / 100
+          },
+          confidence: 98, // High confidence for authentic scraped data
+          sources: marketPriceSources.slice(0, 1)
+        };
+      }
+    }
+    
+    // Filter and rank sources for fallback
     const filteredSources = this.filterAndRankSources(priceSources);
     
     if (filteredSources.length === 0) {

@@ -177,7 +177,8 @@ export class BrowserbaseWebScraper {
         for (const selector of selectors) {
           const elements = document.querySelectorAll(selector);
           
-          for (const element of elements) {
+          for (let i = 0; i < elements.length; i++) {
+            const element = elements[i];
             const text = element.textContent || '';
             
             // Extract price

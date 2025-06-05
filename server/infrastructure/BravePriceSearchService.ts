@@ -62,6 +62,17 @@ export class BravePriceSearchService implements IPriceSearchService {
     try {
       // Extract authentic pricing from TCGPlayer product pages using web scraping
       const enhancedResults = await this.enhanceResultsWithScrapedPricing(deduplicatedResults, query);
+      
+      // If we have authentic scraped pricing, prioritize it over text extraction
+      const hasScrapedPricing = enhancedResults.some(result => 
+        result.description?.includes('Market $') || result.description?.includes('listings available')
+      );
+      
+      if (hasScrapedPricing) {
+        console.log('Using authentic scraped pricing data - skipping text extraction');
+        return enhancedResults;
+      }
+      
       return enhancedResults;
     } catch (error) {
       console.log(`Web scraping temporarily unavailable: ${error instanceof Error ? error.message : 'Unknown error'}`);
