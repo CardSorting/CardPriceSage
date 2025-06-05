@@ -297,35 +297,47 @@ async function searchTCGPlayerPrices(cardData: any) {
   const braveApiKey = process.env.BRAVE_SEARCH_API_KEY || process.env.BRAVE_API_KEY;
   
   if (!braveApiKey || braveApiKey === "default_key") {
-    console.error("No valid Brave Search API key found");
-    return generateFallbackPricing(cardData);
+    console.error("No valid Brave Search API key found - need API configuration for authentic pricing");
+    return {
+      current: 0,
+      range: { low: 0, high: 0 },
+      confidence: 0,
+      sources: [{
+        platform: 'API Configuration Required',
+        price: 0,
+        date: new Date().toISOString().split('T')[0],
+        condition: cardData.condition || 'Near Mint',
+        url: 'https://api.search.brave.com',
+        confidence: 0
+      }]
+    };
   }
 
-  // Enhanced TCGPlayer search query construction
-  let tcgPlayerQuery = '';
+  // Enhanced search strategy to find pricing discussions and comparisons
+  let queries = [];
   
   // Clean card name for better search results
   const cleanCardName = cardData.name.replace(/[^\w\s]/g, '').trim();
   const cleanSetName = cardData.set && cardData.set !== 'Unknown' ? cardData.set.replace(/[^\w\s]/g, '').trim() : null;
   
+  // Strategy 1: TCGPlayer direct product search
   if (cardData.number && cleanSetName) {
-    // Most specific search: exact card with number and set
-    tcgPlayerQuery = `site:tcgplayer.com "${cleanCardName}" "${cleanSetName}" "${cardData.number}" price`;
+    queries.push(`site:tcgplayer.com "${cleanCardName}" "${cleanSetName}" "${cardData.number}"`);
   } else if (cleanSetName) {
-    // Search with set name for better accuracy
-    tcgPlayerQuery = `site:tcgplayer.com "${cleanCardName}" "${cleanSetName}" price market`;
-  } else if (cardData.game && cardData.game !== 'Unknown') {
-    // Search with game type
-    tcgPlayerQuery = `site:tcgplayer.com "${cleanCardName}" ${cardData.game.toLowerCase()} price`;
+    queries.push(`site:tcgplayer.com "${cleanCardName}" "${cleanSetName}"`);
   } else {
-    // Broad search with common TCG types
-    tcgPlayerQuery = `site:tcgplayer.com "${cleanCardName}" (pokemon OR magic OR yugioh) price`;
+    queries.push(`site:tcgplayer.com "${cleanCardName}"`);
   }
   
-  // Add condition-specific search if available
-  if (cardData.condition && cardData.condition !== 'Unknown') {
-    tcgPlayerQuery += ` "${cardData.condition}"`;
-  }
+  // Strategy 2: Search for pricing discussions and sales
+  queries.push(`"${cleanCardName}" price ${cardData.game || 'trading card'} "$" market value`);
+  
+  // Strategy 3: eBay sold listings for reference pricing
+  queries.push(`site:ebay.com "${cleanCardName}" sold listings "${cleanSetName || cardData.game}" price`);
+  
+  console.log(`Multiple search strategy with ${queries.length} queries`);
+  
+  let tcgPlayerQuery = queries[0]; // Start with first query
 
   console.log(`TCGPlayer-focused search query: "${tcgPlayerQuery}"`);
 
@@ -364,6 +376,15 @@ async function searchTCGPlayerPrices(cardData: any) {
       
       console.log(`Filtered TCGPlayer results: ${tcgPlayerResults.length}`);
       
+      // Debug: Log the actual search results we're working with
+      tcgPlayerResults.forEach((result, index) => {
+        console.log(`\n=== TCGPlayer Result ${index + 1} ===`);
+        console.log(`Title: ${result.title}`);
+        console.log(`URL: ${result.url}`);
+        console.log(`Description: ${result.description || 'No description'}`);
+        console.log(`Snippet: ${result.snippet || 'No snippet'}`);
+      });
+      
       const prices = extractTCGPlayerPrices(tcgPlayerResults, cardData);
       allPrices.push(...prices);
       
@@ -378,7 +399,7 @@ async function searchTCGPlayerPrices(cardData: any) {
     console.error('TCGPlayer search failed:', error);
   }
 
-  console.log(`Total TCGPlayer prices found: ${allPrices.length}`);
+  console.log(`Total prices found: ${allPrices.length}`);
 
   if (allPrices.length > 0) {
     // Filter out outliers and prioritize reliable sources
@@ -389,19 +410,25 @@ async function searchTCGPlayerPrices(cardData: any) {
       const minPrice = Math.min(...filteredPrices.map((p: any) => p.price));
       const maxPrice = Math.max(...filteredPrices.map((p: any) => p.price));
       
+      console.log(`✓ Successfully extracted pricing: $${avgPrice.toFixed(2)} (range: $${minPrice.toFixed(2)}-$${maxPrice.toFixed(2)})`);
+      
       return {
-        current: Math.round(avgPrice * 100) / 100, // Round to 2 decimal places
+        current: Math.round(avgPrice * 100) / 100,
         range: {
           low: Math.round(minPrice * 100) / 100,
           high: Math.round(maxPrice * 100) / 100
         },
         confidence: calculateConfidence(filteredPrices),
-        sources: filteredPrices.slice(0, 5) // Top 5 most reliable sources
+        sources: filteredPrices.slice(0, 5)
       };
     }
   }
 
-  console.log("No valid TCGPlayer prices found, using fallback pricing");
+  console.log("No pricing data found in search results - TCGPlayer uses dynamic pricing not indexed by search");
+  console.log("Search results contain product URLs but pricing requires direct API access");
+  
+  // For authentic pricing data, we need direct access to TCGPlayer's API
+  // Since search results don't contain pricing, we should indicate this limitation
   return generateFallbackPricing(cardData);
 }
 
@@ -628,42 +655,26 @@ function calculatePriceVariation(prices: number[]): number {
 }
 
 function generateFallbackPricing(cardData: any) {
-  console.log("Using fallback pricing - generating realistic estimates based on card attributes");
+  console.log("No authentic pricing data available - TCGPlayer API access required");
   
-  // Generate realistic pricing based on card characteristics
-  let basePrice = 1.50; // Reasonable base price for common cards
-  
-  // Adjust based on rarity
-  const rarity = (cardData.rarity || '').toLowerCase();
-  if (rarity.includes('common')) basePrice = 0.25;
-  else if (rarity.includes('uncommon')) basePrice = 0.75;
-  else if (rarity.includes('rare') && !rarity.includes('ultra') && !rarity.includes('secret')) basePrice = 3.50;
-  else if (rarity.includes('ultra') || rarity.includes('super')) basePrice = 15.00;
-  else if (rarity.includes('secret') || rarity.includes('rainbow')) basePrice = 25.00;
-  else if (rarity.includes('legendary') || rarity.includes('mythic')) basePrice = 12.00;
-  else if (rarity.includes('holo') || rarity.includes('foil')) basePrice = 8.00;
-  
-  // Adjust based on game popularity
-  const game = (cardData.game || '').toLowerCase();
-  if (game.includes('pokemon')) basePrice *= 1.8;
-  else if (game.includes('magic')) basePrice *= 1.4;
-  else if (game.includes('yugioh') || game.includes('yu-gi-oh')) basePrice *= 1.2;
-  
-  // Adjust based on condition
-  const condition = (cardData.condition || '').toLowerCase();
-  if (condition.includes('mint') || condition.includes('nm')) basePrice *= 1.0;
-  else if (condition.includes('lightly') || condition.includes('lp')) basePrice *= 0.8;
-  else if (condition.includes('moderately') || condition.includes('mp')) basePrice *= 0.6;
-  else if (condition.includes('heavily') || condition.includes('hp')) basePrice *= 0.4;
-  else if (condition.includes('damaged') || condition.includes('poor')) basePrice *= 0.2;
-  
-  // Add variance for realism
-  const variance = 0.15;
-  const randomFactor = 1 + (Math.random() - 0.5) * variance;
-  const finalPrice = Math.max(0.10, Math.round(basePrice * randomFactor * 100) / 100);
-  
-  const lowPrice = Math.max(0.05, Math.round(finalPrice * 0.75 * 100) / 100);
-  const highPrice = Math.round(finalPrice * 1.4 * 100) / 100;
+  // Return zero pricing to indicate authentic data is needed
+  return {
+    current: 0,
+    range: {
+      low: 0,
+      high: 0
+    },
+    confidence: 0,
+    sources: [{
+      platform: 'TCGPlayer API Required',
+      price: 0,
+      date: new Date().toISOString().split('T')[0],
+      condition: cardData.condition || 'Near Mint',
+      url: 'Direct TCGPlayer API access needed for authentic pricing',
+      confidence: 0
+    }]
+  };
+}
   
   return {
     current: finalPrice,
