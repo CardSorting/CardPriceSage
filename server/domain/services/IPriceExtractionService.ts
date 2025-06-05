@@ -22,6 +22,14 @@ export interface ExtractionContext {
 
 export interface IPriceExtractionService {
   /**
+   * Extract pricing information from multiple search results
+   * @param searchResults - Array of search results to analyze
+   * @param card - Card object for context
+   * @returns Promise of array of price matches
+   */
+  extractPrices(searchResults: SearchResult[], card: any): Promise<PriceMatch[]>;
+  
+  /**
    * Extract pricing information from search result content
    * @param searchResult - The search result to analyze
    * @param context - Card context for relevance scoring

@@ -21,10 +21,14 @@ export class TCGPlayerWebScraper {
   private browser: Browser | null = null;
 
   async initialize(): Promise<void> {
-    this.browser = await chromium.launch({
-      headless: true,
-      args: ['--no-sandbox', '--disable-setuid-sandbox']
-    });
+    try {
+      this.browser = await chromium.launch({
+        headless: true,
+        args: ['--no-sandbox', '--disable-setuid-sandbox']
+      });
+    } catch (error) {
+      throw new Error(`Playwright browser not available: ${error instanceof Error ? error.message : 'Unknown error'}`);
+    }
   }
 
   async scrapeProductPage(productUrl: string): Promise<ScrapedPriceData> {

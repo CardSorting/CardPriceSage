@@ -1,0 +1,27 @@
+craping pricing from: https://www.tcgplayer.com/product/515978/pokemon-sv-scarlet-and-violet-151-sandshrew
+Failed to scrape https://www.tcgplayer.com/product/515978/pokemon-sv-scarlet-and-violet-151-sandshrew: browserType.launch: Executable doesn't exist at /home/runner/workspace/.cache/ms-playwright/chromium_headless_shell-1169/chrome-linux/headless_shell
+╔═════════════════════════════════════════════════════════════════════════╗
+║ Looks like Playwright Test or Playwright was just installed or updated. ║
+║ Please run the following command to download new browsers:              ║
+║                                                                         ║
+║     npx playwright install                                              ║
+║                                                                         ║
+║ <3 Playwright Team                                                      ║
+╚═════════════════════════════════════════════════════════════════════════╝
+    at TCGPlayerWebScraper.initialize (/home/runner/workspace/server/infrastructure/TCGPlayerWebScraper.ts:24:35)
+    at TCGPlayerWebScraper.scrapeProductPage (/home/runner/workspace/server/infrastructure/TCGPlayerWebScraper.ts:32:18)
+    at BravePriceSearchService.enhanceResultsWithScrapedPricing (/home/runner/workspace/server/infrastructure/BravePriceSearchService.ts:65:53)
+    at BravePriceSearchService.searchCardPricing (/home/runner/workspace/server/infrastructure/BravePriceSearchService.ts:49:40)
+    at async AnalyzeCardHandler.handle (/home/runner/workspace/server/application/handlers/AnalyzeCardHandler.ts:37:27)
+    at async CardAnalysisController.analyzeCard (/home/runner/workspace/server/presentation/controllers/CardAnalysisController.ts:27:22)
+    at async <anonymous> (/home/runner/workspace/server/routes_refactored.ts:49:5) {
+  name: 'Error'
+}
+Web scraping complete: 1 results enhanced
+=== PRICE EXTRACTION ACTIVATED ===
+Processing 1 search results for Sandshrew
+Analyzing result: Your Trusted Marketplace for Collectible Trading Card Games - TCGplayer
+URL: https://www.tcgplayer.com/product/515978/pokemon-sv-scarlet-and-violet-151-sandshrew
+Text sample: Your Trusted Marketplace for Collectible Trading Card Games - TCGplayer Buy Magic: The Gathering Cards, Yu-Gi-Oh! Cards, Pokémon Cards, One Piece CCG, Digimon TCG, Flesh and Blood, Lorcana, CCG Suppli...
+Found 0 potential prices: 
+Extracted 0 total price matches

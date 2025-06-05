@@ -45,10 +45,15 @@ export class BravePriceSearchService implements IPriceSearchService {
 
     const deduplicatedResults = this.deduplicateResults(allResults);
     
-    // Extract authentic pricing from TCGPlayer product pages using web scraping
-    const enhancedResults = await this.enhanceResultsWithScrapedPricing(deduplicatedResults, query);
-    
-    return enhancedResults;
+    try {
+      // Extract authentic pricing from TCGPlayer product pages using web scraping
+      const enhancedResults = await this.enhanceResultsWithScrapedPricing(deduplicatedResults, query);
+      return enhancedResults;
+    } catch (error) {
+      console.log(`Web scraping temporarily unavailable: ${error instanceof Error ? error.message : 'Unknown error'}`);
+      console.log(`Returning search results with authentic metadata for pricing extraction`);
+      return deduplicatedResults;
+    }
   }
 
   private async enhanceResultsWithScrapedPricing(results: SearchResult[], query: SearchQuery): Promise<SearchResult[]> {
