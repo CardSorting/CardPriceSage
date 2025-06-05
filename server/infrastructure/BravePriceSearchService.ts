@@ -12,106 +12,69 @@ export class BravePriceSearchService implements IPriceSearchService {
   }
 
   async searchCardPricing(query: SearchQuery): Promise<SearchResult[]> {
-    return this.executeMultipleSearchStrategies(query);
-  }
-
-  async executeMultipleSearchStrategies(query: SearchQuery): Promise<SearchResult[]> {
-    // Intelligent query prioritization for rate limit efficiency
-    const prioritizedQueries = this.buildPrioritizedQueries(query);
+    console.log(`=== MULTI-MARKETPLACE SEARCH ACTIVATED ===`);
+    console.log(`Searching for: ${query.cardName} | Set: ${query.setName} | Number: ${query.cardNumber}`);
     
-    console.log(`=== INTELLIGENT MULTI-MARKETPLACE SEARCH ===`);
-    console.log(`Executing ${prioritizedQueries.length} prioritized queries with rate limit optimization`);
-
+    const searchQueries = this.buildSearchQueries(query);
     const allResults: SearchResult[] = [];
-    let delayMs = 300; // Start with conservative delay
-    let consecutiveFailures = 0;
 
-    for (let i = 0; i < prioritizedQueries.length; i++) {
-      const searchQuery = prioritizedQueries[i];
-      
+    for (const searchQuery of searchQueries) {
       try {
         const results = await this.executeSearch(searchQuery);
         const relevantResults = this.filterRelevantResults(results, query);
         allResults.push(...relevantResults);
-        
-        console.log(`Query ${i + 1}/${prioritizedQueries.length}: Found ${relevantResults.length} results`);
-        
-        // Reset failure count on success
-        consecutiveFailures = 0;
-        
-        // Stop early if we have sufficient high-quality results
-        if (allResults.length >= 8 && i >= 2) {
-          console.log(`Found ${allResults.length} results from priority sources, optimizing search`);
-          break;
-        }
-        
-        await this.delay(delayMs);
-        
       } catch (error) {
-        consecutiveFailures++;
-        
-        const errorMessage = error instanceof Error ? error.message : String(error);
-        if (errorMessage.includes('429') || errorMessage.includes('Too Many Requests')) {
-          // Progressive backoff for rate limiting
-          delayMs = Math.min(2000, delayMs + 200);
-          console.log(`Rate limit hit, increasing delay to ${delayMs}ms (failure ${consecutiveFailures})`);
+        console.error(`Search failed for query: ${searchQuery}`, error);
+      }
+    }
+
+    return this.deduplicateResults(allResults);
+  }
+
+  async executeMultipleSearchStrategies(query: SearchQuery): Promise<SearchResult[]> {
+    const strategies = [
+      this.buildTCGPlayerQueries(query),
+      this.buildMarketplaceQueries(query),
+      this.buildPricingDiscussionQueries(query)
+    ];
+
+    const allResults: SearchResult[] = [];
+
+    for (const strategyQueries of strategies) {
+      for (const searchQuery of strategyQueries) {
+        try {
+          const results = await this.executeSearch(searchQuery);
+          const relevantResults = this.filterRelevantResults(results, query);
+          allResults.push(...relevantResults);
           
-          // Stop if too many consecutive failures
-          if (consecutiveFailures >= 3) {
-            console.log(`Multiple rate limit failures, preserving ${allResults.length} existing results`);
-            break;
-          }
-          
-          await this.delay(delayMs);
-        } else {
-          console.error(`Search failed for: ${searchQuery}`, errorMessage);
+          // Rate limiting between requests
+          await this.delay(150);
+        } catch (error) {
+          console.error(`Strategy search failed for: ${searchQuery}`, error);
         }
       }
     }
 
-    console.log(`Completed intelligent search with ${allResults.length} total results`);
     return this.deduplicateResults(allResults);
   }
 
-  private buildPrioritizedQueries(query: SearchQuery): string[] {
+  private buildSearchQueries(query: SearchQuery): string[] {
     const { cardName, setName, cardNumber, game } = query;
     const cleanCardName = this.sanitizeSearchTerm(cardName);
     const cleanSetName = setName ? this.sanitizeSearchTerm(setName) : null;
 
-    // Priority 1: High-value TCGPlayer queries (most likely to have pricing)
-    const priority1: string[] = [];
+    const queries: string[] = [];
+
+    // Primary TCGPlayer search
     if (cardNumber && cleanSetName) {
-      priority1.push(`site:tcgplayer.com "${cleanCardName}" "${cleanSetName}" "${cardNumber}"`);
+      queries.push(`site:tcgplayer.com "${cleanCardName}" "${cleanSetName}" "${cardNumber}"`);
+    } else if (cleanSetName) {
+      queries.push(`site:tcgplayer.com "${cleanCardName}" "${cleanSetName}"`);
+    } else {
+      queries.push(`site:tcgplayer.com "${cleanCardName}"`);
     }
-    if (cleanSetName) {
-      priority1.push(`site:tcgplayer.com "${cleanCardName}" "${cleanSetName}" price`);
-    }
-    priority1.push(`site:tcgplayer.com "${cleanCardName}" listing available`);
 
-    // Priority 2: eBay sold listings (reliable market data)
-    const priority2: string[] = [];
-    if (cleanSetName) {
-      priority2.push(`site:ebay.com "${cleanCardName}" "${cleanSetName}" sold price`);
-    }
-    priority2.push(`site:ebay.com "${cleanCardName}" ${game || 'trading card'} sold listing`);
-
-    // Priority 3: Other marketplace platforms
-    const priority3: string[] = [];
-    if (cleanSetName) {
-      priority3.push(`site:cardmarket.com "${cleanCardName}" "${cleanSetName}" price`);
-    }
-    priority3.push(`site:comc.com "${cleanCardName}" ${cleanSetName || ''} price`);
-
-    // Priority 4: General price discussions (fallback)
-    const priority4: string[] = [];
-    priority4.push(`"${cleanCardName}" ${cleanSetName || ''} price market value comparison`);
-    priority4.push(`"${cleanCardName}" ${game || 'trading card'} current price worth`);
-
-    // Combine in priority order
-    const prioritizedQueries = [...priority1, ...priority2, ...priority3, ...priority4];
-    
-    console.log(`Built ${prioritizedQueries.length} prioritized queries: ${priority1.length} TCGPlayer, ${priority2.length} eBay, ${priority3.length} marketplace, ${priority4.length} general`);
-    return prioritizedQueries;
+    return queries;
   }
 
   private buildTCGPlayerQueries(query: SearchQuery): string[] {
@@ -119,62 +82,22 @@ export class BravePriceSearchService implements IPriceSearchService {
     const cleanCardName = this.sanitizeSearchTerm(cardName);
     const cleanSetName = setName ? this.sanitizeSearchTerm(setName) : null;
 
-    const queries = [];
-    
-    // Specific TCGPlayer product searches
-    if (cardNumber && cleanSetName) {
-      queries.push(`site:tcgplayer.com "${cleanCardName}" "${cleanSetName}" "${cardNumber}"`);
-    }
-    if (cleanSetName) {
-      queries.push(`site:tcgplayer.com "${cleanCardName}" "${cleanSetName}" price`);
-    }
-    queries.push(`site:tcgplayer.com "${cleanCardName}" listing available`);
-    
-    return queries.filter(q => q.trim().length > 20);
-  }
-
-  private buildEbayQueries(query: SearchQuery): string[] {
-    const { cardName, setName, game } = query;
-    const cleanCardName = this.sanitizeSearchTerm(cardName);
-    const cleanSetName = setName ? this.sanitizeSearchTerm(setName) : null;
-
-    const queries = [];
-    
-    // eBay sold listings for market validation
-    if (cleanSetName) {
-      queries.push(`site:ebay.com "${cleanCardName}" "${cleanSetName}" sold price`);
-      queries.push(`site:ebay.com "${cleanCardName}" "${cleanSetName}" buy it now`);
-    }
-    queries.push(`site:ebay.com "${cleanCardName}" ${game || 'trading card'} sold listing`);
-    queries.push(`site:ebay.com "${cleanCardName}" auction price market value`);
-    
-    return queries.filter(q => q.trim().length > 20);
+    return [
+      `site:tcgplayer.com "${cleanCardName}" ${cleanSetName || ''} price`,
+      `site:tcgplayer.com "${cleanCardName}" ${cardNumber || ''} market value`,
+      `site:tcgplayer.com "${cleanCardName}" listing available`
+    ].filter(q => q.trim().length > 20);
   }
 
   private buildMarketplaceQueries(query: SearchQuery): string[] {
     const { cardName, setName, game } = query;
     const cleanCardName = this.sanitizeSearchTerm(cardName);
-    const cleanSetName = setName ? this.sanitizeSearchTerm(setName) : null;
-
-    const queries = [];
     
-    // CardMarket (European marketplace)
-    if (cleanSetName) {
-      queries.push(`site:cardmarket.com "${cleanCardName}" "${cleanSetName}" price`);
-    }
-    queries.push(`site:cardmarket.com "${cleanCardName}" ${game || 'trading card'} market`);
-    
-    // COMC (Check Out My Cards)
-    queries.push(`site:comc.com "${cleanCardName}" ${cleanSetName || ''} price`);
-    
-    // Troll and Toad
-    queries.push(`site:trollandtoad.com "${cleanCardName}" ${cleanSetName || ''} price`);
-    
-    // General marketplace comparisons
-    queries.push(`"${cleanCardName}" ${cleanSetName || ''} price market value comparison`);
-    queries.push(`"${cleanCardName}" ${game || 'trading card'} current price worth`);
-    
-    return queries.filter(q => q.trim().length > 20);
+    return [
+      `"${cleanCardName}" ${setName || game || ''} price ebay sold`,
+      `"${cleanCardName}" marketplace listing "$" current`,
+      `"${cleanCardName}" tcgplayer ebay price comparison`
+    ];
   }
 
   private buildPricingDiscussionQueries(query: SearchQuery): string[] {
