@@ -3,7 +3,6 @@ import { AnthropicCardIdentificationService } from './external/AnthropicCardIden
 import { BravePriceSearchService } from './BravePriceSearchService';
 import { PriceExtractionService } from './PriceExtractionService';
 import { PricingCalculationService } from './PricingCalculationService';
-import { TCGPlayerAPIService } from './TCGPlayerAPIService';
 import { AnalyzeCardHandler } from '../application/handlers/AnalyzeCardHandler';
 import { CardAnalysisRepository } from './repositories/CardAnalysisRepository';
 import { CardAnalysisController } from '../presentation/controllers/CardAnalysisController';
@@ -16,7 +15,6 @@ export class DependencyContainer {
   private priceSearchService!: BravePriceSearchService;
   private priceExtractionService!: PriceExtractionService;
   private pricingCalculationService!: PricingCalculationService;
-  private tcgPlayerAPIService!: TCGPlayerAPIService;
   
   // Repository
   private cardAnalysisRepository!: CardAnalysisRepository;
