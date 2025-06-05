@@ -6,78 +6,36 @@ import { IPriceSearchService, SearchQuery, SearchResult } from '../domain/servic
 export class BravePriceSearchService implements IPriceSearchService {
   private readonly apiKey: string;
   private readonly baseUrl = 'https://api.search.brave.com/res/v1/web/search';
-  private searchCache = new Map<string, SearchResult[]>();
-  private lastRequestTime = 0;
-  private readonly minRequestInterval = 2000; // 2 seconds between requests
 
   constructor(apiKey: string) {
     this.apiKey = apiKey;
   }
 
   async searchCardPricing(query: SearchQuery): Promise<SearchResult[]> {
-    console.log(`=== OPTIMIZED SEARCH ACTIVATED ===`);
-    console.log(`Searching for: ${query.cardName} | Set: ${query.setName}`);
+    console.log(`=== MULTI-MARKETPLACE SEARCH ACTIVATED ===`);
+    console.log(`Searching for: ${query.cardName} | Set: ${query.setName} | Number: ${query.cardNumber}`);
     
-    // Build single focused query to minimize API calls
-    const searchQuery = this.buildOptimalQuery(query);
-    
-    // Check cache first
-    const cacheKey = `${query.cardName}-${query.setName}`;
-    if (this.searchCache.has(cacheKey)) {
-      console.log('Returning cached results');
-      return this.searchCache.get(cacheKey)!;
-    }
-    
-    try {
-      // Enforce rate limiting
-      await this.enforceRateLimit();
-      
-      console.log(`Executing single search: ${searchQuery}`);
-      const results = await this.executeSearch(searchQuery);
-      const relevantResults = this.filterRelevantResults(results, query);
-      
-      // Cache results for future use
-      this.searchCache.set(cacheKey, relevantResults);
-      
-      return relevantResults;
-    } catch (error) {
-      console.error(`Search failed for: ${searchQuery}`, error);
-      return [];
-    }
-  }
+    const searchQueries = this.buildSearchQueries(query);
+    const allResults: SearchResult[] = [];
 
-  private buildOptimalQuery(query: SearchQuery): string {
-    const { cardName, setName, game } = query;
-    const cleanCardName = this.sanitizeSearchTerm(cardName);
-    const cleanSetName = setName ? this.sanitizeSearchTerm(setName) : null;
-
-    // Single focused query based on card type
-    const isMagic = game?.toLowerCase()?.includes('magic') || setName?.toLowerCase()?.includes('horizons');
-    
-    if (cleanSetName) {
-      return `site:tcgplayer.com "${cleanCardName}" "${cleanSetName}"`;
-    } else {
-      return `site:tcgplayer.com "${cleanCardName}" ${isMagic ? 'magic' : ''}`;
+    for (const searchQuery of searchQueries) {
+      try {
+        const results = await this.executeSearch(searchQuery);
+        const relevantResults = this.filterRelevantResults(results, query);
+        allResults.push(...relevantResults);
+      } catch (error) {
+        console.error(`Search failed for query: ${searchQuery}`, error);
+      }
     }
-  }
 
-  private async enforceRateLimit(): Promise<void> {
-    const now = Date.now();
-    const timeSinceLastRequest = now - this.lastRequestTime;
-    
-    if (timeSinceLastRequest < this.minRequestInterval) {
-      const waitTime = this.minRequestInterval - timeSinceLastRequest;
-      console.log(`Rate limiting: waiting ${waitTime}ms`);
-      await this.delay(waitTime);
-    }
-    
-    this.lastRequestTime = Date.now();
+    return this.deduplicateResults(allResults);
   }
 
   async executeMultipleSearchStrategies(query: SearchQuery): Promise<SearchResult[]> {
-    // Limit to only TCGPlayer queries to avoid rate limiting
     const strategies = [
-      this.buildTCGPlayerQueries(query).slice(0, 1) // Only use first query
+      this.buildTCGPlayerQueries(query),
+      this.buildMarketplaceQueries(query),
+      this.buildPricingDiscussionQueries(query)
     ];
 
     const allResults: SearchResult[] = [];
@@ -85,20 +43,14 @@ export class BravePriceSearchService implements IPriceSearchService {
     for (const strategyQueries of strategies) {
       for (const searchQuery of strategyQueries) {
         try {
-          console.log(`Searching: ${searchQuery}`);
           const results = await this.executeSearch(searchQuery);
           const relevantResults = this.filterRelevantResults(results, query);
           allResults.push(...relevantResults);
           
-          // Longer delay to prevent rate limiting
-          await this.delay(1000);
+          // Rate limiting between requests
+          await this.delay(150);
         } catch (error) {
-          console.error(`Search failed for: ${searchQuery}`, error);
-          // Break on 429 errors to prevent further rate limiting
-          if (String(error).includes('429')) {
-            console.log('Rate limit hit, stopping additional searches');
-            break;
-          }
+          console.error(`Strategy search failed for: ${searchQuery}`, error);
         }
       }
     }
@@ -113,38 +65,13 @@ export class BravePriceSearchService implements IPriceSearchService {
 
     const queries: string[] = [];
 
-    // Game-specific search optimization
-    const isMagic = game?.toLowerCase()?.includes('magic') || setName?.toLowerCase()?.includes('horizons');
-    const isPokemon = game?.toLowerCase()?.includes('pokemon') || setName?.toLowerCase()?.includes('sword');
-
-    console.log(`Building search queries for ${isMagic ? 'Magic' : isPokemon ? 'Pokemon' : 'Generic'} card`);
-
-    // Single focused query to avoid rate limiting
-    if (isMagic) {
-      // Magic cards: Don't use card numbers, focus on name + set
-      if (cleanSetName) {
-        queries.push(`site:tcgplayer.com "${cleanCardName}" "${cleanSetName}"`);
-      } else {
-        queries.push(`site:tcgplayer.com "${cleanCardName}" magic`);
-      }
-      
-    } else if (isPokemon) {
-      // Pokemon cards: Include card numbers as they're more standardized
-      if (cardNumber && cleanSetName) {
-        queries.push(`site:tcgplayer.com "${cleanCardName}" "${cleanSetName}" "${cardNumber}"`);
-      } else if (cleanSetName) {
-        queries.push(`site:tcgplayer.com "${cleanCardName}" "${cleanSetName}"`);
-      } else {
-        queries.push(`site:tcgplayer.com "${cleanCardName}" pokemon`);
-      }
-      
+    // Primary TCGPlayer search
+    if (cardNumber && cleanSetName) {
+      queries.push(`site:tcgplayer.com "${cleanCardName}" "${cleanSetName}" "${cardNumber}"`);
+    } else if (cleanSetName) {
+      queries.push(`site:tcgplayer.com "${cleanCardName}" "${cleanSetName}"`);
     } else {
-      // Generic fallback
-      if (cleanSetName) {
-        queries.push(`site:tcgplayer.com "${cleanCardName}" "${cleanSetName}"`);
-      } else {
-        queries.push(`site:tcgplayer.com "${cleanCardName}"`);
-      }
+      queries.push(`site:tcgplayer.com "${cleanCardName}"`);
     }
 
     return queries;
@@ -186,7 +113,7 @@ export class BravePriceSearchService implements IPriceSearchService {
   private async executeSearch(searchQuery: string): Promise<SearchResult[]> {
     const url = new URL(this.baseUrl);
     url.searchParams.append('q', searchQuery);
-    url.searchParams.append('count', '3');
+    url.searchParams.append('count', '15');
     url.searchParams.append('offset', '0');
     url.searchParams.append('mkt', 'en-US');
     url.searchParams.append('safesearch', 'moderate');
@@ -199,12 +126,6 @@ export class BravePriceSearchService implements IPriceSearchService {
         'X-Subscription-Token': this.apiKey
       }
     });
-
-    if (response.status === 429) {
-      console.error('Rate limit exceeded - implementing backoff');
-      await this.delay(5000); // 5 second backoff on rate limit
-      throw new Error(`Search API error: ${response.status} ${response.statusText}`);
-    }
 
     if (!response.ok) {
       throw new Error(`Search API error: ${response.status} ${response.statusText}`);
