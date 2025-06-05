@@ -98,7 +98,7 @@ export class PricingCalculationService implements IPricingCalculationService {
       platform: this.determinePlatform(match.sourceText),
       price: match.value,
       date: new Date().toISOString().split('T')[0],
-      condition: cardContext.condition || 'Near Mint',
+      condition: cardContext?.condition || 'Near Mint',
       url: match.sourceText.includes('tcgplayer') ? 'TCGPlayer Product Page' : 'Marketplace Listing',
       confidence: match.confidence,
       relevance: match.confidence, // Using confidence as relevance proxy

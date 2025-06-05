@@ -1,0 +1,51 @@
+=== PRICE EXTRACTION ACTIVATED ===
+Processing 12 search results for Rosheen, Roaring Prophet
+Analyzing result: Your Trusted Marketplace for Collectible Trading Card Games - TCGplayer
+URL: https://www.tcgplayer.com/product/552722/magic-modern-horizons-3-rosheen-roaring-prophet
+Text sample: Your Trusted Marketplace for Collectible Trading Card Games - TCGplayer Buy Magic: The Gathering Cards, Yu-Gi-Oh! Cards, Pokémon Cards, One Piece CCG, Digimon TCG, Flesh and Blood, Lorcana, CCG Suppli...
+Found 0 potential prices: 
+Analyzing result: “Rosheen, Roaring Prophet” in Magic: The Gathering
+URL: https://store.tcgplayer.com/productcatalog/product/productsearch?GameName=Magic&Name=Rosheen%2C+Roaring+Prophet&partner=MTGSLVTN
+Text sample: “Rosheen, Roaring Prophet” in Magic: The Gathering Buy Magic: The Gathering Cards, Yu-Gi-Oh! Cards, Pokémon Cards, One Piece CCG, Digimon TCG, Flesh and Blood, Lorcana, CCG Supplies, and more. ...
+Found 0 potential prices: 
+Analyzing result: Everything We Know About MTG's Modern Horizons 3
+URL: https://infinite.tcgplayer.com/article/Everything-We-Know-So-Far-About-MTG-s-Modern-Horizons-3/4f1bf8b6-3bfa-4e42-9a35-cb93f8de12b1/
+Text sample: Everything We Know About MTG's Modern Horizons 3 We&#x27;re sorry but content doesn&#x27;t work properly without JavaScript enabled. Please enable it to continue ...
+Found 0 potential prices: 
+Analyzing result: Modern Horizons 3 Financial Set Review Part 2
+URL: https://www.tcgplayer.com/content/article/Modern-Horizons-3-Financial-Set-Review-Part-2-%E2%80%93-Birthing-Ritual-Fetch-Lands-and-More/a6e873bc-02cd-44cc-a7de-b3e2fb1e5420/
+Text sample: Modern Horizons 3 Financial Set Review Part 2 We&#x27;re sorry but content doesn&#x27;t work properly without JavaScript enabled. Please enable it to continue ...
+Found 0 potential prices: 
+Analyzing result: Top 3 Modern Horizons 3 Cards for Modern MTG
+URL: https://infinite.tcgplayer.com/article/Top-3-Modern-Horizons-3-Cards-for-Modern-MTG/346e1c39-b221-45f6-9d9f-606e5bd8f53a/
+Text sample: Top 3 Modern Horizons 3 Cards for Modern MTG We&#x27;re sorry but content doesn&#x27;t work properly without JavaScript enabled. Please enable it to continue ...
+Found 0 potential prices: 
+Analyzing result: All 32 Modern Horizons 3 Commanders, Ranked
+URL: https://infinite.tcgplayer.com/article/All-32-Modern-Horizons-3-Commanders-Ranked/9567cd6c-a85b-4c91-af80-89027f982fd7/
+Text sample: All 32 Modern Horizons 3 Commanders, Ranked We&#x27;re sorry but content doesn&#x27;t work properly without JavaScript enabled. Please enable it to continue ...
+Found 0 potential prices: 
+Analyzing result: Meet Modern Horizons 3's Broken Modern MTG Combo ...
+URL: https://infinite.tcgplayer.com/article/Meet-Modern-Horizons-3-s-Broken-Modern-MTG-Combo-Deck/6bd627c8-71bd-4ca4-99a4-1feb31c9ef71/
+Text sample: Meet Modern Horizons 3's Broken Modern MTG Combo ... We&#x27;re sorry but content doesn&#x27;t work properly without JavaScript enabled. Please enable it to continue ...
+Found 0 potential prices: 
+Analyzing result: TCGplayer
+URL: https://www.tcgplayer.com/content/article/Most-Exciting-cEDH-MTG-Cards-from-Modern-Horizons-3-So-Far/ede8dee4-eed3-4bca-9090-443d49929b8a/
+Text sample: TCGplayer We&#x27;re sorry but content doesn&#x27;t work properly without JavaScript enabled. Please enable it to continue ...
+Found 0 potential prices: 
+Analyzing result: Modern Horizons 3 Buyer's Guide
+URL: https://infinite.tcgplayer.com/article/Modern-Horizons-3-Buyer-s-Guide/212afbdf-84e9-43f1-9ee5-d52b3352f19f/
+Text sample: Modern Horizons 3 Buyer's Guide We&#x27;re sorry but content doesn&#x27;t work properly without JavaScript enabled. Please enable it to continue ...
+Found 0 potential prices: 
+Analyzing result: 3 MTG Decks for Day 1 of Modern Horizons 3
+URL: https://infinite.tcgplayer.com/article/3-MTG-Decks-for-Day-1-of-Modern-Horizons-3/4b1b52ae-b696-4515-ae6a-106589dcae5b/
+Text sample: 3 MTG Decks for Day 1 of Modern Horizons 3 We&#x27;re sorry but content doesn&#x27;t work properly without JavaScript enabled. Please enable it to continue ...
+Found 0 potential prices: 
+Analyzing result: Navigating Modern Horizons 3 and its Variants
+URL: https://seller.tcgplayer.com/blog/articles/navigating-modern-horizons-3-and-its-variants
+Text sample: Navigating Modern Horizons 3 and its Variants The next chapter for the <strong>Modern</strong> format in Magic: The Gathering is almost here! <strong>Modern</strong> <strong>Horizons</strong> <strong>...
+Found 0 potential prices: 
+Analyzing result: Our EXCLUSIVE Modern Horizons 3 Preview Card!
+URL: https://infinite.tcgplayer.com/article/Our-EXCLUSIVE-Modern-Horizons-3-Preview-Card/f16a095e-4a0c-4b98-b99a-0ef94a09f369/
+Text sample: Our EXCLUSIVE Modern Horizons 3 Preview Card! We&#x27;re sorry but content doesn&#x27;t work properly without JavaScript enabled. Please enable it to continue ...
+Found 0 potential prices: 
+Extracted 0 total price matches

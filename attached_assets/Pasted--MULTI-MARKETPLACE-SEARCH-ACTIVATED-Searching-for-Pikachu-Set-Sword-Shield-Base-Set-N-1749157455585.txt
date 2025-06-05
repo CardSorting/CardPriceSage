@@ -1,0 +1,31 @@
+=== MULTI-MARKETPLACE SEARCH ACTIVATED ===
+Searching for: Pikachu | Set: Sword & Shield Base Set | Number: 065/202
+=== PRICE EXTRACTION ACTIVATED ===
+Processing 4 search results for Pikachu
+Analyzing result: Your Trusted Marketplace for Collectible Trading Card Games - TCGplayer
+URL: https://www.tcgplayer.com/product/208362/pokemon-swsh01-sword-and-shield-base-set-pikachu
+Text sample: Your Trusted Marketplace for Collectible Trading Card Games - TCGplayer Buy Magic: The Gathering Cards, Yu-Gi-Oh! Cards, Pokémon Cards, One Piece CCG, Digimon TCG, Flesh and Blood, Lorcana, CCG Suppli...
+Found 0 potential prices: 
+Analyzing result: Pikachu : Pikachu - SWSH01: Sword & Shield Base Set - Pokemon
+URL: https://shop.tcgplayer.com/pokemon/swsh01-sword-and-shield-base-set/pikachu/listing?q=TJgRWDxRKEE1
+Text sample: Pikachu : Pikachu - SWSH01: Sword & Shield Base Set - Pokemon <strong>Pikachu</strong> available for $0.11 on TCGplayer from LujansCollectibles. See product listing photos. ...
+Found 2 potential prices: $0.11 (specific), $0.11 (general)
+Analyzing result: Pokemon SWSH01: Sword & Shield Base Set Price Guide
+URL: https://shop.tcgplayer.com/price-guide/pokemon/swsh01-sword-and-shield-base-set
+Text sample: Pokemon SWSH01: Sword & Shield Base Set Price Guide Buy Magic: The Gathering Cards, Yu-Gi-Oh! Cards, Pokémon Cards, One Piece CCG, Digimon TCG, Flesh and Blood, Lorcana, CCG Supplies, and more. ...
+Found 0 potential prices: 
+Analyzing result: Your Trusted Marketplace for Collectible Trading Card Games - ...
+URL: https://shop.tcgplayer.com/pokemon/swsh01-sword-and-shield-base-set/pikachu
+Text sample: Your Trusted Marketplace for Collectible Trading Card Games - ... Buy Magic: The Gathering Cards, Yu-Gi-Oh! Cards, Pokémon Cards, One Piece CCG, Digimon TCG, Flesh and Blood, Lorcana, CCG Supplies, an...
+Found 0 potential prices: 
+Extracted 2 total price matches
+Card analysis error: TypeError: Cannot read properties of undefined (reading 'condition')
+    at <anonymous> (/home/runner/workspace/server/infrastructure/PricingCalculationService.ts:101:30)
+    at Array.map (<anonymous>)
+    at PricingCalculationService.convertMatchesToSources (/home/runner/workspace/server/infrastructure/PricingCalculationService.ts:97:25)
+    at PricingCalculationService.calculatePricing (/home/runner/workspace/server/infrastructure/PricingCalculationService.ts:15:31)
+    at AnalyzeCardHandler.handle (/home/runner/workspace/server/application/handlers/AnalyzeCardHandler.ts:36:52)
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    at async CardAnalysisController.analyzeCard (/home/runner/workspace/server/presentation/controllers/CardAnalysisController.ts:27:22)
+    at async <anonymous> (/home/runner/workspace/server/routes_refactored.ts:49:5)
+9:03:56 PM [express] POST /api/claude/chat 500 in 4759ms :: {"error":"Failed to analyze card","detai…
