@@ -1,0 +1,94 @@
+Searching for: Dread Fugue | Set: Innistrad: Vow | Number: 107/277
+Building search queries for Magic card
+Search failed for query: site:tcgplayer.com "Dread Fugue" "Innistrad Vow" Error: Search API error: 429 Too Many Requests
+    at BravePriceSearchService.executeSearch (/home/runner/workspace/server/infrastructure/BravePriceSearchService.ts:160:13)
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    at async BravePriceSearchService.searchCardPricing (/home/runner/workspace/server/infrastructure/BravePriceSearchService.ts:23:25)
+    at async AnalyzeCardHandler.handle (/home/runner/workspace/server/application/handlers/AnalyzeCardHandler.ts:34:27)
+    at async CardAnalysisController.analyzeCard (/home/runner/workspace/server/presentation/controllers/CardAnalysisController.ts:27:22)
+    at async <anonymous> (/home/runner/workspace/server/routes_refactored.ts:49:5)
+Search failed for query: "Dread Fugue" "Innistrad Vow" price "$" tcgplayer Error: Search API error: 429 Too Many Requests
+    at BravePriceSearchService.executeSearch (/home/runner/workspace/server/infrastructure/BravePriceSearchService.ts:160:13)
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    at async BravePriceSearchService.searchCardPricing (/home/runner/workspace/server/infrastructure/BravePriceSearchService.ts:23:25)
+    at async AnalyzeCardHandler.handle (/home/runner/workspace/server/application/handlers/AnalyzeCardHandler.ts:34:27)
+    at async CardAnalysisController.analyzeCard (/home/runner/workspace/server/presentation/controllers/CardAnalysisController.ts:27:22)
+    at async <anonymous> (/home/runner/workspace/server/routes_refactored.ts:49:5)
+Search failed for query: "Dread Fugue" magic card price market value Error: Search API error: 429 Too Many Requests
+    at BravePriceSearchService.executeSearch (/home/runner/workspace/server/infrastructure/BravePriceSearchService.ts:160:13)
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    at async BravePriceSearchService.searchCardPricing (/home/runner/workspace/server/infrastructure/BravePriceSearchService.ts:23:25)
+    at async AnalyzeCardHandler.handle (/home/runner/workspace/server/application/handlers/AnalyzeCardHandler.ts:34:27)
+    at async CardAnalysisController.analyzeCard (/home/runner/workspace/server/presentation/controllers/CardAnalysisController.ts:27:22)
+    at async <anonymous> (/home/runner/workspace/server/routes_refactored.ts:49:5)
+=== PRICE EXTRACTION ACTIVATED ===
+Processing 5 search results for Dread Fugue
+Analyzing result: Your Trusted Marketplace for Collectible Trading Card Games - TCGplayer
+URL: https://www.tcgplayer.com/product/252953/magic-innistrad-crimson-vow-dread-fugue
+Text sample: Your Trusted Marketplace for Collectible Trading Card Games - TCGplayer Buy <strong>Magic</strong>: The Gathering Cards, Yu-Gi-Oh! Cards, Pokémon Cards, One Piece CCG, Digimon TCG, Flesh and Blood, Lo...
+Found 0 potential prices: 
+Analyzing result: TCGplayer: Online Store for Collectible Trading Card Games
+URL: https://www.tcgplayer.com/product/254854/magic-art-series-innistrad-crimson-vow-dread-fugue-art-card
+Text sample: TCGplayer: Online Store for Collectible Trading Card Games <strong>Magic</strong>: The Gathering Cards, Yu-Gi-Oh! Cards, Pokémon Cards, Dragon Ball Super, Digimon TCG, Flesh and Blood. Card Sleeves, B...
+Found 0 potential prices: 
+Analyzing result: TCGplayer Infinite
+URL: https://infinite.tcgplayer.com/article/Innistrad-Crimson-Vow-Limited-Set-Review-Red/edfac3aa-e002-450a-bc93-ba05788cafb9/
+Text sample: TCGplayer Infinite We&#x27;re sorry but content doesn&#x27;t work properly without JavaScript enabled. Please enable it to continue ...
+Found 0 potential prices: 
+Analyzing result: 4 results for: “Dread Fugue” in Magic: The Gathering
+URL: https://shop.tcgplayer.com/magic/product/show?ProductName=Dread+Fugue
+Text sample: 4 results for: “Dread Fugue” in Magic: The Gathering Buy <strong>Magic</strong>: The Gathering Cards, Yu-Gi-Oh! Cards, Pokémon Cards, One Piece CCG, Digimon TCG, Flesh and Blood, Lorcana, CCG Supplies...
+Found 0 potential prices: 
+Analyzing result: “Dread Fugue Art Card (Gold-Stamped Signature)” in Magic
+URL: https://shop.tcgplayer.com/magic/product/show?advancedSearch=true&ProductName=Dread+Fugue+Art+Card+%28Gold-Stamped+Signature%29&partner=ECHOMAGE
+Text sample: “Dread Fugue Art Card (Gold-Stamped Signature)” in Magic Buy <strong>Magic</strong>: The Gathering Cards, Yu-Gi-Oh! Cards, Pokémon Cards, One Piece CCG, Digimon TCG, Flesh and Blood, Lorcana, CCG Supp...
+Found 0 potential prices: 
+Extracted 0 total price matches
+9:53:15 PM [express] POST /api/claude/chat 200 in 11557ms :: {"card":{"name":"Dread Fugue","set":"In…
+9:53:26 PM [express] GET /api/auth/user 401 in 155ms :: {"message":"Unauthorized"}
+9:53:27 PM [express] GET /api/auth/user 401 in 144ms :: {"message":"Unauthorized"}
+9:53:37 PM [express] GET /api/auth/user 304 in 443ms :: {"id":"20999260","email":"willcruzdesigner@g…
+=== MULTI-MARKETPLACE SEARCH ACTIVATED ===
+Searching for: Dread Fugue | Set: Innistrad: Crimson Vow | Number: 107/277
+Building search queries for Magic card
+Search failed for query: site:tcgplayer.com "Dread Fugue" "Innistrad Crimson Vow" Error: Search API error: 429 Too Many Requests
+    at BravePriceSearchService.executeSearch (/home/runner/workspace/server/infrastructure/BravePriceSearchService.ts:160:13)
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    at async BravePriceSearchService.searchCardPricing (/home/runner/workspace/server/infrastructure/BravePriceSearchService.ts:23:25)
+    at async AnalyzeCardHandler.handle (/home/runner/workspace/server/application/handlers/AnalyzeCardHandler.ts:34:27)
+    at async CardAnalysisController.analyzeCard (/home/runner/workspace/server/presentation/controllers/CardAnalysisController.ts:27:22)
+    at async <anonymous> (/home/runner/workspace/server/routes_refactored.ts:49:5)
+Search failed for query: "Dread Fugue" "Innistrad Crimson Vow" price "$" tcgplayer Error: Search API error: 429 Too Many Requests
+    at BravePriceSearchService.executeSearch (/home/runner/workspace/server/infrastructure/BravePriceSearchService.ts:160:13)
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    at async BravePriceSearchService.searchCardPricing (/home/runner/workspace/server/infrastructure/BravePriceSearchService.ts:23:25)
+    at async AnalyzeCardHandler.handle (/home/runner/workspace/server/application/handlers/AnalyzeCardHandler.ts:34:27)
+    at async CardAnalysisController.analyzeCard (/home/runner/workspace/server/presentation/controllers/CardAnalysisController.ts:27:22)
+    at async <anonymous> (/home/runner/workspace/server/routes_refactored.ts:49:5)
+Search failed for query: "Dread Fugue" magic card price market value Error: Search API error: 429 Too Many Requests
+    at BravePriceSearchService.executeSearch (/home/runner/workspace/server/infrastructure/BravePriceSearchService.ts:160:13)
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    at async BravePriceSearchService.searchCardPricing (/home/runner/workspace/server/infrastructure/BravePriceSearchService.ts:23:25)
+    at async AnalyzeCardHandler.handle (/home/runner/workspace/server/application/handlers/AnalyzeCardHandler.ts:34:27)
+    at async CardAnalysisController.analyzeCard (/home/runner/workspace/server/presentation/controllers/CardAnalysisController.ts:27:22)
+    at async <anonymous> (/home/runner/workspace/server/routes_refactored.ts:49:5)
+=== PRICE EXTRACTION ACTIVATED ===
+Processing 4 search results for Dread Fugue
+Analyzing result: Your Trusted Marketplace for Collectible Trading Card Games - TCGplayer
+URL: https://www.tcgplayer.com/product/252953/magic-innistrad-crimson-vow-dread-fugue
+Text sample: Your Trusted Marketplace for Collectible Trading Card Games - TCGplayer Buy <strong>Magic</strong>: The Gathering Cards, Yu-Gi-Oh! Cards, Pokémon Cards, One Piece CCG, Digimon TCG, Flesh and Blood, Lo...
+Found 0 potential prices: 
+Analyzing result: TCGplayer: Online Store for Collectible Trading Card Games
+URL: https://www.tcgplayer.com/product/252953/magic-innistrad-crimson-vow-dread-fugue?country=US
+Text sample: TCGplayer: Online Store for Collectible Trading Card Games <strong>Magic</strong>: The Gathering Cards, Yu-Gi-Oh! Cards, Pokémon Cards, Dragon Ball Super, Digimon TCG, Flesh and Blood. Card Sleeves, B...
+Found 0 potential prices: 
+Analyzing result: TCGplayer Infinite
+URL: https://infinite.tcgplayer.com/article/Innistrad-Crimson-Vow-Limited-Set-Review-Red/edfac3aa-e002-450a-bc93-ba05788cafb9/
+Text sample: TCGplayer Infinite We&#x27;re sorry but content doesn&#x27;t work properly without JavaScript enabled. Please enable it to continue ...
+Found 0 potential prices: 
+Analyzing result: 10 Best MTG Modern Cards in Innistrad: Crimson Vow
+URL: https://infinite.tcgplayer.com/article/10-Best-MTG-Modern-Cards-in-Innistrad-Crimson-Vow/73b23227-3a17-44df-98e8-0e13a87dea8d/
+Text sample: 10 Best MTG Modern Cards in Innistrad: Crimson Vow We&#x27;re sorry but content doesn&#x27;t work properly without JavaScript enabled. Please enable it to continue ...
+Found 0 potential prices: 
+Extracted 0 total price matches
+9:53:49 PM [express] POST /api/claude/chat 200 in 6271ms :: {"card":{"name":"Dread Fugue","set":"Inn…

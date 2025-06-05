@@ -32,10 +32,9 @@ export class BravePriceSearchService implements IPriceSearchService {
   }
 
   async executeMultipleSearchStrategies(query: SearchQuery): Promise<SearchResult[]> {
+    // Limit to only TCGPlayer queries to avoid rate limiting
     const strategies = [
-      this.buildTCGPlayerQueries(query),
-      this.buildMarketplaceQueries(query),
-      this.buildPricingDiscussionQueries(query)
+      this.buildTCGPlayerQueries(query).slice(0, 1) // Only use first query
     ];
 
     const allResults: SearchResult[] = [];
@@ -43,14 +42,20 @@ export class BravePriceSearchService implements IPriceSearchService {
     for (const strategyQueries of strategies) {
       for (const searchQuery of strategyQueries) {
         try {
+          console.log(`Searching: ${searchQuery}`);
           const results = await this.executeSearch(searchQuery);
           const relevantResults = this.filterRelevantResults(results, query);
           allResults.push(...relevantResults);
           
-          // Rate limiting between requests
-          await this.delay(150);
+          // Longer delay to prevent rate limiting
+          await this.delay(1000);
         } catch (error) {
-          console.error(`Strategy search failed for: ${searchQuery}`, error);
+          console.error(`Search failed for: ${searchQuery}`, error);
+          // Break on 429 errors to prevent further rate limiting
+          if (String(error).includes('429')) {
+            console.log('Rate limit hit, stopping additional searches');
+            break;
+          }
         }
       }
     }
@@ -71,18 +76,14 @@ export class BravePriceSearchService implements IPriceSearchService {
 
     console.log(`Building search queries for ${isMagic ? 'Magic' : isPokemon ? 'Pokemon' : 'Generic'} card`);
 
+    // Single focused query to avoid rate limiting
     if (isMagic) {
       // Magic cards: Don't use card numbers, focus on name + set
       if (cleanSetName) {
-        queries.push(`site:tcgplayer.com "${cleanCardName}" "${cleanSetName}" magic`);
         queries.push(`site:tcgplayer.com "${cleanCardName}" "${cleanSetName}"`);
       } else {
         queries.push(`site:tcgplayer.com "${cleanCardName}" magic`);
       }
-      
-      // Add marketplace searches for Magic cards
-      queries.push(`"${cleanCardName}" "${cleanSetName || 'magic'}" price "$" tcgplayer`);
-      queries.push(`"${cleanCardName}" magic card price market value`);
       
     } else if (isPokemon) {
       // Pokemon cards: Include card numbers as they're more standardized
