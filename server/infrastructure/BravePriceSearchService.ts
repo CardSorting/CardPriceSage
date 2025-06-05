@@ -33,7 +33,8 @@ export class BravePriceSearchService implements IPriceSearchService {
     const searchQueries = this.buildSearchQueries(query);
     const allResults: SearchResult[] = [];
 
-    for (const searchQuery of searchQueries) {
+    for (let i = 0; i < searchQueries.length; i++) {
+      const searchQuery = searchQueries[i];
       try {
         console.log(`Executing search: ${searchQuery}`);
         const results = await this.executeSearch(searchQuery);
@@ -41,8 +42,18 @@ export class BravePriceSearchService implements IPriceSearchService {
         const relevantResults = this.filterRelevantResults(results, query);
         console.log(`Filtered to ${relevantResults.length} relevant results`);
         allResults.push(...relevantResults);
+        
+        // Add delay between searches to avoid rate limiting
+        if (i < searchQueries.length - 1) {
+          await this.delay(1000);
+        }
       } catch (error) {
-        console.error(`Search failed for query: ${searchQuery}`, error);
+        if (error instanceof Error && error.message.includes('429')) {
+          console.log(`Rate limited - waiting before next search`);
+          await this.delay(2000);
+        } else {
+          console.error(`Search failed for query: ${searchQuery}`, error);
+        }
       }
     }
 
@@ -168,22 +179,17 @@ export class BravePriceSearchService implements IPriceSearchService {
 
     const queries: string[] = [];
 
-    // Primary searches for individual cards
+    // Start with most specific search first
     if (cardNumber && cleanSetName) {
       queries.push(`site:tcgplayer.com/product "${cleanCardName}" "${cleanSetName}" "${cardNumber}"`);
-      queries.push(`"${cleanCardName}" "${cleanSetName}" "${cardNumber}" tcgplayer price`);
+    } else if (cleanSetName) {
+      queries.push(`site:tcgplayer.com/product "${cleanCardName}" "${cleanSetName}"`);
+    } else {
+      queries.push(`site:tcgplayer.com/product "${cleanCardName}"`);
     }
-    
-    if (cleanSetName) {
-      queries.push(`site:tcgplayer.com "${cleanCardName}" "${cleanSetName}" -tin -bundle`);
-      queries.push(`"${cleanCardName}" "${cleanSetName}" pokemon card price`);
-    }
-    
-    // Fallback searches
-    queries.push(`"${cleanCardName}" tcgplayer individual card price`);
-    queries.push(`"${cleanCardName}" pokemon trading card market value`);
 
-    return queries;
+    // Return just the most specific query to avoid rate limiting
+    return queries.slice(0, 1);
   }
 
   private buildTCGPlayerQueries(query: SearchQuery): string[] {
@@ -266,34 +272,26 @@ export class BravePriceSearchService implements IPriceSearchService {
   }
 
   private filterRelevantResults(results: SearchResult[], query: SearchQuery): SearchResult[] {
-    const cleanCardName = query.cardName.toLowerCase();
+    const cardNameWords = query.cardName.toLowerCase().split(' ');
     
     return results.filter(result => {
       const text = `${result.title} ${result.description} ${result.url}`.toLowerCase();
       
-      // Must contain card name or be from TCGPlayer
-      const hasCardName = text.includes(cleanCardName);
-      const isTCGPlayer = text.includes('tcgplayer');
-      const hasPricing = text.includes('price') || text.includes('$');
+      // Check if most card name words are present (allows for variations)
+      const matchingWords = cardNameWords.filter(word => word.length > 2 && text.includes(word));
+      const hasCardMatch = matchingWords.length >= Math.max(1, cardNameWords.length * 0.6);
       
-      if (!hasCardName && !isTCGPlayer && !hasPricing) {
-        return false;
-      }
-      
-      // Exclude obvious bundles but be less restrictive for authentic data
-      const excludeTerms = ['mini tin', 'booster box', 'collection box', 'bundle pack'];
-      const hasExcludedTerms = excludeTerms.some(term => text.includes(term));
-      
-      if (hasExcludedTerms) {
-        return false;
-      }
-      
-      // Prioritize individual product pages
-      if (text.includes('tcgplayer.com/product/') && hasCardName) {
+      // TCGPlayer product pages are always relevant
+      if (text.includes('tcgplayer.com/product/')) {
         return true;
       }
       
-      return hasCardName && hasPricing;
+      // Include if has card match and pricing indicators
+      if (hasCardMatch && (text.includes('tcgplayer') || text.includes('price') || text.includes('$'))) {
+        return true;
+      }
+      
+      return false;
     });
   }
 

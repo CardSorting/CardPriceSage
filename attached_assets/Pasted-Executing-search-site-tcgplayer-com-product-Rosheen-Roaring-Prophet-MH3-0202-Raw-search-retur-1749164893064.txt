@@ -1,0 +1,43 @@
+Executing search: site:tcgplayer.com/product "Rosheen Roaring Prophet" "MH3" "0202"
+Raw search returned 2 results
+Filtered to 0 relevant results
+Executing search: "Rosheen Roaring Prophet" "MH3" "0202" tcgplayer price
+Search failed for query: "Rosheen Roaring Prophet" "MH3" "0202" tcgplayer price Error: Search API error: 429 Too Many Requests
+    at BravePriceSearchService.executeSearch (/home/runner/workspace/server/infrastructure/BravePriceSearchService.ts:250:13)
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    at async BravePriceSearchService.searchCardPricing (/home/runner/workspace/server/infrastructure/BravePriceSearchService.ts:39:25)
+    at async AnalyzeCardHandler.handle (/home/runner/workspace/server/application/handlers/AnalyzeCardHandler.ts:37:27)
+    at async CardAnalysisController.analyzeCard (/home/runner/workspace/server/presentation/controllers/CardAnalysisController.ts:27:22)
+    at async <anonymous> (/home/runner/workspace/server/routes_refactored.ts:49:5)
+Executing search: site:tcgplayer.com "Rosheen Roaring Prophet" "MH3" -tin -bundle
+Search failed for query: site:tcgplayer.com "Rosheen Roaring Prophet" "MH3" -tin -bundle Error: Search API error: 429 Too Many Requests
+    at BravePriceSearchService.executeSearch (/home/runner/workspace/server/infrastructure/BravePriceSearchService.ts:250:13)
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    at async BravePriceSearchService.searchCardPricing (/home/runner/workspace/server/infrastructure/BravePriceSearchService.ts:39:25)
+    at async AnalyzeCardHandler.handle (/home/runner/workspace/server/application/handlers/AnalyzeCardHandler.ts:37:27)
+    at async CardAnalysisController.analyzeCard (/home/runner/workspace/server/presentation/controllers/CardAnalysisController.ts:27:22)
+    at async <anonymous> (/home/runner/workspace/server/routes_refactored.ts:49:5)
+Executing search: "Rosheen Roaring Prophet" "MH3" pokemon card price
+Search failed for query: "Rosheen Roaring Prophet" "MH3" pokemon card price Error: Search API error: 429 Too Many Requests
+    at BravePriceSearchService.executeSearch (/home/runner/workspace/server/infrastructure/BravePriceSearchService.ts:250:13)
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    at async BravePriceSearchService.searchCardPricing (/home/runner/workspace/server/infrastructure/BravePriceSearchService.ts:39:25)
+    at async AnalyzeCardHandler.handle (/home/runner/workspace/server/application/handlers/AnalyzeCardHandler.ts:37:27)
+    at async CardAnalysisController.analyzeCard (/home/runner/workspace/server/presentation/controllers/CardAnalysisController.ts:27:22)
+    at async <anonymous> (/home/runner/workspace/server/routes_refactored.ts:49:5)
+Executing search: "Rosheen Roaring Prophet" tcgplayer individual card price
+Raw search returned 2 results
+Filtered to 0 relevant results
+Executing search: "Rosheen Roaring Prophet" pokemon trading card market value
+Search failed for query: "Rosheen Roaring Prophet" pokemon trading card market value Error: Search API error: 429 Too Many Requests
+    at BravePriceSearchService.executeSearch (/home/runner/workspace/server/infrastructure/BravePriceSearchService.ts:250:13)
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    at async BravePriceSearchService.searchCardPricing (/home/runner/workspace/server/infrastructure/BravePriceSearchService.ts:39:25)
+    at async AnalyzeCardHandler.handle (/home/runner/workspace/server/application/handlers/AnalyzeCardHandler.ts:37:27)
+    at async CardAnalysisController.analyzeCard (/home/runner/workspace/server/presentation/controllers/CardAnalysisController.ts:27:22)
+    at async <anonymous> (/home/runner/workspace/server/routes_refactored.ts:49:5)
+=== WEB SCRAPING ACTIVATION ===
+Extracting authentic pricing from 0 product pages
+Web scraping complete: 0 results enhanced
+=== PRICE EXTRACTION ACTIVATED ===
+Processing 0 search results for Rosheen, Roaring Prophet
