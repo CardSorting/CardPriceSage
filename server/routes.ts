@@ -446,32 +446,53 @@ function extractTCGPlayerPrices(results: any[], cardData: any) {
     console.log(`URL: ${url}`);
     console.log(`Text snippet: ${fullText.substring(0, 200)}...`);
     
-    // Search for pricing information in all available content
+    // Enhanced pricing patterns for better extraction from search content
     const pricePatterns = [
-      // Standard price patterns that might appear in search snippets
-      /\$(\d+(?:\.\d{1,2})?)/g,
-      // Price ranges
-      /\$(\d+(?:\.\d{1,2})?)\s*[-–—]\s*\$?(\d+(?:\.\d{1,2})?)/g,
-      // Starting/from prices
-      /(?:starting\s+at|from)\s+\$(\d+(?:\.\d{1,2})?)/gi,
-      // Market value mentions
-      /(?:market\s+value|worth|valued\s+at)\s+\$(\d+(?:\.\d{1,2})?)/gi,
-      // Price with context
-      /(?:price|cost|sell|selling)\s*:?\s*\$(\d+(?:\.\d{1,2})?)/gi
+      // Exact pricing patterns with context
+      /available\s+for\s+\$(\d+(?:\.\d{1,2})?)/gi,
+      /starting\s+at\s+\$(\d+(?:\.\d{1,2})?)/gi,
+      /price[:\s]+\$(\d+(?:\.\d{1,2})?)/gi,
+      /selling\s+for\s+\$(\d+(?:\.\d{1,2})?)/gi,
+      /listed\s+at\s+\$(\d+(?:\.\d{1,2})?)/gi,
+      /buy\s+for\s+\$(\d+(?:\.\d{1,2})?)/gi,
+      /from\s+\$(\d+(?:\.\d{1,2})?)/gi,
+      
+      // Market value and worth patterns
+      /market\s+value[:\s]+\$(\d+(?:\.\d{1,2})?)/gi,
+      /worth\s+\$(\d+(?:\.\d{1,2})?)/gi,
+      /valued\s+at\s+\$(\d+(?:\.\d{1,2})?)/gi,
+      
+      // Condition-specific pricing
+      /near\s+mint[:\s-]+\$(\d+(?:\.\d{1,2})?)/gi,
+      /nm[:\s-]+\$(\d+(?:\.\d{1,2})?)/gi,
+      /lightly\s+played[:\s-]+\$(\d+(?:\.\d{1,2})?)/gi,
+      /moderately\s+played[:\s-]+\$(\d+(?:\.\d{1,2})?)/gi,
+      
+      // TCGPlayer specific patterns
+      /tcgplayer[:\s]+\$(\d+(?:\.\d{1,2})?)/gi,
+      /tcg\s+player[:\s]+\$(\d+(?:\.\d{1,2})?)/gi,
+      
+      // General dollar amounts (last resort with stricter validation)
+      /\$(\d+(?:\.\d{1,2})?)/g
     ];
 
     let extractedPrices = [];
 
-    // Apply each pattern to extract prices from search content
-    for (const pattern of pricePatterns) {
+    // Apply patterns with priority (more specific patterns first)
+    for (let i = 0; i < pricePatterns.length; i++) {
+      const pattern = pricePatterns[i];
       let match;
+      pattern.lastIndex = 0; // Reset regex state
+      
       while ((match = pattern.exec(fullText)) !== null) {
         const priceValue = parseFloat(match[1]);
-        if (priceValue > 0.01 && priceValue < 1000) { // Reasonable card price range
+        if (priceValue > 0.01 && priceValue < 2000) { // Reasonable card price range
           extractedPrices.push({
             value: priceValue,
             context: match[0],
-            position: match.index
+            position: match.index,
+            priority: i < 6 ? 'high' : (i < 12 ? 'medium' : 'low'), // Priority based on pattern specificity
+            patternType: i < 6 ? 'specific' : (i < 12 ? 'contextual' : 'general')
           });
         }
       }
@@ -482,9 +503,20 @@ function extractTCGPlayerPrices(results: any[], cardData: any) {
     // Calculate relevance based on card name and URL matching
     const relevance = calculateTCGPlayerRelevance(fullText, cardData, url);
     
-    // Only process prices if relevance is reasonable
-    if (extractedPrices.length > 0 && relevance > 0.2) {
-      for (const priceInfo of extractedPrices) {
+    // Process prices with enhanced validation
+    if (extractedPrices.length > 0) {
+      console.log(`Potential prices found: ${extractedPrices.map(p => `$${p.value} (${p.patternType})`).join(', ')}`);
+      
+      // Sort by priority (high priority patterns first)
+      const sortedPrices = extractedPrices.sort((a, b) => {
+        const priorityOrder = { 'high': 3, 'medium': 2, 'low': 1 };
+        return priorityOrder[b.priority] - priorityOrder[a.priority];
+      });
+      
+      // Take the best prices (prioritize specific patterns)
+      const bestPrices = sortedPrices.slice(0, 3);
+      
+      for (const priceInfo of bestPrices) {
         const condition = extractConditionFromText(fullText) || 'Near Mint';
         
         // Determine platform from URL
@@ -492,6 +524,12 @@ function extractTCGPlayerPrices(results: any[], cardData: any) {
         if (url.includes('tcgplayer.com')) platform = 'TCGPlayer';
         else if (url.includes('ebay.com')) platform = 'eBay';
         else if (url.includes('cardmarket.com')) platform = 'Cardmarket';
+        else if (url.includes('trollandtoad.com')) platform = 'Troll and Toad';
+        
+        // Calculate confidence based on pattern specificity and relevance
+        let confidence = relevance * 100;
+        if (priceInfo.priority === 'high') confidence += 20;
+        else if (priceInfo.priority === 'medium') confidence += 10;
         
         const priceEntry = {
           platform: platform,
@@ -499,14 +537,18 @@ function extractTCGPlayerPrices(results: any[], cardData: any) {
           date: new Date().toISOString().split('T')[0],
           condition: condition,
           url: url,
-          confidence: Math.min(relevance * 100, 85),
+          confidence: Math.min(confidence, 95),
           relevance: relevance,
-          priority: url.includes('tcgplayer.com') ? 10 : 6
+          priority: url.includes('tcgplayer.com') ? 10 : (url.includes('ebay.com') ? 8 : 6),
+          patternType: priceInfo.patternType,
+          context: priceInfo.context
         };
         
         prices.push(priceEntry);
-        console.log(`✓ Extracted: $${priceInfo.value} from ${platform} (confidence: ${priceEntry.confidence.toFixed(1)}%)`);
+        console.log(`✓ Extracted: $${priceInfo.value} from ${platform} (${priceInfo.patternType}, confidence: ${priceEntry.confidence.toFixed(1)}%)`);
       }
+    } else if (relevance > 15) {
+      console.log(`⚠️ High relevance (${relevance.toFixed(1)}) but no pricing found in: "${fullText.substring(0, 150)}..."`);
     }
   }
   
