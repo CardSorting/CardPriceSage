@@ -11,7 +11,7 @@ const upload = multer({
   limits: {
     fileSize: 10 * 1024 * 1024, // 10MB limit
   },
-  fileFilter: (req, file, cb) => {
+  fileFilter: (req: any, file: any, cb: any) => {
     if (file.mimetype.startsWith('image/')) {
       cb(null, true);
     } else {
@@ -28,7 +28,7 @@ const anthropic = new Anthropic({
 export async function registerRoutes(app: Express): Promise<Server> {
   
   // Card analysis endpoint
-  app.post("/api/claude/chat", upload.single('image'), async (req, res) => {
+  app.post("/api/claude/chat", upload.single('image'), async (req: any, res) => {
     try {
       if (!req.file) {
         return res.status(400).json({ error: "No image file provided" });
@@ -113,8 +113,8 @@ If information is not clearly visible, use "Unknown" rather than guessing. Be as
         };
       }
 
-      // Search for current market prices
-      const priceData = await searchCardPrices(cardData);
+      // Search for current market prices on TCGPlayer
+      const priceData = await searchTCGPlayerPrices(cardData);
 
       // Save analysis to storage
       const analysisData = {
@@ -216,144 +216,7 @@ If information is not clearly visible, use "Unknown" rather than guessing. Be as
   return httpServer;
 }
 
-function extractTCGPlayerPrices(results: any[], cardData: any) {
-  const prices = [];
-  
-  for (const result of results) {
-    const title = result.title || '';
-    const description = result.description || '';
-    const url = result.url || '';
-    const snippet = result.snippet || '';
-    
-    // Combine all text for analysis
-    const fullText = `${title} ${description} ${snippet}`;
-    
-    console.log(`TCGPlayer result: ${title}`);
-    console.log(`URL: ${url}`);
-    console.log(`Text snippet: ${fullText.substring(0, 200)}...`);
-    
-    // TCGPlayer-specific price patterns
-    const tcgPlayerPatterns = [
-      // Market price patterns
-      /market\s*price[:\s]*\$?(\d+(?:\.\d{2})?)/gi,
-      /market[:\s]*\$(\d+(?:\.\d{2})?)/gi,
-      
-      // Specific price labels
-      /low[:\s]*\$(\d+(?:\.\d{2})?)/gi,
-      /mid[:\s]*\$(\d+(?:\.\d{2})?)/gi,
-      /high[:\s]*\$(\d+(?:\.\d{2})?)/gi,
-      /median[:\s]*\$(\d+(?:\.\d{2})?)/gi,
-      
-      // Direct price mentions
-      /\$(\d+(?:\.\d{2})?)\s*(?:near mint|nm|lightly played|lp|moderately played|mp)/gi,
-      /(?:nm|near mint|lp|lightly played)[:\s]*\$(\d+(?:\.\d{2})?)/gi,
-      
-      // General price patterns
-      /price[:\s]*\$(\d+(?:\.\d{2})?)/gi,
-      /\$(\d+(?:\.\d{2})?)\s*(?:usd|each)/gi,
-      
-      // Listed at/starting at patterns
-      /(?:listed at|starting at|from)[:\s]*\$(\d+(?:\.\d{2})?)/gi,
-    ];
-    
-    const extractedPrices = [];
-    
-    for (const pattern of tcgPlayerPatterns) {
-      let match;
-      while ((match = pattern.exec(fullText)) !== null) {
-        const price = parseFloat(match[1]);
-        
-        // Filter reasonable TCG card prices (broader range for TCGPlayer)
-        if (price >= 0.01 && price <= 10000) {
-          extractedPrices.push(price);
-          console.log(`Found TCGPlayer price: $${price} (pattern: ${pattern.source})`);
-        }
-      }
-    }
-    
-    // Remove duplicates and add each unique price
-    const uniquePrices = [...new Set(extractedPrices)];
-    
-    for (const price of uniquePrices) {
-      // Calculate relevance based on card match
-      let relevance = calculateTCGPlayerRelevance(fullText, cardData, url);
-      
-      prices.push({
-        platform: 'TCGPlayer',
-        price,
-        priority: 5, // Highest priority for TCGPlayer
-        date: new Date().toISOString().split('T')[0],
-        condition: extractConditionFromText(fullText) || cardData.condition || 'Near Mint',
-        url: url.substring(0, 100),
-        source: title.substring(0, 50),
-        relevance,
-        rawText: fullText.substring(0, 150) // For debugging
-      });
-    }
-  }
-  
-  // Sort by relevance and remove low-relevance results
-  return prices
-    .filter(p => p.relevance >= 5) // Only keep relevant matches
-    .sort((a, b) => b.relevance - a.relevance)
-    .slice(0, 10); // Top 10 most relevant prices
-}
-
-function calculateTCGPlayerRelevance(text: string, cardData: any, url: string): number {
-  let score = 0;
-  const lowerText = text.toLowerCase();
-  const cardName = (cardData.name || '').toLowerCase();
-  const cardSet = (cardData.set || '').toLowerCase();
-  
-  // Exact card name match (highest weight)
-  if (cardName && lowerText.includes(cardName)) score += 15;
-  
-  // Exact set match
-  if (cardSet && cardSet !== 'unknown' && lowerText.includes(cardSet)) score += 12;
-  
-  // Card number match (very important for uniqueness)
-  if (cardData.number && lowerText.includes(cardData.number)) score += 10;
-  
-  // Rarity match
-  if (cardData.rarity && cardData.rarity !== 'Unknown' && lowerText.includes(cardData.rarity.toLowerCase())) score += 5;
-  
-  // Game match
-  if (cardData.game && lowerText.includes(cardData.game.toLowerCase())) score += 3;
-  
-  // TCGPlayer product page bonus
-  if (url.includes('/product/')) score += 8;
-  
-  // Market price/pricing page bonus
-  if (lowerText.includes('market price') || lowerText.includes('pricing')) score += 5;
-  
-  // Condition match
-  if (cardData.condition && lowerText.includes(cardData.condition.toLowerCase())) score += 2;
-  
-  return score;
-}
-
-function extractConditionFromText(text: string): string | null {
-  const lowerText = text.toLowerCase();
-  
-  const conditions = [
-    { pattern: /near mint|nm(?!\w)/g, condition: 'Near Mint' },
-    { pattern: /lightly played|lp(?!\w)/g, condition: 'Lightly Played' },
-    { pattern: /moderately played|mp(?!\w)/g, condition: 'Moderately Played' },
-    { pattern: /heavily played|hp(?!\w)/g, condition: 'Heavily Played' },
-    { pattern: /damaged|dmg/g, condition: 'Damaged' },
-    { pattern: /mint(?!\w)/g, condition: 'Mint' },
-  ];
-  
-  for (const { pattern, condition } of conditions) {
-    if (pattern.test(lowerText)) {
-      return condition;
-    }
-  }
-  
-  return null;
-}
-
-async function searchCardPrices(cardData: any) {
+async function searchTCGPlayerPrices(cardData: any) {
   const braveApiKey = process.env.BRAVE_SEARCH_API_KEY || process.env.BRAVE_API_KEY;
   
   if (!braveApiKey || braveApiKey === "default_key") {
@@ -402,7 +265,7 @@ async function searchCardPrices(cardData: any) {
       console.log(`TCGPlayer search returned ${results.length} results`);
       
       // Filter to only TCGPlayer results and extract prices
-      const tcgPlayerResults = results.filter(result => 
+      const tcgPlayerResults = results.filter((result: any) => 
         result.url && result.url.includes('tcgplayer.com')
       );
       
@@ -422,16 +285,16 @@ async function searchCardPrices(cardData: any) {
     console.error('TCGPlayer search failed:', error);
   }
 
-  console.log(`Total prices found: ${allPrices.length}`);
+  console.log(`Total TCGPlayer prices found: ${allPrices.length}`);
 
   if (allPrices.length > 0) {
     // Filter out outliers and prioritize reliable sources
     const filteredPrices = filterAndRankPrices(allPrices, cardData);
     
     if (filteredPrices.length > 0) {
-      const avgPrice = filteredPrices.reduce((sum, p) => sum + p.price, 0) / filteredPrices.length;
-      const minPrice = Math.min(...filteredPrices.map(p => p.price));
-      const maxPrice = Math.max(...filteredPrices.map(p => p.price));
+      const avgPrice = filteredPrices.reduce((sum: number, p: any) => sum + p.price, 0) / filteredPrices.length;
+      const minPrice = Math.min(...filteredPrices.map((p: any) => p.price));
+      const maxPrice = Math.max(...filteredPrices.map((p: any) => p.price));
       
       return {
         current: Math.round(avgPrice * 100) / 100, // Round to 2 decimal places
@@ -445,7 +308,7 @@ async function searchCardPrices(cardData: any) {
     }
   }
 
-  console.log("No valid prices found, using fallback pricing");
+  console.log("No valid TCGPlayer prices found, using fallback pricing");
   return generateFallbackPricing(cardData);
 }
 
@@ -505,7 +368,7 @@ function extractTCGPlayerPrices(results: any[], cardData: any) {
     }
     
     // Remove duplicates and add each unique price
-    const uniquePrices = [...new Set(extractedPrices)];
+    const uniquePrices = Array.from(new Set(extractedPrices));
     
     for (const price of uniquePrices) {
       // Calculate relevance based on card match
@@ -586,152 +449,6 @@ function extractConditionFromText(text: string): string | null {
   return null;
 }
 
-function extractPricesFromResults(results: any[], cardData: any) {
-  const prices = [];
-  
-  for (const result of results) {
-    const title = result.title || '';
-    const description = result.description || '';
-    const url = result.url || '';
-    const snippet = result.snippet || '';
-    
-    // Combine all text for analysis
-    const fullText = `${title} ${description} ${snippet}`.toLowerCase();
-    
-    // Skip if not card-related
-    const cardKeywords = ['card', 'tcg', 'pokemon', 'magic', 'yugioh', 'trading'];
-    const hasCardKeyword = cardKeywords.some(keyword => fullText.includes(keyword));
-    if (!hasCardKeyword) continue;
-    
-    // Determine platform and set priority
-    let platform = 'Other';
-    let priority = 1;
-    
-    if (url.includes('tcgplayer.com')) {
-      platform = 'TCGPlayer';
-      priority = 5; // Highest priority for TCGPlayer
-    } else if (url.includes('ebay.com')) {
-      platform = 'eBay';
-      priority = 4;
-    } else if (url.includes('cardmarket.com') || url.includes('cardmarket.eu')) {
-      platform = 'CardMarket';
-      priority = 4;
-    } else if (url.includes('comc.com')) {
-      platform = 'COMC';
-      priority = 3;
-    } else if (url.includes('trollandtoad.com')) {
-      platform = 'Troll and Toad';
-      priority = 3;
-    } else if (url.includes('amazon.com')) {
-      platform = 'Amazon';
-      priority = 2;
-    }
-    
-    // Extract prices with multiple regex patterns
-    const pricePatterns = [
-      /\$(\d+(?:,\d{3})*(?:\.\d{2})?)/g, // Standard: $123.45, $1,234.56
-      /(\d+(?:,\d{3})*(?:\.\d{2})?)\s*(?:USD|dollars?)/gi, // 123.45 USD
-      /price[:\s]*\$?(\d+(?:,\d{3})*(?:\.\d{2})?)/gi, // Price: $123.45
-      /(?:from|starting|low as)\s*\$?(\d+(?:,\d{3})*(?:\.\d{2})?)/gi, // From $123.45
-    ];
-    
-    const extractedPrices = [];
-    
-    for (const pattern of pricePatterns) {
-      let match;
-      while ((match = pattern.exec(fullText)) !== null) {
-        const priceStr = match[1].replace(/,/g, '');
-        const price = parseFloat(priceStr);
-        
-        // Filter reasonable prices
-        if (price > 0.01 && price < 50000) {
-          extractedPrices.push(price);
-        }
-      }
-    }
-    
-    // For TCGPlayer and eBay, look for specific pricing patterns
-    if (platform === 'TCGPlayer') {
-      // TCGPlayer specific patterns
-      const tcgPatterns = [
-        /market price[:\s]*\$?(\d+(?:\.\d{2})?)/gi,
-        /low[:\s]*\$?(\d+(?:\.\d{2})?)/gi,
-        /mid[:\s]*\$?(\d+(?:\.\d{2})?)/gi,
-        /high[:\s]*\$?(\d+(?:\.\d{2})?)/gi,
-      ];
-      
-      for (const pattern of tcgPatterns) {
-        let match;
-        while ((match = pattern.exec(fullText)) !== null) {
-          const price = parseFloat(match[1]);
-          if (price > 0.01 && price < 50000) {
-            extractedPrices.push(price);
-          }
-        }
-      }
-    }
-    
-    if (platform === 'eBay') {
-      // eBay specific patterns - look for sold listings
-      const ebayPatterns = [
-        /sold for[:\s]*\$?(\d+(?:\.\d{2})?)/gi,
-        /winning bid[:\s]*\$?(\d+(?:\.\d{2})?)/gi,
-        /final price[:\s]*\$?(\d+(?:\.\d{2})?)/gi,
-      ];
-      
-      for (const pattern of ebayPatterns) {
-        let match;
-        while ((match = pattern.exec(fullText)) !== null) {
-          const price = parseFloat(match[1]);
-          if (price > 0.01 && price < 50000) {
-            extractedPrices.push(price);
-          }
-        }
-      }
-    }
-    
-    // Add all valid prices found for this result
-    for (const price of extractedPrices) {
-      prices.push({
-        platform,
-        price,
-        priority,
-        date: new Date().toISOString().split('T')[0],
-        condition: cardData.condition || 'Near Mint',
-        url: url.substring(0, 100),
-        source: title.substring(0, 50),
-        relevance: calculateRelevance(fullText, cardData)
-      });
-    }
-  }
-  
-  return prices;
-}
-
-function calculateRelevance(text: string, cardData: any): number {
-  let score = 0;
-  const lowerText = text.toLowerCase();
-  const cardName = (cardData.name || '').toLowerCase();
-  const cardSet = (cardData.set || '').toLowerCase();
-  
-  // Exact name match
-  if (lowerText.includes(cardName)) score += 10;
-  
-  // Exact set match
-  if (cardSet && lowerText.includes(cardSet)) score += 8;
-  
-  // Card number match
-  if (cardData.number && lowerText.includes(cardData.number)) score += 5;
-  
-  // Rarity match
-  if (cardData.rarity && lowerText.includes(cardData.rarity.toLowerCase())) score += 3;
-  
-  // Condition match
-  if (cardData.condition && lowerText.includes(cardData.condition.toLowerCase())) score += 2;
-  
-  return score;
-}
-
 function filterAndRankPrices(prices: any[], cardData: any) {
   // Remove extreme outliers
   if (prices.length === 0) return [];
@@ -767,10 +484,6 @@ function calculateConfidence(prices: any[]): number {
   // TCGPlayer sources boost confidence
   const tcgPlayerCount = prices.filter(p => p.platform === 'TCGPlayer').length;
   confidence += tcgPlayerCount * 5;
-  
-  // eBay sold listings boost confidence
-  const ebayCount = prices.filter(p => p.platform === 'eBay').length;
-  confidence += ebayCount * 3;
   
   // High relevance scores boost confidence
   const avgRelevance = prices.reduce((sum, p) => sum + (p.relevance || 0), 0) / prices.length;
