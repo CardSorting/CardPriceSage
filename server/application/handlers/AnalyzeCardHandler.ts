@@ -1,0 +1,43 @@
+// Application Service - Orchestrates domain services and infrastructure
+import { AnalyzeCardCommand, AnalyzeCardResult } from '../commands/AnalyzeCardCommand';
+import { ICardIdentificationService, IPriceSearchService, IPriceExtractionService, IPricingCalculationService } from '../../domain/services/ICardIdentificationService';
+import { CardAnalysis } from '../../domain/entities/Card';
+
+export interface ICardAnalysisRepository {
+  save(analysis: Omit<CardAnalysis, 'id'>): Promise<CardAnalysis>;
+}
+
+export class AnalyzeCardHandler {
+  constructor(
+    private readonly cardIdentificationService: ICardIdentificationService,
+    private readonly priceSearchService: IPriceSearchService,
+    private readonly priceExtractionService: IPriceExtractionService,
+    private readonly pricingCalculationService: IPricingCalculationService,
+    private readonly repository: ICardAnalysisRepository
+  ) {}
+
+  async handle(command: AnalyzeCardCommand): Promise<AnalyzeCardResult> {
+    // Single Responsibility: Each service handles one aspect
+    const card = await this.cardIdentificationService.identifyCard(
+      command.imageBuffer, 
+      command.mimeType
+    );
+
+    const searchResults = await this.priceSearchService.searchPrices(card);
+    const priceSources = await this.priceExtractionService.extractPrices(searchResults, card);
+    const pricing = this.pricingCalculationService.calculatePricing(priceSources);
+
+    const analysis = await this.repository.save({
+      card,
+      pricing,
+      fileName: command.fileName,
+      createdAt: new Date()
+    });
+
+    return {
+      analysisId: analysis.id,
+      card: analysis.card,
+      pricing: analysis.pricing
+    };
+  }
+}
