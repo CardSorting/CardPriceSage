@@ -1,0 +1,183 @@
+import { useState, useRef, DragEvent, ChangeEvent } from "react";
+import { Card, CardContent } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Progress } from "@/components/ui/progress";
+import { Upload, X, AlertCircle } from "lucide-react";
+import { cn } from "@/lib/utils";
+
+interface FileUploadProps {
+  onFileSelect: (file: File) => void;
+  onFileRemove: () => void;
+  selectedFile: File | null;
+  isUploading: boolean;
+  uploadProgress: number;
+  className?: string;
+}
+
+export function FileUpload({ 
+  onFileSelect, 
+  onFileRemove, 
+  selectedFile, 
+  isUploading,
+  uploadProgress,
+  className 
+}: FileUploadProps) {
+  const [dragOver, setDragOver] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const handleDragOver = (e: DragEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    setDragOver(true);
+  };
+
+  const handleDragLeave = (e: DragEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    setDragOver(false);
+  };
+
+  const handleDrop = (e: DragEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    setDragOver(false);
+    setError(null);
+
+    const files = Array.from(e.dataTransfer.files);
+    if (files.length > 0) {
+      validateAndSelectFile(files[0]);
+    }
+  };
+
+  const handleFileChange = (e: ChangeEvent<HTMLInputElement>) => {
+    setError(null);
+    const files = e.target.files;
+    if (files && files.length > 0) {
+      validateAndSelectFile(files[0]);
+    }
+  };
+
+  const validateAndSelectFile = (file: File) => {
+    // Validate file type
+    if (!file.type.startsWith('image/')) {
+      setError('Please upload a valid image file (JPEG, PNG, WebP, GIF)');
+      return;
+    }
+
+    // Validate file size (10MB limit)
+    if (file.size > 10 * 1024 * 1024) {
+      setError('File size must be less than 10MB');
+      return;
+    }
+
+    onFileSelect(file);
+  };
+
+  const handleClick = () => {
+    fileInputRef.current?.click();
+  };
+
+  const handleRemove = () => {
+    setError(null);
+    onFileRemove();
+    if (fileInputRef.current) {
+      fileInputRef.current.value = '';
+    }
+  };
+
+  if (selectedFile && !isUploading) {
+    return (
+      <Card className={className}>
+        <CardContent className="p-6">
+          <div className="flex items-center justify-between mb-4">
+            <h3 className="text-lg font-semibold text-gray-900 flex items-center">
+              <Upload className="text-blue-600 mr-2" size={20} />
+              Image Preview
+            </h3>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={handleRemove}
+              className="text-gray-500 hover:text-gray-700"
+            >
+              <X size={16} className="mr-1" />
+              Remove
+            </Button>
+          </div>
+          
+          <div className="text-center">
+            <img
+              src={URL.createObjectURL(selectedFile)}
+              alt="Uploaded trading card"
+              className="w-full max-w-sm mx-auto rounded-xl shadow-md"
+            />
+            <div className="mt-4 text-sm text-gray-600">
+              <p className="font-medium">{selectedFile.name}</p>
+              <p>{(selectedFile.size / (1024 * 1024)).toFixed(2)} MB</p>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+    );
+  }
+
+  return (
+    <Card className={className}>
+      <CardContent className="p-6">
+        <h3 className="text-lg font-semibold text-gray-900 mb-4 flex items-center">
+          <Upload className="text-blue-600 mr-2" size={20} />
+          Upload Card Image
+        </h3>
+        
+        {isUploading ? (
+          <div className="space-y-4">
+            <div className="flex items-center justify-between text-sm text-gray-600">
+              <span>Uploading and analyzing...</span>
+              <span>{uploadProgress}%</span>
+            </div>
+            <Progress value={uploadProgress} className="w-full" />
+          </div>
+        ) : (
+          <>
+            <div
+              onClick={handleClick}
+              onDragOver={handleDragOver}
+              onDragLeave={handleDragLeave}
+              onDrop={handleDrop}
+              className={cn(
+                "border-2 border-dashed rounded-xl p-8 text-center cursor-pointer transition-all duration-200",
+                dragOver
+                  ? "border-blue-400 bg-blue-50"
+                  : "border-gray-300 bg-gray-50 hover:border-blue-400 hover:bg-blue-50"
+              )}
+            >
+              <div className="space-y-4">
+                <div className="w-16 h-16 bg-blue-100 rounded-full flex items-center justify-center mx-auto">
+                  <Upload className="text-blue-600" size={32} />
+                </div>
+                <div>
+                  <p className="text-lg font-medium text-gray-900">Drop your card image here</p>
+                  <p className="text-gray-500">or click to browse</p>
+                </div>
+                <p className="text-sm text-gray-400">Supports JPEG, PNG, WebP up to 10MB</p>
+              </div>
+            </div>
+
+            {error && (
+              <div className="mt-4 p-3 bg-red-50 border border-red-200 rounded-lg flex items-center text-red-700">
+                <AlertCircle size={16} className="mr-2 flex-shrink-0" />
+                <span className="text-sm">{error}</span>
+              </div>
+            )}
+
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept="image/*"
+              onChange={handleFileChange}
+              className="hidden"
+            />
+          </>
+        )}
+      </CardContent>
+    </Card>
+  );
+}
