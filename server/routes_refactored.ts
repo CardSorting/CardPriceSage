@@ -49,7 +49,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     await cardAnalysisController.analyzeCard(req, res);
   });
 
-  // User's card inventory management
+  // User's card inventory management with image association
   app.get("/api/cards", isAuthenticated, async (req: any, res) => {
     try {
       const userId = req.user.claims.sub;
@@ -70,6 +70,40 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error: any) {
       console.error("Failed to add card:", error);
       res.status(500).json({ error: "Failed to add card" });
+    }
+  });
+
+  // Add card to inventory from analysis
+  app.post("/api/cards/from-analysis/:analysisId", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const analysisId = parseInt(req.params.analysisId);
+      const { quantity = 1, personalNotes, forTrade = false, forSale = false } = req.body;
+      
+      const analysis = await storage.getCardAnalysis(analysisId);
+      if (!analysis || analysis.userId !== userId) {
+        return res.status(404).json({ error: "Analysis not found" });
+      }
+
+      const cardData = {
+        userId,
+        analysisId,
+        cardName: analysis.cardName || "Unknown Card",
+        cardNumber: analysis.cardNumber,
+        condition: analysis.condition,
+        quantity,
+        personalNotes,
+        forTrade,
+        forSale,
+        estimatedValue: analysis.currentPrice,
+        cardImage: analysis.originalImage, // Copy image from analysis
+      };
+
+      const newCard = await storage.addUserCard(cardData);
+      res.json(newCard);
+    } catch (error: any) {
+      console.error("Failed to add card from analysis:", error);
+      res.status(500).json({ error: "Failed to add card to inventory" });
     }
   });
 
