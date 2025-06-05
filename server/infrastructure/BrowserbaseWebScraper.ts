@@ -44,6 +44,14 @@ export class BrowserbaseWebScraper {
       // Navigate to product page with faster loading
       await page.goto(productUrl, { waitUntil: 'domcontentloaded', timeout: 15000 });
       
+      // Wait for pricing elements to load with targeted selector
+      try {
+        await page.waitForSelector('.spotlight__price, [data-testid="market-price"], .price-point__data', { timeout: 8000 });
+      } catch (e) {
+        // Continue if specific selectors not found, but add small delay for dynamic content
+        await page.waitForTimeout(3000);
+      }
+      
       // Extract pricing data with targeted approach
       const marketPrice = await this.extractMarketPrice(page);
       const listings = await this.extractListings(page);
@@ -153,19 +161,56 @@ export class BrowserbaseWebScraper {
 
   private async extractListings(page: any): Promise<Array<{ price: number; condition: string; quantity: number; seller: string }>> {
     try {
-      const listings: Array<{ price: number; condition: string; quantity: number; seller: string }> = [];
-
-      // TCGPlayer listing selectors
-      const listingElements = await page.$$('[data-testid*="listing"], .listing-item, .product-listing');
-      
-      for (const element of listingElements) {
-        const listing = await this.extractSingleListing(element);
-        if (listing) {
-          listings.push(listing);
+      // Use page.evaluate for faster listing extraction
+      const listings = await page.evaluate(() => {
+        const results: Array<{ price: number; condition: string; quantity: number; seller: string }> = [];
+        
+        // Target TCGPlayer listing containers
+        const selectors = [
+          '[data-testid*="listing"]',
+          '.listing-item',
+          '.product-listing',
+          '.marketplace-listing',
+          '[class*="listing"]'
+        ];
+        
+        for (const selector of selectors) {
+          const elements = document.querySelectorAll(selector);
+          
+          for (const element of elements) {
+            const text = element.textContent || '';
+            
+            // Extract price
+            const priceMatch = text.match(/\$?([\d,]+\.?\d*)/);
+            if (priceMatch) {
+              const price = parseFloat(priceMatch[1].replace(/,/g, ''));
+              
+              // Extract condition
+              const conditionMatch = text.match(/\b(Near Mint|Lightly Played|Moderately Played|Heavily Played|Damaged|NM|LP|MP|HP|DMG)\b/i);
+              const condition = conditionMatch ? conditionMatch[1] : 'Near Mint';
+              
+              // Extract seller
+              const sellerElement = element.querySelector('[class*="seller"], [class*="vendor"], [data-testid*="seller"]');
+              const seller = sellerElement?.textContent?.trim() || 'TCGPlayer';
+              
+              if (price > 0) {
+                results.push({
+                  price,
+                  condition,
+                  quantity: 1,
+                  seller
+                });
+              }
+            }
+          }
+          
+          if (results.length > 0) break;
         }
-      }
+        
+        return results.slice(0, 10);
+      });
 
-      return listings.slice(0, 10); // Limit to 10 listings
+      return listings;
     } catch (error) {
       console.error('Error extracting listings:', error);
       return [];
