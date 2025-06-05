@@ -329,15 +329,72 @@ async function searchTCGPlayerPrices(cardData: any) {
     queries.push(`site:tcgplayer.com "${cleanCardName}"`);
   }
   
-  // Strategy 2: Search for pricing discussions and sales
-  queries.push(`"${cleanCardName}" price ${cardData.game || 'trading card'} "$" market value`);
+  // Strategy 2: Search for pricing discussions with specific price mentions
+  queries.push(`"${cleanCardName}" "${cleanSetName || cardData.game}" price "$" value market`);
   
-  // Strategy 3: eBay sold listings for reference pricing
-  queries.push(`site:ebay.com "${cleanCardName}" sold listings "${cleanSetName || cardData.game}" price`);
+  // Strategy 3: eBay and marketplace pricing for comparison
+  queries.push(`"${cleanCardName}" (ebay OR marketplace OR tcgplayer) price "$" sold listing`);
   
-  console.log(`Multiple search strategy with ${queries.length} queries`);
+  console.log(`Enhanced search strategy with ${queries.length} queries`);
   
-  let tcgPlayerQuery = queries[0]; // Start with first query
+  let allSearchResults = [];
+  
+  // Execute multiple search queries to gather comprehensive pricing data
+  for (let i = 0; i < queries.length; i++) {
+    const query = queries[i];
+    console.log(`\n🔍 Executing search query ${i + 1}/${queries.length}: "${query}"`);
+    
+    try {
+      const url = new URL('https://api.search.brave.com/res/v1/web/search');
+      url.searchParams.append('q', query);
+      url.searchParams.append('count', '10');
+      url.searchParams.append('offset', '0');
+      url.searchParams.append('mkt', 'en-US');
+      url.searchParams.append('safesearch', 'moderate');
+
+      const response = await fetch(url.toString(), {
+        method: 'GET',
+        headers: {
+          'Accept': 'application/json',
+          'Accept-Encoding': 'gzip',
+          'X-Subscription-Token': braveApiKey
+        }
+      });
+
+      if (response.ok) {
+        const searchData = await response.json();
+        const results = searchData.web?.results || [];
+        console.log(`Query ${i + 1} returned ${results.length} results`);
+        
+        // Filter relevant results
+        const relevantResults = results.filter((result: any) => {
+          const text = `${result.title} ${result.description || ''} ${result.url}`.toLowerCase();
+          return text.includes(cleanCardName.toLowerCase()) || 
+                 text.includes('tcgplayer') || 
+                 text.includes('price') ||
+                 text.includes('$');
+        });
+        
+        console.log(`Filtered to ${relevantResults.length} relevant results`);
+        allSearchResults.push(...relevantResults);
+      }
+    } catch (error) {
+      console.error(`Search query ${i + 1} failed:`, error);
+    }
+    
+    // Small delay between queries to respect rate limits
+    if (i < queries.length - 1) {
+      await new Promise(resolve => setTimeout(resolve, 100));
+    }
+  }
+  
+  console.log(`\n📋 Total search results collected: ${allSearchResults.length}`);
+  
+  // Extract prices from all collected results
+  const prices = extractTCGPlayerPrices(allSearchResults, cardData);
+  allPrices.push(...prices);
+  
+  let tcgPlayerQuery = queries[0]; // Keep for legacy logging
 
   console.log(`TCGPlayer-focused search query: "${tcgPlayerQuery}"`);
 
@@ -448,98 +505,72 @@ function extractTCGPlayerPrices(results: any[], cardData: any) {
     console.log(`URL: ${url}`);
     console.log(`Text snippet: ${fullText.substring(0, 200)}...`);
     
-    // Enhanced TCGPlayer-specific price patterns based on actual website structure
-    const tcgPlayerPatterns = [
-      // TCGPlayer current market pricing patterns
-      /market\s*price[:\s]*\$(\d+(?:\.\d{1,2})?)/gi,
-      /tcg\s*market[:\s]*\$(\d+(?:\.\d{1,2})?)/gi,
-      /current\s*price[:\s]*\$(\d+(?:\.\d{1,2})?)/gi,
-      
-      // TCGPlayer listing patterns
-      /(?:starting\s*at|from)[:\s]*\$(\d+(?:\.\d{1,2})?)/gi,
-      /(?:listed\s*at|selling\s*for)[:\s]*\$(\d+(?:\.\d{1,2})?)/gi,
-      /available\s*(?:for|at)[:\s]*\$(\d+(?:\.\d{1,2})?)/gi,
-      
-      // Condition-based pricing patterns
-      /(?:near\s*mint|nm)[:\s-]*\$(\d+(?:\.\d{1,2})?)/gi,
-      /(?:lightly\s*played|lp)[:\s-]*\$(\d+(?:\.\d{1,2})?)/gi,
-      /(?:moderately\s*played|mp)[:\s-]*\$(\d+(?:\.\d{1,2})?)/gi,
-      /(?:heavily\s*played|hp)[:\s-]*\$(\d+(?:\.\d{1,2})?)/gi,
-      /(?:damaged|dmg)[:\s-]*\$(\d+(?:\.\d{1,2})?)/gi,
-      /mint[:\s-]*\$(\d+(?:\.\d{1,2})?)/gi,
-      
-      // Price range patterns
-      /(?:low|lowest)[:\s]*\$(\d+(?:\.\d{1,2})?)/gi,
-      /(?:mid|middle|median)[:\s]*\$(\d+(?:\.\d{1,2})?)/gi,
-      /(?:high|highest)[:\s]*\$(\d+(?:\.\d{1,2})?)/gi,
-      
-      // TCGPlayer specific URL and format patterns
-      /tcgplayer\.com.*?\$(\d+(?:\.\d{1,2})?)/gi,
-      /product.*?\$(\d+(?:\.\d{1,2})?)/gi,
-      
-      // Price with quantity or unit patterns
-      /\$(\d+(?:\.\d{1,2})?)\s*(?:each|per\s*card|ea\.)/gi,
-      /(?:price|cost)[:\s]*\$(\d+(?:\.\d{1,2})?)/gi,
-      
-      // General dollar patterns with context filtering
-      /(?:^|\s|\$)(\d+(?:\.\d{1,2})?)\s*(?:usd|dollars?)/gi,
-      
-      // Last resort: simple dollar patterns (with stricter validation)
-      /\$(\d{1,4}(?:\.\d{1,2})?)/g,
+    // Search for pricing information in all available content
+    const pricePatterns = [
+      // Standard price patterns that might appear in search snippets
+      /\$(\d+(?:\.\d{1,2})?)/g,
+      // Price ranges
+      /\$(\d+(?:\.\d{1,2})?)\s*[-–—]\s*\$?(\d+(?:\.\d{1,2})?)/g,
+      // Starting/from prices
+      /(?:starting\s+at|from)\s+\$(\d+(?:\.\d{1,2})?)/gi,
+      // Market value mentions
+      /(?:market\s+value|worth|valued\s+at)\s+\$(\d+(?:\.\d{1,2})?)/gi,
+      // Price with context
+      /(?:price|cost|sell|selling)\s*:?\s*\$(\d+(?:\.\d{1,2})?)/gi
     ];
-    
-    const extractedPrices = [];
-    
-    for (const pattern of tcgPlayerPatterns) {
+
+    let extractedPrices = [];
+
+    // Apply each pattern to extract prices from search content
+    for (const pattern of pricePatterns) {
       let match;
-      pattern.lastIndex = 0; // Reset regex state
       while ((match = pattern.exec(fullText)) !== null) {
-        const price = parseFloat(match[1]);
-        
-        // Filter reasonable TCG card prices (broader range for TCGPlayer)
-        if (price >= 0.01 && price <= 10000) {
-          extractedPrices.push(price);
-          console.log(`✓ Found TCGPlayer price: $${price} (pattern: ${pattern.source.substring(0, 50)}...)`);
-          console.log(`  Match context: "${match[0]}" in text: "${fullText.substring(Math.max(0, match.index - 20), match.index + 50)}"`);
-        } else if (!isNaN(price)) {
-          console.log(`✗ Rejected price: $${price} (out of range 0.01-10000)`);
+        const priceValue = parseFloat(match[1]);
+        if (priceValue > 0.01 && priceValue < 1000) { // Reasonable card price range
+          extractedPrices.push({
+            value: priceValue,
+            context: match[0],
+            position: match.index
+          });
         }
       }
     }
+
+    console.log(`Found ${extractedPrices.length} potential prices in search content`);
+
+    // Calculate relevance based on card name and URL matching
+    const relevance = calculateTCGPlayerRelevance(fullText, cardData, url);
     
-    // Debug: Log if no prices found
-    if (extractedPrices.length === 0) {
-      console.log(`⚠️  No prices extracted from: "${fullText.substring(0, 300)}..."`);
-      console.log(`   URL: ${url}`);
-      console.log(`   Title: ${title}`);
-    }
-    
-    // Remove duplicates and add each unique price
-    const uniquePrices = Array.from(new Set(extractedPrices));
-    
-    for (const price of uniquePrices) {
-      // Calculate relevance based on card match
-      let relevance = calculateTCGPlayerRelevance(fullText, cardData, url);
-      
-      prices.push({
-        platform: 'TCGPlayer',
-        price,
-        priority: 5, // Highest priority for TCGPlayer
-        date: new Date().toISOString().split('T')[0],
-        condition: extractConditionFromText(fullText) || cardData.condition || 'Near Mint',
-        url: url.substring(0, 100),
-        source: title.substring(0, 50),
-        relevance,
-        rawText: fullText.substring(0, 150) // For debugging
-      });
+    // Only process prices if relevance is reasonable
+    if (extractedPrices.length > 0 && relevance > 0.2) {
+      for (const priceInfo of extractedPrices) {
+        const condition = extractConditionFromText(fullText) || 'Near Mint';
+        
+        // Determine platform from URL
+        let platform = 'Market Data';
+        if (url.includes('tcgplayer.com')) platform = 'TCGPlayer';
+        else if (url.includes('ebay.com')) platform = 'eBay';
+        else if (url.includes('cardmarket.com')) platform = 'Cardmarket';
+        
+        const priceEntry = {
+          platform: platform,
+          price: priceInfo.value,
+          date: new Date().toISOString().split('T')[0],
+          condition: condition,
+          url: url,
+          confidence: Math.min(relevance * 100, 85),
+          relevance: relevance,
+          priority: url.includes('tcgplayer.com') ? 10 : 6
+        };
+        
+        prices.push(priceEntry);
+        console.log(`✓ Extracted: $${priceInfo.value} from ${platform} (confidence: ${priceEntry.confidence.toFixed(1)}%)`);
+      }
     }
   }
   
-  // Sort by relevance and remove low-relevance results
-  return prices
-    .filter(p => p.relevance >= 5) // Only keep relevant matches
-    .sort((a, b) => b.relevance - a.relevance)
-    .slice(0, 10); // Top 10 most relevant prices
+  console.log(`Total pricing entries extracted: ${prices.length}`);
+  return prices;
 }
 
 function calculateTCGPlayerRelevance(text: string, cardData: any, url: string): number {
