@@ -4,7 +4,7 @@ import { ICardIdentificationService, IPriceSearchService, IPriceExtractionServic
 import { CardAnalysis } from '../../domain/entities/Card';
 
 export interface ICardAnalysisRepository {
-  save(analysis: Omit<CardAnalysis, 'id'>): Promise<CardAnalysis>;
+  save(analysis: Omit<CardAnalysis, 'id'>, userId?: string, imageData?: { buffer: Buffer, mimeType: string }): Promise<CardAnalysis>;
 }
 
 export class AnalyzeCardHandler {
@@ -16,7 +16,7 @@ export class AnalyzeCardHandler {
     private readonly repository: ICardAnalysisRepository
   ) {}
 
-  async handle(command: AnalyzeCardCommand): Promise<AnalyzeCardResult> {
+  async handle(command: AnalyzeCardCommand, userId?: string): Promise<AnalyzeCardResult> {
     // Single Responsibility: Each service handles one aspect
     const card = await this.cardIdentificationService.identifyCard(
       command.imageBuffer, 
@@ -32,6 +32,9 @@ export class AnalyzeCardHandler {
       pricing,
       fileName: command.fileName,
       createdAt: new Date()
+    }, userId, {
+      buffer: command.imageBuffer,
+      mimeType: command.mimeType
     });
 
     return {

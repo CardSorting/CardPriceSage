@@ -54,11 +54,14 @@ export const cardSets = pgTable("card_sets", {
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
 
-// Enhanced card analyses with user association
+// Enhanced card analyses with user association and image storage
 export const cardAnalyses = pgTable("card_analyses", {
   id: serial("id").primaryKey(),
   userId: varchar("user_id").references(() => users.id),
   fileName: text("file_name").notNull(),
+  originalImage: text("original_image"), // Base64 encoded image data
+  imageMimeType: varchar("image_mime_type", { length: 50 }),
+  imageSize: integer("image_size"), // Size in bytes
   cardName: text("card_name"),
   cardSetId: integer("card_set_id").references(() => cardSets.id),
   cardNumber: text("card_number"),
@@ -84,7 +87,7 @@ export const cardAnalyses = pgTable("card_analyses", {
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
 
-// User card inventory with quantities and descriptions
+// User card inventory with quantities, descriptions, and image references
 export const userCards = pgTable("user_cards", {
   id: serial("id").primaryKey(),
   userId: varchar("user_id").notNull().references(() => users.id),
@@ -100,6 +103,7 @@ export const userCards = pgTable("user_cards", {
   estimatedValue: integer("estimated_value"), // in cents
   forTrade: boolean("for_trade").default(false),
   forSale: boolean("for_sale").default(false),
+  cardImage: text("card_image"), // Base64 encoded image from analysis
   createdAt: timestamp("created_at").defaultNow().notNull(),
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
 });
