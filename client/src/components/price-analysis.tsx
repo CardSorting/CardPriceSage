@@ -2,8 +2,9 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 import { Button } from "@/components/ui/button";
-import { TrendingUp, Store, Download, RotateCcw } from "lucide-react";
+import { TrendingUp, Store, Download, RotateCcw, AlertCircle } from "lucide-react";
 import { type PriceData } from "@shared/schema";
+import { cn } from "@/lib/utils";
 
 interface PriceAnalysisProps {
   pricing?: PriceData;
@@ -15,6 +16,31 @@ interface PriceAnalysisProps {
 export function PriceAnalysis({ pricing, onExport, onReset, className }: PriceAnalysisProps) {
   if (!pricing) {
     return null;
+  }
+
+  // Check if pricing data indicates API access is needed
+  if (pricing.current === 0 && pricing.sources?.[0]?.platform?.includes('API Required')) {
+    return (
+      <Card className={cn("p-6", className)}>
+        <div className="text-center">
+          <AlertCircle className="h-12 w-12 mx-auto mb-4 text-orange-500" />
+          <h3 className="text-lg font-semibold mb-2">Authentic Pricing Unavailable</h3>
+          <p className="text-muted-foreground mb-4">
+            Real-time pricing requires direct access to TCGPlayer's pricing database.
+          </p>
+          <div className="text-sm text-muted-foreground space-y-1">
+            <p>Search results contain product URLs but not pricing data.</p>
+            <p>TCGPlayer API credentials needed for authentic pricing.</p>
+          </div>
+          {onReset && (
+            <Button onClick={onReset} variant="outline" className="mt-4">
+              <RotateCcw className="h-4 w-4 mr-2" />
+              Try Another Card
+            </Button>
+          )}
+        </div>
+      </Card>
+    );
   }
 
   const formatPrice = (price: number) => `$${price.toFixed(2)}`;

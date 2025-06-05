@@ -675,23 +675,3 @@ function generateFallbackPricing(cardData: any) {
     }]
   };
 }
-  
-  return {
-    current: finalPrice,
-    range: {
-      low: lowPrice,
-      high: highPrice
-    },
-    confidence: 45, // Lower confidence for estimated pricing
-    sources: [
-      {
-        platform: 'Estimated',
-        price: finalPrice,
-        date: new Date().toISOString().split('T')[0],
-        condition: cardData.condition || 'Near Mint',
-        url: 'https://tcgplayer.com',
-        confidence: 45
-      }
-    ]
-  };
-}
