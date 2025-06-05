@@ -611,8 +611,8 @@ function generateFallbackPricing(cardData: any) {
     confidence: 0,
     sources: [
       {
-        platform: 'Estimated',
-        price: finalPrice,
+        platform: 'Configuration Required',
+        price: 0,
         date: new Date().toISOString().split('T')[0],
         condition: cardData.condition || 'Near Mint'
       }
