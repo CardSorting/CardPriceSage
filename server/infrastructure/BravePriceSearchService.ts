@@ -2,13 +2,16 @@
 // Following Dependency Inversion and Single Responsibility Principles
 
 import { IPriceSearchService, SearchQuery, SearchResult } from '../domain/services/IPriceSearchService';
+import { TCGPlayerWebScraper, ScrapedPriceData } from './TCGPlayerWebScraper';
 
 export class BravePriceSearchService implements IPriceSearchService {
   private readonly apiKey: string;
   private readonly baseUrl = 'https://api.search.brave.com/res/v1/web/search';
+  private readonly webScraper: TCGPlayerWebScraper;
 
   constructor(apiKey: string) {
     this.apiKey = apiKey;
+    this.webScraper = new TCGPlayerWebScraper();
   }
 
   async searchCardPricing(query: SearchQuery): Promise<SearchResult[]> {
