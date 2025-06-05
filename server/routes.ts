@@ -163,9 +163,13 @@ If information is not clearly visible, use "Unknown" rather than guessing. Be as
       }
 
       // Get pricing data using Clean Architecture services
+      console.log("=== PRICING SYSTEM ACTIVATION ===");
+      console.log(`Card: ${cardData.name} | Set: ${cardData.set} | Number: ${cardData.number}`);
+      
       let priceData;
       
       if (pricingService) {
+        console.log("✓ Clean Architecture pricing service available");
         try {
           const pricingQuery = {
             cardName: cardData.name,
@@ -176,6 +180,7 @@ If information is not clearly visible, use "Unknown" rather than guessing. Be as
             rarity: cardData.rarity !== 'Unknown' ? cardData.rarity : undefined
           };
           
+          console.log("→ Executing multi-marketplace pricing search...");
           const calculatedPricing = await pricingService.getPricing(pricingQuery);
           
           priceData = {
@@ -185,9 +190,10 @@ If information is not clearly visible, use "Unknown" rather than guessing. Be as
             sources: calculatedPricing.sources
           };
           
-          console.log(`Pricing complete: $${priceData.current} (confidence: ${priceData.confidence}%)`);
+          console.log(`✓ Multi-marketplace pricing complete: $${priceData.current} (confidence: ${priceData.confidence}%)`);
+          console.log(`Sources found: ${priceData.sources.length}`);
         } catch (error) {
-          console.error("Pricing service failed:", error);
+          console.error("✗ Clean Architecture pricing service failed:", error);
           priceData = {
             current: 0,
             range: { low: 0, high: 0 },
@@ -196,7 +202,7 @@ If information is not clearly visible, use "Unknown" rather than guessing. Be as
           };
         }
       } else {
-        console.log("Pricing service not available - API configuration required");
+        console.log("✗ Clean Architecture pricing service not initialized");
         priceData = {
           current: 0,
           range: { low: 0, high: 0 },
