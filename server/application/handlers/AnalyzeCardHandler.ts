@@ -1,7 +1,9 @@
 // Application Service - Orchestrates domain services and infrastructure
 import { AnalyzeCardCommand, AnalyzeCardResult } from '../commands/AnalyzeCardCommand';
-import { ICardIdentificationService, IPriceExtractionService, IPricingCalculationService } from '../../domain/services/ICardIdentificationService';
+import { ICardIdentificationService } from '../../domain/services/ICardIdentificationService';
 import { IPriceSearchService } from '../../domain/services/IPriceSearchService';
+import { IPriceExtractionService } from '../../domain/services/IPriceExtractionService';
+import { IPricingCalculationService } from '../../domain/services/IPricingCalculationService';
 import { CardAnalysis } from '../../domain/entities/Card';
 
 export interface ICardAnalysisRepository {
@@ -33,8 +35,8 @@ export class AnalyzeCardHandler {
       rarity: card.rarity
     };
     const searchResults = await this.priceSearchService.searchCardPricing(searchQuery);
-    const priceSources = await this.priceExtractionService.extractPrices(searchResults, card);
-    const pricing = this.pricingCalculationService.calculatePricing(priceSources, card);
+    const priceMatches = await this.priceExtractionService.extractPrices(searchResults, card);
+    const pricing = this.pricingCalculationService.calculatePricing(priceMatches, card);
 
     const analysis = await this.repository.save({
       card,

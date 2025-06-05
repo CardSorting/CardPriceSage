@@ -17,9 +17,9 @@ export interface IPriceSearchService {
 }
 
 export interface IPriceExtractionService {
-  extractPrices(searchResults: SearchResult[], card: Card): Promise<import('../entities/Card').PriceSource[]>;
+  extractPrices(searchResults: SearchResult[], card: Card): Promise<import('./IPriceExtractionService').PriceMatch[]>;
 }
 
 export interface IPricingCalculationService {
-  calculatePricing(priceSources: import('../entities/Card').PriceSource[], cardContext: any): import('../entities/Card').CardPricing;
+  calculatePricing(priceMatches: import('./IPriceExtractionService').PriceMatch[], cardContext: any): import('./IPricingCalculationService').CalculatedPricing;
 }
