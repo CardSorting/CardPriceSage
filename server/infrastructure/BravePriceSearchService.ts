@@ -12,23 +12,7 @@ export class BravePriceSearchService implements IPriceSearchService {
   }
 
   async searchCardPricing(query: SearchQuery): Promise<SearchResult[]> {
-    console.log(`=== MULTI-MARKETPLACE SEARCH ACTIVATED ===`);
-    console.log(`Searching for: ${query.cardName} | Set: ${query.setName} | Number: ${query.cardNumber}`);
-    
-    const searchQueries = this.buildSearchQueries(query);
-    const allResults: SearchResult[] = [];
-
-    for (const searchQuery of searchQueries) {
-      try {
-        const results = await this.executeSearch(searchQuery);
-        const relevantResults = this.filterRelevantResults(results, query);
-        allResults.push(...relevantResults);
-      } catch (error) {
-        console.error(`Search failed for query: ${searchQuery}`, error);
-      }
-    }
-
-    return this.deduplicateResults(allResults);
+    return this.executeMultipleSearchStrategies(query);
   }
 
   async executeMultipleSearchStrategies(query: SearchQuery): Promise<SearchResult[]> {
@@ -66,7 +50,8 @@ export class BravePriceSearchService implements IPriceSearchService {
       } catch (error) {
         consecutiveFailures++;
         
-        if (error.message.includes('429') || error.message.includes('Too Many Requests')) {
+        const errorMessage = error instanceof Error ? error.message : String(error);
+        if (errorMessage.includes('429') || errorMessage.includes('Too Many Requests')) {
           // Progressive backoff for rate limiting
           delayMs = Math.min(2000, delayMs + 200);
           console.log(`Rate limit hit, increasing delay to ${delayMs}ms (failure ${consecutiveFailures})`);
@@ -79,7 +64,7 @@ export class BravePriceSearchService implements IPriceSearchService {
           
           await this.delay(delayMs);
         } else {
-          console.error(`Search failed for: ${searchQuery}`, error.message);
+          console.error(`Search failed for: ${searchQuery}`, errorMessage);
         }
       }
     }
