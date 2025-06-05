@@ -103,9 +103,38 @@ export default function Home() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50">
-      {/* Header */}
-      <header className="bg-white shadow-sm border-b border-gray-200">
+    <div className="min-h-screen bg-slate-50 pb-20 md:pb-0">
+      {/* Mobile Header */}
+      <header className="md:hidden bg-white shadow-sm border-b border-gray-200 sticky top-0 z-50">
+        <div className="px-4 py-3">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center space-x-2">
+              <div className="w-8 h-8 bg-blue-600 rounded-lg flex items-center justify-center">
+                <Search className="text-white" size={16} />
+              </div>
+              <div>
+                <h1 className="text-lg font-bold text-gray-900">Card Scanner</h1>
+                <p className="text-xs text-gray-500">AI Analysis</p>
+              </div>
+            </div>
+            {user && (
+              <div className="flex items-center space-x-2">
+                <Button 
+                  variant="ghost" 
+                  size="sm"
+                  onClick={() => window.location.href = "/api/logout"}
+                  className="p-2"
+                >
+                  <LogOut className="h-4 w-4" />
+                </Button>
+              </div>
+            )}
+          </div>
+        </div>
+      </header>
+
+      {/* Desktop Header */}
+      <header className="hidden md:block bg-white shadow-sm border-b border-gray-200">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
           <div className="flex items-center justify-between">
             <div className="flex items-center space-x-3">
@@ -118,19 +147,47 @@ export default function Home() {
               </div>
             </div>
             <div className="flex items-center space-x-4">
+              {user && (
+                <>
+                  <Link href="/collection">
+                    <Button variant="outline" className="flex items-center space-x-2">
+                      <Package className="h-4 w-4" />
+                      <span>Collection</span>
+                    </Button>
+                  </Link>
+                  <div className="flex items-center space-x-2 text-sm text-gray-600">
+                    <User className="h-4 w-4" />
+                    <span>{user.firstName || user.email}</span>
+                  </div>
+                  <Button 
+                    variant="ghost" 
+                    size="sm"
+                    onClick={() => window.location.href = "/api/logout"}
+                  >
+                    <LogOut className="h-4 w-4" />
+                  </Button>
+                </>
+              )}
               <Button variant="ghost" size="sm">
                 <HelpCircle size={18} />
-              </Button>
-              <Button className="bg-blue-600 hover:bg-blue-700">
-                API Docs
               </Button>
             </div>
           </div>
         </div>
       </header>
 
-      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        {/* Hero Section */}
+      {/* Mobile Hero - Simplified */}
+      <div className="md:hidden px-4 py-6 text-center">
+        <h2 className="text-2xl font-bold text-gray-900 mb-2">
+          Scan Any Trading Card
+        </h2>
+        <p className="text-sm text-gray-600">
+          Upload an image for instant AI identification and pricing
+        </p>
+      </div>
+
+      {/* Desktop Hero */}
+      <main className="hidden md:block max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         <div className="text-center mb-12">
           <h2 className="text-4xl font-bold text-gray-900 mb-4">
             Identify Any Trading Card <span className="text-blue-600">Instantly</span>
