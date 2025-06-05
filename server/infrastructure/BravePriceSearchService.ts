@@ -3,16 +3,16 @@
 
 import { IPriceSearchService, SearchQuery, SearchResult } from '../domain/services/IPriceSearchService';
 import { Card } from '../domain/entities/Card';
-import { TCGPlayerWebScraper, ScrapedPriceData } from './TCGPlayerWebScraper';
+import { BrowserbaseWebScraper, ScrapedPriceData } from './BrowserbaseWebScraper';
 
 export class BravePriceSearchService implements IPriceSearchService {
   private readonly apiKey: string;
   private readonly baseUrl = 'https://api.search.brave.com/res/v1/web/search';
-  private readonly webScraper: TCGPlayerWebScraper;
+  private readonly webScraper: BrowserbaseWebScraper;
 
   constructor(apiKey: string) {
     this.apiKey = apiKey;
-    this.webScraper = new TCGPlayerWebScraper();
+    this.webScraper = new BrowserbaseWebScraper();
   }
 
   async searchPrices(card: Card): Promise<SearchResult[]> {
