@@ -41,13 +41,20 @@ export class BrowserbaseWebScraper {
       const context = browser.contexts()[0];
       const page = context.pages()[0];
 
-      // Navigate to product page
-      await page.goto(productUrl, { waitUntil: 'networkidle' });
+      // Navigate to product page with faster loading
+      await page.goto(productUrl, { waitUntil: 'domcontentloaded', timeout: 15000 });
       
-      // Extract pricing data
+      // Extract pricing data with targeted approach
       const marketPrice = await this.extractMarketPrice(page);
-      const priceRanges = await this.extractPriceRanges(page);
       const listings = await this.extractListings(page);
+      
+      // Calculate ranges from listings for speed
+      const prices = listings.map(l => l.price).filter(p => p > 0);
+      const priceRanges = {
+        low: prices.length > 0 ? Math.min(...prices) : null,
+        mid: marketPrice,
+        high: prices.length > 0 ? Math.max(...prices) : null
+      };
 
       await browser.close();
 
@@ -56,7 +63,7 @@ export class BrowserbaseWebScraper {
         lowPrice: priceRanges.low,
         midPrice: priceRanges.mid,
         highPrice: priceRanges.high,
-        listings,
+        listings: listings.slice(0, 10), // Limit for performance
         productUrl
       };
     } catch (error) {
@@ -74,24 +81,39 @@ export class BrowserbaseWebScraper {
 
   private async extractMarketPrice(page: any): Promise<number | null> {
     try {
-      // TCGPlayer market price selectors
-      const selectors = [
-        '[data-testid="market-price"] .price',
-        '.market-price .price-point__data',
-        '.price-point--market .price-point__data',
-        '[class*="market"] [class*="price"]'
-      ];
-
-      for (const selector of selectors) {
-        const element = await page.$(selector);
-        if (element) {
-          const text = await element.textContent();
-          const price = this.parsePrice(text);
-          if (price) return price;
+      // Use page.evaluate for faster price extraction targeting specific elements
+      const marketPrice = await page.evaluate(() => {
+        // Target the specific spotlight price element you mentioned
+        const spotlightPrice = document.querySelector('.spotlight__price');
+        if (spotlightPrice && spotlightPrice.textContent) {
+          const match = spotlightPrice.textContent.match(/\$?([\d,]+\.?\d*)/);
+          if (match) {
+            return parseFloat(match[1].replace(/,/g, ''));
+          }
         }
-      }
 
-      return null;
+        // Fallback selectors for TCGPlayer
+        const selectors = [
+          '[data-testid="market-price"] .price',
+          '.market-price .price-point__data',
+          '.price-point--market .price-point__data',
+          '[class*="market"] [class*="price"]'
+        ];
+
+        for (const selector of selectors) {
+          const element = document.querySelector(selector);
+          if (element && element.textContent) {
+            const match = element.textContent.match(/\$?([\d,]+\.?\d*)/);
+            if (match) {
+              return parseFloat(match[1].replace(/,/g, ''));
+            }
+          }
+        }
+
+        return null;
+      });
+
+      return marketPrice;
     } catch (error) {
       console.error('Error extracting market price:', error);
       return null;
