@@ -76,7 +76,7 @@ Respond in JSON format with these exact keys: name, set, number, rarity, conditi
         }]
       });
 
-      const claudeText = claudeResponse.content[0].text;
+      const claudeText = (claudeResponse.content[0] as any).text;
       
       // Parse Claude's JSON response
       let cardData;
@@ -207,101 +207,292 @@ Respond in JSON format with these exact keys: name, set, number, rarity, conditi
 }
 
 async function searchCardPrices(cardData: any) {
-  const braveApiKey = process.env.BRAVE_SEARCH_API_KEY || process.env.BRAVE_API_KEY || "default_key";
+  const braveApiKey = process.env.BRAVE_SEARCH_API_KEY || process.env.BRAVE_API_KEY;
   
-  // Construct search query
-  const searchQuery = `${cardData.name} ${cardData.set} trading card price ${cardData.condition || 'near mint'}`;
-  
-  try {
-    const response = await fetch('https://api.search.brave.com/res/v1/web/search', {
-      method: 'GET',
-      headers: {
-        'Accept': 'application/json',
-        'Accept-Encoding': 'gzip',
-        'X-Subscription-Token': braveApiKey
-      },
-      params: new URLSearchParams({
-        q: searchQuery,
-        count: '10',
-        offset: '0',
-        mkt: 'en-US',
-        safesearch: 'moderate'
-      })
-    });
-
-    let searchResults = [];
-    if (response.ok) {
-      const searchData = await response.json();
-      searchResults = searchData.web?.results || [];
-    }
-
-    // Extract price information from search results
-    const prices = extractPricesFromResults(searchResults, cardData);
-    
-    if (prices.length > 0) {
-      const avgPrice = prices.reduce((sum, p) => sum + p.price, 0) / prices.length;
-      const minPrice = Math.min(...prices.map(p => p.price));
-      const maxPrice = Math.max(...prices.map(p => p.price));
-      
-      return {
-        current: Math.round(avgPrice),
-        range: {
-          low: Math.round(minPrice),
-          high: Math.round(maxPrice)
-        },
-        confidence: Math.min(95, 70 + (prices.length * 5)), // Higher confidence with more sources
-        sources: prices.slice(0, 5) // Limit to top 5 sources
-      };
-    } else {
-      // Fallback pricing based on card rarity and condition
-      return generateFallbackPricing(cardData);
-    }
-
-  } catch (error) {
-    console.error("Price search error:", error);
+  if (!braveApiKey || braveApiKey === "default_key") {
+    console.error("No valid Brave Search API key found");
     return generateFallbackPricing(cardData);
   }
+
+  // Try multiple search strategies to get better price data
+  const searchQueries = [
+    `"${cardData.name}" "${cardData.set}" tcgplayer price`,
+    `"${cardData.name}" "${cardData.set}" ebay sold`,
+    `${cardData.name} ${cardData.set} card ${cardData.condition || 'near mint'} price site:tcgplayer.com`,
+    `${cardData.name} ${cardData.set} card price site:ebay.com`,
+  ];
+
+  let allPrices = [];
+  
+  for (const query of searchQueries) {
+    try {
+      const url = new URL('https://api.search.brave.com/res/v1/web/search');
+      url.searchParams.append('q', query);
+      url.searchParams.append('count', '10');
+      url.searchParams.append('offset', '0');
+      url.searchParams.append('mkt', 'en-US');
+      url.searchParams.append('safesearch', 'moderate');
+
+      const response = await fetch(url.toString(), {
+        method: 'GET',
+        headers: {
+          'Accept': 'application/json',
+          'Accept-Encoding': 'gzip',
+          'X-Subscription-Token': braveApiKey
+        }
+      });
+
+      if (response.ok) {
+        const searchData = await response.json();
+        const results = searchData.web?.results || [];
+        console.log(`Search query: "${query}" returned ${results.length} results`);
+        
+        const prices = extractPricesFromResults(results, cardData);
+        allPrices.push(...prices);
+      } else {
+        console.error(`Brave Search API error: ${response.status} ${response.statusText}`);
+      }
+      
+      // Add delay between requests to avoid rate limiting
+      await new Promise(resolve => setTimeout(resolve, 200));
+    } catch (error) {
+      console.error(`Search query "${query}" failed:`, error);
+    }
+  }
+
+  console.log(`Total prices found: ${allPrices.length}`);
+
+  if (allPrices.length > 0) {
+    // Filter out outliers and prioritize reliable sources
+    const filteredPrices = filterAndRankPrices(allPrices, cardData);
+    
+    if (filteredPrices.length > 0) {
+      const avgPrice = filteredPrices.reduce((sum, p) => sum + p.price, 0) / filteredPrices.length;
+      const minPrice = Math.min(...filteredPrices.map(p => p.price));
+      const maxPrice = Math.max(...filteredPrices.map(p => p.price));
+      
+      return {
+        current: Math.round(avgPrice * 100) / 100, // Round to 2 decimal places
+        range: {
+          low: Math.round(minPrice * 100) / 100,
+          high: Math.round(maxPrice * 100) / 100
+        },
+        confidence: calculateConfidence(filteredPrices),
+        sources: filteredPrices.slice(0, 5) // Top 5 most reliable sources
+      };
+    }
+  }
+
+  console.log("No valid prices found, using fallback pricing");
+  return generateFallbackPricing(cardData);
 }
 
 function extractPricesFromResults(results: any[], cardData: any) {
   const prices = [];
-  const priceRegex = /\$(\d+(?:,\d{3})*(?:\.\d{2})?)/g;
   
   for (const result of results) {
-    const text = `${result.title} ${result.description || ''}`.toLowerCase();
+    const title = result.title || '';
+    const description = result.description || '';
     const url = result.url || '';
+    const snippet = result.snippet || '';
     
-    // Skip if doesn't seem card-related
-    if (!text.includes('card') && !text.includes('tcg') && !text.includes('pokemon') && !text.includes('magic')) {
-      continue;
+    // Combine all text for analysis
+    const fullText = `${title} ${description} ${snippet}`.toLowerCase();
+    
+    // Skip if not card-related
+    const cardKeywords = ['card', 'tcg', 'pokemon', 'magic', 'yugioh', 'trading'];
+    const hasCardKeyword = cardKeywords.some(keyword => fullText.includes(keyword));
+    if (!hasCardKeyword) continue;
+    
+    // Determine platform and set priority
+    let platform = 'Other';
+    let priority = 1;
+    
+    if (url.includes('tcgplayer.com')) {
+      platform = 'TCGPlayer';
+      priority = 5; // Highest priority for TCGPlayer
+    } else if (url.includes('ebay.com')) {
+      platform = 'eBay';
+      priority = 4;
+    } else if (url.includes('cardmarket.com') || url.includes('cardmarket.eu')) {
+      platform = 'CardMarket';
+      priority = 4;
+    } else if (url.includes('comc.com')) {
+      platform = 'COMC';
+      priority = 3;
+    } else if (url.includes('trollandtoad.com')) {
+      platform = 'Troll and Toad';
+      priority = 3;
+    } else if (url.includes('amazon.com')) {
+      platform = 'Amazon';
+      priority = 2;
     }
     
-    const priceMatches = text.match(priceRegex);
-    if (priceMatches) {
-      for (const match of priceMatches) {
-        const price = parseFloat(match.replace('$', '').replace(',', ''));
-        if (price > 0 && price < 10000) { // Reasonable price range
-          
-          let platform = 'Unknown';
-          if (url.includes('ebay')) platform = 'eBay';
-          else if (url.includes('tcgplayer')) platform = 'TCGPlayer';
-          else if (url.includes('comc')) platform = 'COMC';
-          else if (url.includes('cardmarket')) platform = 'CardMarket';
-          else if (url.includes('amazon')) platform = 'Amazon';
-          
-          prices.push({
-            platform,
-            price,
-            date: new Date().toISOString().split('T')[0],
-            condition: cardData.condition || 'Near Mint',
-            url: url.substring(0, 100) // Truncate long URLs
-          });
+    // Extract prices with multiple regex patterns
+    const pricePatterns = [
+      /\$(\d+(?:,\d{3})*(?:\.\d{2})?)/g, // Standard: $123.45, $1,234.56
+      /(\d+(?:,\d{3})*(?:\.\d{2})?)\s*(?:USD|dollars?)/gi, // 123.45 USD
+      /price[:\s]*\$?(\d+(?:,\d{3})*(?:\.\d{2})?)/gi, // Price: $123.45
+      /(?:from|starting|low as)\s*\$?(\d+(?:,\d{3})*(?:\.\d{2})?)/gi, // From $123.45
+    ];
+    
+    const extractedPrices = [];
+    
+    for (const pattern of pricePatterns) {
+      let match;
+      while ((match = pattern.exec(fullText)) !== null) {
+        const priceStr = match[1].replace(/,/g, '');
+        const price = parseFloat(priceStr);
+        
+        // Filter reasonable prices
+        if (price > 0.01 && price < 50000) {
+          extractedPrices.push(price);
         }
       }
+    }
+    
+    // For TCGPlayer and eBay, look for specific pricing patterns
+    if (platform === 'TCGPlayer') {
+      // TCGPlayer specific patterns
+      const tcgPatterns = [
+        /market price[:\s]*\$?(\d+(?:\.\d{2})?)/gi,
+        /low[:\s]*\$?(\d+(?:\.\d{2})?)/gi,
+        /mid[:\s]*\$?(\d+(?:\.\d{2})?)/gi,
+        /high[:\s]*\$?(\d+(?:\.\d{2})?)/gi,
+      ];
+      
+      for (const pattern of tcgPatterns) {
+        let match;
+        while ((match = pattern.exec(fullText)) !== null) {
+          const price = parseFloat(match[1]);
+          if (price > 0.01 && price < 50000) {
+            extractedPrices.push(price);
+          }
+        }
+      }
+    }
+    
+    if (platform === 'eBay') {
+      // eBay specific patterns - look for sold listings
+      const ebayPatterns = [
+        /sold for[:\s]*\$?(\d+(?:\.\d{2})?)/gi,
+        /winning bid[:\s]*\$?(\d+(?:\.\d{2})?)/gi,
+        /final price[:\s]*\$?(\d+(?:\.\d{2})?)/gi,
+      ];
+      
+      for (const pattern of ebayPatterns) {
+        let match;
+        while ((match = pattern.exec(fullText)) !== null) {
+          const price = parseFloat(match[1]);
+          if (price > 0.01 && price < 50000) {
+            extractedPrices.push(price);
+          }
+        }
+      }
+    }
+    
+    // Add all valid prices found for this result
+    for (const price of extractedPrices) {
+      prices.push({
+        platform,
+        price,
+        priority,
+        date: new Date().toISOString().split('T')[0],
+        condition: cardData.condition || 'Near Mint',
+        url: url.substring(0, 100),
+        source: title.substring(0, 50),
+        relevance: calculateRelevance(fullText, cardData)
+      });
     }
   }
   
   return prices;
+}
+
+function calculateRelevance(text: string, cardData: any): number {
+  let score = 0;
+  const lowerText = text.toLowerCase();
+  const cardName = (cardData.name || '').toLowerCase();
+  const cardSet = (cardData.set || '').toLowerCase();
+  
+  // Exact name match
+  if (lowerText.includes(cardName)) score += 10;
+  
+  // Exact set match
+  if (cardSet && lowerText.includes(cardSet)) score += 8;
+  
+  // Card number match
+  if (cardData.number && lowerText.includes(cardData.number)) score += 5;
+  
+  // Rarity match
+  if (cardData.rarity && lowerText.includes(cardData.rarity.toLowerCase())) score += 3;
+  
+  // Condition match
+  if (cardData.condition && lowerText.includes(cardData.condition.toLowerCase())) score += 2;
+  
+  return score;
+}
+
+function filterAndRankPrices(prices: any[], cardData: any) {
+  // Remove extreme outliers
+  if (prices.length === 0) return [];
+  
+  const sortedPrices = prices.map(p => p.price).sort((a, b) => a - b);
+  const q1 = sortedPrices[Math.floor(sortedPrices.length * 0.25)];
+  const q3 = sortedPrices[Math.floor(sortedPrices.length * 0.75)];
+  const iqr = q3 - q1;
+  const lowerBound = q1 - 1.5 * iqr;
+  const upperBound = q3 + 1.5 * iqr;
+  
+  // Filter out outliers and sort by priority, relevance, and recency
+  const filteredPrices = prices
+    .filter(p => p.price >= lowerBound && p.price <= upperBound)
+    .sort((a, b) => {
+      // Sort by priority first, then relevance, then recency
+      if (a.priority !== b.priority) return b.priority - a.priority;
+      if (a.relevance !== b.relevance) return b.relevance - a.relevance;
+      return new Date(b.date).getTime() - new Date(a.date).getTime();
+    });
+    
+  return filteredPrices;
+}
+
+function calculateConfidence(prices: any[]): number {
+  if (prices.length === 0) return 0;
+  
+  let confidence = 50; // Base confidence
+  
+  // More sources = higher confidence
+  confidence += Math.min(prices.length * 8, 30);
+  
+  // TCGPlayer sources boost confidence
+  const tcgPlayerCount = prices.filter(p => p.platform === 'TCGPlayer').length;
+  confidence += tcgPlayerCount * 5;
+  
+  // eBay sold listings boost confidence
+  const ebayCount = prices.filter(p => p.platform === 'eBay').length;
+  confidence += ebayCount * 3;
+  
+  // High relevance scores boost confidence
+  const avgRelevance = prices.reduce((sum, p) => sum + (p.relevance || 0), 0) / prices.length;
+  confidence += avgRelevance * 2;
+  
+  // Price consistency boosts confidence
+  const priceVariation = calculatePriceVariation(prices.map(p => p.price));
+  if (priceVariation < 0.2) confidence += 10; // Low variation
+  else if (priceVariation > 0.5) confidence -= 10; // High variation
+  
+  return Math.min(Math.max(confidence, 0), 95);
+}
+
+function calculatePriceVariation(prices: number[]): number {
+  if (prices.length < 2) return 0;
+  
+  const mean = prices.reduce((sum, p) => sum + p, 0) / prices.length;
+  const variance = prices.reduce((sum, p) => sum + Math.pow(p - mean, 2), 0) / prices.length;
+  const stdDev = Math.sqrt(variance);
+  
+  return stdDev / mean; // Coefficient of variation
 }
 
 function generateFallbackPricing(cardData: any) {
