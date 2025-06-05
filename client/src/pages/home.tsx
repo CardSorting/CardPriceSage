@@ -1,12 +1,14 @@
 import { useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
+import { Link } from "wouter";
 import { FileUpload } from "@/components/file-upload";
 import { CardAnalysis } from "@/components/card-analysis";
 import { PriceAnalysis } from "@/components/price-analysis";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Search, Settings, HelpCircle } from "lucide-react";
+import { Search, Settings, HelpCircle, Package, LogOut, User } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import { useAuth } from "@/hooks/useAuth";
 import { analyzeCard, getRecentAnalyses } from "@/lib/anthropic";
 import { type AnalysisResponse } from "@shared/schema";
 
@@ -17,6 +19,7 @@ export default function Home() {
   const [analysisStage, setAnalysisStage] = useState<AnalysisStage>('idle');
   const [analysisResult, setAnalysisResult] = useState<AnalysisResponse | null>(null);
   const { toast } = useToast();
+  const { user } = useAuth();
 
   // Get recent analyses
   const { data: recentAnalyses } = useQuery({
