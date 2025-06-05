@@ -52,17 +52,27 @@ export async function registerRoutes(app: Express): Promise<Server> {
               type: "text",
               text: `${message}
 
-Please analyze this trading card image and provide:
-1. Card name
-2. Set name
-3. Card number (if visible)
-4. Rarity
-5. Estimated condition
-6. Year/release period
-7. Game (Pokemon, Magic, etc.)
-8. Language
+Please analyze this trading card image with extreme attention to detail and provide:
 
-Respond in JSON format with these exact keys: name, set, number, rarity, condition, year, game, language. If any information is unclear, use your best estimate or "Unknown".`
+1. **Card name** - The exact name as printed on the card
+2. **Set name** - The full set name (look for set symbols, copyright text, or set indicators)
+3. **Card number** - Look carefully for numbers like "25/102", "4/102", etc. (usually bottom right corner)
+4. **Rarity** - Look for rarity symbols: circle (common), diamond (uncommon), star (rare), or special symbols
+5. **Condition** - Assess visible wear: Mint, Near Mint, Lightly Played, Moderately Played, Heavily Played, Damaged
+6. **Year/release period** - Look for copyright dates or set release information
+7. **Game** - Pokemon, Magic: The Gathering, Yu-Gi-Oh!, etc.
+8. **Language** - Language of the card text
+
+IMPORTANT: Look very carefully at:
+- Bottom right corner for card numbers (like "25/102")
+- Set symbols or logos that indicate the specific set
+- Rarity symbols (usually near the card number)
+- Any visible text that mentions set names
+- Copyright information for years
+
+Respond in JSON format with these exact keys: name, set, number, rarity, condition, year, game, language. 
+
+If information is not clearly visible, use "Unknown" rather than guessing. Be as specific as possible with set names - avoid generic terms like "Base Set" unless that's exactly what's printed.`
             },
             {
               type: "image",
@@ -214,50 +224,94 @@ async function searchCardPrices(cardData: any) {
     return generateFallbackPricing(cardData);
   }
 
-  // Try multiple search strategies to get better price data
-  const searchQueries = [
-    `"${cardData.name}" "${cardData.set}" tcgplayer price`,
-    `"${cardData.name}" "${cardData.set}" ebay sold`,
-    `${cardData.name} ${cardData.set} card ${cardData.condition || 'near mint'} price site:tcgplayer.com`,
-    `${cardData.name} ${cardData.set} card price site:ebay.com`,
-  ];
+  // Build optimized search query based on available card data
+  let searchQuery = '';
+  
+  if (cardData.number && cardData.set) {
+    // Most specific search with card number
+    searchQuery = `"${cardData.name}" "${cardData.set}" #${cardData.number} tcgplayer price`;
+  } else if (cardData.set && cardData.set !== 'Unknown') {
+    // Search with set name
+    searchQuery = `"${cardData.name}" "${cardData.set}" tcgplayer ebay price`;
+  } else {
+    // Fallback to basic search
+    searchQuery = `"${cardData.name}" trading card price tcgplayer`;
+  }
+  
+  // Add rarity if available for better targeting
+  if (cardData.rarity && cardData.rarity !== 'Unknown') {
+    searchQuery += ` ${cardData.rarity}`;
+  }
+
+  console.log(`Optimized search query: "${searchQuery}"`);
 
   let allPrices = [];
   
-  for (const query of searchQueries) {
-    try {
-      const url = new URL('https://api.search.brave.com/res/v1/web/search');
-      url.searchParams.append('q', query);
-      url.searchParams.append('count', '10');
-      url.searchParams.append('offset', '0');
-      url.searchParams.append('mkt', 'en-US');
-      url.searchParams.append('safesearch', 'moderate');
+  try {
+    const url = new URL('https://api.search.brave.com/res/v1/web/search');
+    url.searchParams.append('q', searchQuery);
+    url.searchParams.append('count', '15'); // Get more results from single query
+    url.searchParams.append('offset', '0');
+    url.searchParams.append('mkt', 'en-US');
+    url.searchParams.append('safesearch', 'moderate');
 
-      const response = await fetch(url.toString(), {
-        method: 'GET',
-        headers: {
-          'Accept': 'application/json',
-          'Accept-Encoding': 'gzip',
-          'X-Subscription-Token': braveApiKey
-        }
-      });
-
-      if (response.ok) {
-        const searchData = await response.json();
-        const results = searchData.web?.results || [];
-        console.log(`Search query: "${query}" returned ${results.length} results`);
-        
-        const prices = extractPricesFromResults(results, cardData);
-        allPrices.push(...prices);
-      } else {
-        console.error(`Brave Search API error: ${response.status} ${response.statusText}`);
+    const response = await fetch(url.toString(), {
+      method: 'GET',
+      headers: {
+        'Accept': 'application/json',
+        'Accept-Encoding': 'gzip',
+        'X-Subscription-Token': braveApiKey
       }
+    });
+
+    if (response.ok) {
+      const searchData = await response.json();
+      const results = searchData.web?.results || [];
+      console.log(`Primary search returned ${results.length} results`);
       
-      // Add delay between requests to avoid rate limiting
-      await new Promise(resolve => setTimeout(resolve, 200));
-    } catch (error) {
-      console.error(`Search query "${query}" failed:`, error);
+      const prices = extractPricesFromResults(results, cardData);
+      allPrices.push(...prices);
+      
+      // If we have insufficient price data, try one additional targeted search
+      if (allPrices.length < 3) {
+        console.log('Insufficient price data, trying secondary search...');
+        await new Promise(resolve => setTimeout(resolve, 1000)); // Longer delay
+        
+        const secondaryQuery = `${cardData.name} ${cardData.game || 'pokemon'} card price ebay sold`;
+        const secondaryUrl = new URL('https://api.search.brave.com/res/v1/web/search');
+        secondaryUrl.searchParams.append('q', secondaryQuery);
+        secondaryUrl.searchParams.append('count', '10');
+        secondaryUrl.searchParams.append('mkt', 'en-US');
+        
+        const secondaryResponse = await fetch(secondaryUrl.toString(), {
+          method: 'GET',
+          headers: {
+            'Accept': 'application/json',
+            'Accept-Encoding': 'gzip',
+            'X-Subscription-Token': braveApiKey
+          }
+        });
+        
+        if (secondaryResponse.ok) {
+          const secondaryData = await secondaryResponse.json();
+          const secondaryResults = secondaryData.web?.results || [];
+          console.log(`Secondary search returned ${secondaryResults.length} results`);
+          
+          const secondaryPrices = extractPricesFromResults(secondaryResults, cardData);
+          allPrices.push(...secondaryPrices);
+        } else {
+          console.error(`Secondary search failed: ${secondaryResponse.status} ${secondaryResponse.statusText}`);
+        }
+      }
+    } else {
+      console.error(`Brave Search API error: ${response.status} ${response.statusText}`);
+      if (response.status === 429) {
+        console.log('Rate limited - using fallback pricing');
+        return generateFallbackPricing(cardData);
+      }
     }
+  } catch (error) {
+    console.error('Search failed:', error);
   }
 
   console.log(`Total prices found: ${allPrices.length}`);
