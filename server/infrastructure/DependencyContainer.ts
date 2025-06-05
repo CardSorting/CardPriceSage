@@ -1,8 +1,7 @@
 // Dependency Injection Container - Following SOLID principles
 import { GoogleCardIdentificationService } from './GoogleCardIdentificationService';
 import { BravePriceSearchService } from './BravePriceSearchService';
-import { PriceExtractionService } from './PriceExtractionService';
-import { PricingCalculationService } from './PricingCalculationService';
+// Removed unused services - now using direct scraped pricing
 import { AnalyzeCardHandler } from '../application/handlers/AnalyzeCardHandler';
 import { CardAnalysisRepository } from './repositories/CardAnalysisRepository';
 import { CardAnalysisController } from '../presentation/controllers/CardAnalysisController';
@@ -13,8 +12,6 @@ export class DependencyContainer {
   // Services
   private cardIdentificationService!: GoogleCardIdentificationService;
   private priceSearchService!: BravePriceSearchService;
-  private priceExtractionService!: PriceExtractionService;
-  private pricingCalculationService!: PricingCalculationService;
   
   // Repository
   private cardAnalysisRepository!: CardAnalysisRepository;
@@ -52,8 +49,6 @@ export class DependencyContainer {
 
     this.cardIdentificationService = new GoogleCardIdentificationService();
     this.priceSearchService = new BravePriceSearchService(braveApiKey);
-    this.priceExtractionService = new PriceExtractionService();
-    this.pricingCalculationService = new PricingCalculationService();
   }
 
   private initializeRepository(): void {
@@ -64,8 +59,6 @@ export class DependencyContainer {
     this.analyzeCardHandler = new AnalyzeCardHandler(
       this.cardIdentificationService,
       this.priceSearchService,
-      this.priceExtractionService,
-      this.pricingCalculationService,
       this.cardAnalysisRepository
     );
   }
