@@ -396,8 +396,56 @@ async function searchTCGPlayerPrices(cardData: any) {
   
   console.log(`Total search results collected: ${allSearchResults.length}`);
   console.log(`Total pricing entries extracted: ${allPrices.length}`);
+  
+  // If no prices found from multiple search queries, execute additional marketplace searches
+  if (allPrices.length === 0) {
+    console.log("No pricing found from initial searches, expanding to marketplace sources...");
+    
+    // Additional marketplace searches for broader pricing coverage
+    const marketplaceQueries = [
+      `"${cleanCardName}" ${cleanSetName || cardData.game} price ebay sold`,
+      `"${cleanCardName}" tcgplayer marketplace listing price`,
+      `"${cleanCardName}" ${cardData.game || 'trading card'} "$" current market value`
+    ];
+    
+    for (const query of marketplaceQueries) {
+      try {
+        const url = new URL('https://api.search.brave.com/res/v1/web/search');
+        url.searchParams.append('q', query);
+        url.searchParams.append('count', '15');
+        url.searchParams.append('offset', '0');
+        url.searchParams.append('mkt', 'en-US');
+        url.searchParams.append('safesearch', 'moderate');
 
-  console.log(`Total prices found: ${allPrices.length}`);
+        const response = await fetch(url.toString(), {
+          method: 'GET',
+          headers: {
+            'Accept': 'application/json',
+            'Accept-Encoding': 'gzip',
+            'X-Subscription-Token': braveApiKey
+          }
+        });
+
+        if (response.ok) {
+          const searchData = await response.json();
+          const results = searchData.web?.results || [];
+          console.log(`Marketplace query "${query}" returned ${results.length} results`);
+          
+          const marketplacePrices = extractTCGPlayerPrices(results, cardData);
+          allPrices.push(...marketplacePrices);
+          console.log(`Extracted ${marketplacePrices.length} additional prices`);
+          
+          if (allPrices.length > 0) break; // Found pricing, no need to continue
+        }
+      } catch (error) {
+        console.error(`Marketplace search failed for "${query}":`, error);
+      }
+      
+      await new Promise(resolve => setTimeout(resolve, 200)); // Rate limiting
+    }
+  }
+
+  console.log(`Final total prices found: ${allPrices.length}`);
 
   if (allPrices.length > 0) {
     // Filter out outliers and prioritize reliable sources
