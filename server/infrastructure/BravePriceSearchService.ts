@@ -6,29 +6,72 @@ import { IPriceSearchService, SearchQuery, SearchResult } from '../domain/servic
 export class BravePriceSearchService implements IPriceSearchService {
   private readonly apiKey: string;
   private readonly baseUrl = 'https://api.search.brave.com/res/v1/web/search';
+  private searchCache = new Map<string, SearchResult[]>();
+  private lastRequestTime = 0;
+  private readonly minRequestInterval = 2000; // 2 seconds between requests
 
   constructor(apiKey: string) {
     this.apiKey = apiKey;
   }
 
   async searchCardPricing(query: SearchQuery): Promise<SearchResult[]> {
-    console.log(`=== MULTI-MARKETPLACE SEARCH ACTIVATED ===`);
-    console.log(`Searching for: ${query.cardName} | Set: ${query.setName} | Number: ${query.cardNumber}`);
+    console.log(`=== OPTIMIZED SEARCH ACTIVATED ===`);
+    console.log(`Searching for: ${query.cardName} | Set: ${query.setName}`);
     
-    const searchQueries = this.buildSearchQueries(query);
-    const allResults: SearchResult[] = [];
-
-    for (const searchQuery of searchQueries) {
-      try {
-        const results = await this.executeSearch(searchQuery);
-        const relevantResults = this.filterRelevantResults(results, query);
-        allResults.push(...relevantResults);
-      } catch (error) {
-        console.error(`Search failed for query: ${searchQuery}`, error);
-      }
+    // Build single focused query to minimize API calls
+    const searchQuery = this.buildOptimalQuery(query);
+    
+    // Check cache first
+    const cacheKey = `${query.cardName}-${query.setName}`;
+    if (this.searchCache.has(cacheKey)) {
+      console.log('Returning cached results');
+      return this.searchCache.get(cacheKey)!;
     }
+    
+    try {
+      // Enforce rate limiting
+      await this.enforceRateLimit();
+      
+      console.log(`Executing single search: ${searchQuery}`);
+      const results = await this.executeSearch(searchQuery);
+      const relevantResults = this.filterRelevantResults(results, query);
+      
+      // Cache results for future use
+      this.searchCache.set(cacheKey, relevantResults);
+      
+      return relevantResults;
+    } catch (error) {
+      console.error(`Search failed for: ${searchQuery}`, error);
+      return [];
+    }
+  }
 
-    return this.deduplicateResults(allResults);
+  private buildOptimalQuery(query: SearchQuery): string {
+    const { cardName, setName, game } = query;
+    const cleanCardName = this.sanitizeSearchTerm(cardName);
+    const cleanSetName = setName ? this.sanitizeSearchTerm(setName) : null;
+
+    // Single focused query based on card type
+    const isMagic = game?.toLowerCase()?.includes('magic') || setName?.toLowerCase()?.includes('horizons');
+    
+    if (cleanSetName) {
+      return `site:tcgplayer.com "${cleanCardName}" "${cleanSetName}"`;
+    } else {
+      return `site:tcgplayer.com "${cleanCardName}" ${isMagic ? 'magic' : ''}`;
+    }
+  }
+
+  private async enforceRateLimit(): Promise<void> {
+    const now = Date.now();
+    const timeSinceLastRequest = now - this.lastRequestTime;
+    
+    if (timeSinceLastRequest < this.minRequestInterval) {
+      const waitTime = this.minRequestInterval - timeSinceLastRequest;
+      console.log(`Rate limiting: waiting ${waitTime}ms`);
+      await this.delay(waitTime);
+    }
+    
+    this.lastRequestTime = Date.now();
   }
 
   async executeMultipleSearchStrategies(query: SearchQuery): Promise<SearchResult[]> {
@@ -143,7 +186,7 @@ export class BravePriceSearchService implements IPriceSearchService {
   private async executeSearch(searchQuery: string): Promise<SearchResult[]> {
     const url = new URL(this.baseUrl);
     url.searchParams.append('q', searchQuery);
-    url.searchParams.append('count', '15');
+    url.searchParams.append('count', '3');
     url.searchParams.append('offset', '0');
     url.searchParams.append('mkt', 'en-US');
     url.searchParams.append('safesearch', 'moderate');
@@ -156,6 +199,12 @@ export class BravePriceSearchService implements IPriceSearchService {
         'X-Subscription-Token': this.apiKey
       }
     });
+
+    if (response.status === 429) {
+      console.error('Rate limit exceeded - implementing backoff');
+      await this.delay(5000); // 5 second backoff on rate limit
+      throw new Error(`Search API error: ${response.status} ${response.statusText}`);
+    }
 
     if (!response.ok) {
       throw new Error(`Search API error: ${response.status} ${response.statusText}`);
