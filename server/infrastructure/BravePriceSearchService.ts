@@ -63,18 +63,26 @@ export class BravePriceSearchService implements IPriceSearchService {
     const cleanCardName = this.sanitizeSearchTerm(cardName);
     const cleanSetName = setName ? this.sanitizeSearchTerm(setName) : null;
 
-    const queries: string[] = [];
+    const allQueries: string[] = [];
 
-    // Primary TCGPlayer search
-    if (cardNumber && cleanSetName) {
-      queries.push(`site:tcgplayer.com "${cleanCardName}" "${cleanSetName}" "${cardNumber}"`);
-    } else if (cleanSetName) {
-      queries.push(`site:tcgplayer.com "${cleanCardName}" "${cleanSetName}"`);
-    } else {
-      queries.push(`site:tcgplayer.com "${cleanCardName}"`);
-    }
+    // Primary TCGPlayer search (highest priority)
+    const tcgQueries = this.buildTCGPlayerQueries(query);
+    allQueries.push(...tcgQueries);
 
-    return queries;
+    // eBay marketplace search (secondary priority)
+    const ebayQueries = this.buildEbayQueries(query);
+    allQueries.push(...ebayQueries);
+
+    // CardMarket and other platforms (tertiary priority)
+    const marketplaceQueries = this.buildMarketplaceQueries(query);
+    allQueries.push(...marketplaceQueries);
+
+    // General pricing discussion queries (fallback)
+    const discussionQueries = this.buildPricingDiscussionQueries(query);
+    allQueries.push(...discussionQueries);
+
+    console.log(`Built ${allQueries.length} multi-marketplace search queries for comprehensive pricing coverage`);
+    return allQueries;
   }
 
   private buildTCGPlayerQueries(query: SearchQuery): string[] {
@@ -82,22 +90,62 @@ export class BravePriceSearchService implements IPriceSearchService {
     const cleanCardName = this.sanitizeSearchTerm(cardName);
     const cleanSetName = setName ? this.sanitizeSearchTerm(setName) : null;
 
-    return [
-      `site:tcgplayer.com "${cleanCardName}" ${cleanSetName || ''} price`,
-      `site:tcgplayer.com "${cleanCardName}" ${cardNumber || ''} market value`,
-      `site:tcgplayer.com "${cleanCardName}" listing available`
-    ].filter(q => q.trim().length > 20);
+    const queries = [];
+    
+    // Specific TCGPlayer product searches
+    if (cardNumber && cleanSetName) {
+      queries.push(`site:tcgplayer.com "${cleanCardName}" "${cleanSetName}" "${cardNumber}"`);
+    }
+    if (cleanSetName) {
+      queries.push(`site:tcgplayer.com "${cleanCardName}" "${cleanSetName}" price`);
+    }
+    queries.push(`site:tcgplayer.com "${cleanCardName}" listing available`);
+    
+    return queries.filter(q => q.trim().length > 20);
+  }
+
+  private buildEbayQueries(query: SearchQuery): string[] {
+    const { cardName, setName, game } = query;
+    const cleanCardName = this.sanitizeSearchTerm(cardName);
+    const cleanSetName = setName ? this.sanitizeSearchTerm(setName) : null;
+
+    const queries = [];
+    
+    // eBay sold listings for market validation
+    if (cleanSetName) {
+      queries.push(`site:ebay.com "${cleanCardName}" "${cleanSetName}" sold price`);
+      queries.push(`site:ebay.com "${cleanCardName}" "${cleanSetName}" buy it now`);
+    }
+    queries.push(`site:ebay.com "${cleanCardName}" ${game || 'trading card'} sold listing`);
+    queries.push(`site:ebay.com "${cleanCardName}" auction price market value`);
+    
+    return queries.filter(q => q.trim().length > 20);
   }
 
   private buildMarketplaceQueries(query: SearchQuery): string[] {
     const { cardName, setName, game } = query;
     const cleanCardName = this.sanitizeSearchTerm(cardName);
+    const cleanSetName = setName ? this.sanitizeSearchTerm(setName) : null;
+
+    const queries = [];
     
-    return [
-      `"${cleanCardName}" ${setName || game || ''} price ebay sold`,
-      `"${cleanCardName}" marketplace listing "$" current`,
-      `"${cleanCardName}" tcgplayer ebay price comparison`
-    ];
+    // CardMarket (European marketplace)
+    if (cleanSetName) {
+      queries.push(`site:cardmarket.com "${cleanCardName}" "${cleanSetName}" price`);
+    }
+    queries.push(`site:cardmarket.com "${cleanCardName}" ${game || 'trading card'} market`);
+    
+    // COMC (Check Out My Cards)
+    queries.push(`site:comc.com "${cleanCardName}" ${cleanSetName || ''} price`);
+    
+    // Troll and Toad
+    queries.push(`site:trollandtoad.com "${cleanCardName}" ${cleanSetName || ''} price`);
+    
+    // General marketplace comparisons
+    queries.push(`"${cleanCardName}" ${cleanSetName || ''} price market value comparison`);
+    queries.push(`"${cleanCardName}" ${game || 'trading card'} current price worth`);
+    
+    return queries.filter(q => q.trim().length > 20);
   }
 
   private buildPricingDiscussionQueries(query: SearchQuery): string[] {
