@@ -31,9 +31,9 @@ export function BottomNavigation() {
       <div className="grid grid-cols-2 h-16">
         {navItems.map((item) => (
           <Link key={item.href} href={item.href}>
-            <a
+            <div
               className={cn(
-                "flex flex-col items-center justify-center h-full text-xs font-medium transition-colors",
+                "flex flex-col items-center justify-center h-full text-xs font-medium transition-colors cursor-pointer",
                 item.active
                   ? "text-blue-600 bg-blue-50"
                   : "text-gray-600 hover:text-gray-900"
@@ -41,7 +41,7 @@ export function BottomNavigation() {
             >
               <item.icon className={cn("h-5 w-5 mb-1", item.active ? "text-blue-600" : "text-gray-600")} />
               <span>{item.label}</span>
-            </a>
+            </div>
           </Link>
         ))}
       </div>

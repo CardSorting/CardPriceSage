@@ -1,0 +1,44 @@
+10:28:48 PM [express] GET /api/auth/user 304 in 229ms :: {"id":"20999260","email":"willcruzdesigner@g…
+=== MULTI-MARKETPLACE SEARCH ACTIVATED ===
+Searching for: Sandshrew | Set: Scarlet & Violet Base Set | Number: 027/198
+=== WEB SCRAPING ACTIVATION ===
+Extracting authentic pricing from 4 product pages
+Scraping pricing from: https://www.tcgplayer.com/product/487866/pokemon-sv01-scarlet-and-violet-base-set-capsakid-027-198
+Failed to scrape https://www.tcgplayer.com/product/487866/pokemon-sv01-scarlet-and-violet-base-set-capsakid-027-198: browserType.launch: Executable doesn't exist at /home/runner/workspace/.cache/ms-playwright/chromium_headless_shell-1169/chrome-linux/headless_shell
+╔═════════════════════════════════════════════════════════════════════════╗
+║ Looks like Playwright Test or Playwright was just installed or updated. ║
+║ Please run the following command to download new browsers:              ║
+║                                                                         ║
+║     npx playwright install                                              ║
+║                                                                         ║
+║ <3 Playwright Team                                                      ║
+╚═════════════════════════════════════════════════════════════════════════╝
+    at TCGPlayerWebScraper.initialize (/home/runner/workspace/server/infrastructure/TCGPlayerWebScraper.ts:24:35)
+    at TCGPlayerWebScraper.scrapeProductPage (/home/runner/workspace/server/infrastructure/TCGPlayerWebScraper.ts:32:18)
+    at BravePriceSearchService.enhanceResultsWithScrapedPricing (/home/runner/workspace/server/infrastructure/BravePriceSearchService.ts:53:53)
+    at BravePriceSearchService.searchCardPricing (/home/runner/workspace/server/infrastructure/BravePriceSearchService.ts:37:40)
+    at async AnalyzeCardHandler.handle (/home/runner/workspace/server/application/handlers/AnalyzeCardHandler.ts:34:27)
+    at async CardAnalysisController.analyzeCard (/home/runner/workspace/server/presentation/controllers/CardAnalysisController.ts:27:22)
+    at async <anonymous> (/home/runner/workspace/server/routes_refactored.ts:49:5) {
+  name: 'Error'
+}
+Web scraping complete: 4 results enhanced
+=== PRICE EXTRACTION ACTIVATED ===
+Processing 4 search results for Sandshrew
+Analyzing result: Your Trusted Marketplace for Collectible Trading Card Games - TCGplayer
+URL: https://www.tcgplayer.com/product/487866/pokemon-sv01-scarlet-and-violet-base-set-capsakid-027-198
+Text sample: Your Trusted Marketplace for Collectible Trading Card Games - TCGplayer Buy Magic: The Gathering Cards, Yu-Gi-Oh! Cards, Pokémon Cards, One Piece CCG, Digimon TCG, Flesh and Blood, Lorcana, CCG Suppli...
+Found 0 potential prices: 
+Analyzing result: Pokemon SV01: Scarlet & Violet Base Set Price Guide
+URL: https://shop.tcgplayer.com/price-guide/pokemon/sv01-scarlet-and-violet-base-set
+Text sample: Pokemon SV01: Scarlet & Violet Base Set Price Guide Buy Magic: The Gathering Cards, Yu-Gi-Oh! Cards, Pokémon Cards, One Piece CCG, Digimon TCG, Flesh and Blood, Lorcana, CCG Supplies, and more. ...
+Found 0 potential prices: 
+Analyzing result: TCGplayer
+URL: https://infinite.tcgplayer.com/article/Drowzee-Wakes-Up-Everybody-Panics/b253dcfc-d6bd-4262-92bc-80c58a939874/
+Text sample: TCGplayer We&#x27;re sorry but content doesn&#x27;t work properly without JavaScript enabled. Please enable it to continue ...
+Found 0 potential prices: 
+Analyzing result: Pokemon SV01: Scarlet & Violet Base Set Price Guide
+URL: https://prices.tcgplayer.com/price-guide/pokemon/sv01-scarlet-and-violet-base-set
+Text sample: Pokemon SV01: Scarlet & Violet Base Set Price Guide Buy Magic: The Gathering Cards, Yu-Gi-Oh! Cards, Pokémon Cards, One Piece CCG, Digimon TCG, Flesh and Blood, Lorcana, CCG Supplies, and more. ...
+Found 0 potential prices: 
+Extracted 0 total price matches

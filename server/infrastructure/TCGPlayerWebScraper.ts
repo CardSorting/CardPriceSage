@@ -113,7 +113,7 @@ export class TCGPlayerWebScraper {
 
   private async extractPriceRanges(page: Page): Promise<{ low: number | null; mid: number | null; high: number | null }> {
     try {
-      const ranges = { low: null, mid: null, high: null };
+      const ranges: { low: number | null; mid: number | null; high: number | null } = { low: null, mid: null, high: null };
 
       // Look for price range elements
       const priceElements = await page.$$('[class*="price"], .price-point, [data-testid*="price"]');
