@@ -2,6 +2,7 @@ import type { Express } from "express";
 import { createServer, type Server } from "http";
 import multer from "multer";
 import { storage } from "./storage";
+import { setupAuth, isAuthenticated } from "./replitAuth";
 import { insertCardAnalysisSchema, type AnalysisResponse } from "@shared/schema";
 import Anthropic from "@anthropic-ai/sdk";
 
@@ -26,9 +27,23 @@ const anthropic = new Anthropic({
 });
 
 export async function registerRoutes(app: Express): Promise<Server> {
-  
-  // Card analysis endpoint
-  app.post("/api/claude/chat", upload.single('image'), async (req: any, res) => {
+  // Auth middleware
+  await setupAuth(app);
+
+  // Auth routes
+  app.get('/api/auth/user', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const user = await storage.getUser(userId);
+      res.json(user);
+    } catch (error) {
+      console.error("Error fetching user:", error);
+      res.status(500).json({ message: "Failed to fetch user" });
+    }
+  });
+
+  // Card analysis endpoint with authentication
+  app.post("/api/claude/chat", isAuthenticated, upload.single('image'), async (req: any, res) => {
     try {
       if (!req.file) {
         return res.status(400).json({ error: "No image file provided" });
@@ -116,11 +131,17 @@ If information is not clearly visible, use "Unknown" rather than guessing. Be as
       // Search for current market prices on TCGPlayer
       const priceData = await searchTCGPlayerPrices(cardData);
 
-      // Save analysis to storage
+      // Get user ID from authenticated request
+      const userId = req.user.claims.sub;
+
+      // Save analysis to storage with user association
       const analysisData = {
         fileName: originalname,
+        userId: userId,
+        originalImage: base64Image,
+        imageMimeType: mimetype,
+        imageSize: buffer.length,
         cardName: cardData.name,
-        cardSet: cardData.set,
         cardNumber: cardData.number,
         rarity: cardData.rarity,
         year: cardData.year,
@@ -141,6 +162,29 @@ If information is not clearly visible, use "Unknown" rather than guessing. Be as
       };
 
       const savedAnalysis = await storage.createCardAnalysis(analysisData);
+
+      // Also save to user's collection
+      try {
+        const userCardData = {
+          userId: userId,
+          cardName: cardData.name,
+          cardNumber: cardData.number,
+          condition: cardData.condition,
+          quantity: 1,
+          estimatedValue: Math.round(priceData.current * 100), // Convert to cents
+          forTrade: false,
+          forSale: false,
+          cardImage: base64Image,
+          description: `${cardData.set} - ${cardData.rarity}`,
+          personalNotes: `Analyzed on ${new Date().toLocaleDateString()}`
+        };
+
+        await storage.addUserCard(userCardData);
+        console.log("Card added to user collection");
+      } catch (collectionError) {
+        console.error("Failed to add card to collection:", collectionError);
+        // Continue with analysis response even if collection save fails
+      }
 
       const response: AnalysisResponse = {
         card: {
@@ -173,22 +217,55 @@ If information is not clearly visible, use "Unknown" rather than guessing. Be as
     }
   });
 
-  // Get recent analyses
-  app.get("/api/analyses/recent", async (req, res) => {
+  // User collection management routes
+  app.get("/api/cards", isAuthenticated, async (req: any, res) => {
     try {
-      const limit = parseInt(req.query.limit as string) || 10;
-      const analyses = await storage.getRecentAnalyses(limit);
-      
-      const formattedAnalyses = analyses.map(analysis => ({
-        id: analysis.id,
-        name: analysis.cardName || "Unknown Card",
-        set: analysis.cardSet || "Unknown Set",
-        price: analysis.currentPrice ? (analysis.currentPrice / 100).toFixed(2) : "Unknown",
-        date: analysis.createdAt.toISOString(),
-        image: null // Would need to store image URLs in real implementation
-      }));
+      const userId = req.user.claims.sub;
+      const userCards = await storage.getUserCards(userId);
+      res.json(userCards);
+    } catch (error: any) {
+      console.error("Failed to get user cards:", error);
+      res.status(500).json({ error: "Failed to fetch cards" });
+    }
+  });
 
-      res.json(formattedAnalyses);
+  app.put("/api/cards/:id", isAuthenticated, async (req: any, res) => {
+    try {
+      const cardId = parseInt(req.params.id);
+      const updates = req.body;
+
+      const updatedCard = await storage.updateUserCard(cardId, updates);
+      res.json(updatedCard);
+    } catch (error: any) {
+      console.error("Failed to update card:", error);
+      res.status(500).json({ error: "Failed to update card" });
+    }
+  });
+
+  app.delete("/api/cards/:id", isAuthenticated, async (req: any, res) => {
+    try {
+      const cardId = parseInt(req.params.id);
+      const userId = req.user.claims.sub;
+      
+      const deleted = await storage.deleteUserCard(cardId, userId);
+      if (deleted) {
+        res.json({ success: true });
+      } else {
+        res.status(404).json({ error: "Card not found" });
+      }
+    } catch (error: any) {
+      console.error("Failed to delete card:", error);
+      res.status(500).json({ error: "Failed to delete card" });
+    }
+  });
+
+  // Get recent analyses for authenticated user
+  app.get("/api/analyses/recent", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const limit = parseInt(req.query.limit as string) || 10;
+      const analyses = await storage.getUserAnalyses(userId, limit);
+      res.json(analyses);
     } catch (error: any) {
       console.error("Failed to get recent analyses:", error);
       res.status(500).json({ error: "Failed to fetch recent analyses" });
@@ -196,7 +273,7 @@ If information is not clearly visible, use "Unknown" rather than guessing. Be as
   });
 
   // Get specific analysis
-  app.get("/api/analyses/:id", async (req, res) => {
+  app.get("/api/analyses/:id", isAuthenticated, async (req: any, res) => {
     try {
       const id = parseInt(req.params.id);
       const analysis = await storage.getCardAnalysis(id);
@@ -522,37 +599,16 @@ function calculatePriceVariation(prices: number[]): number {
 }
 
 function generateFallbackPricing(cardData: any) {
-  // Basic pricing estimation based on card details
-  let basePrice = 5; // Default base price
+  console.log("Using fallback pricing - API keys may not be configured properly");
   
-  // Adjust based on rarity
-  const rarity = (cardData.rarity || '').toLowerCase();
-  if (rarity.includes('rare') || rarity.includes('holo')) basePrice *= 10;
-  if (rarity.includes('ultra') || rarity.includes('secret')) basePrice *= 20;
-  if (rarity.includes('legendary') || rarity.includes('mythic')) basePrice *= 15;
-  
-  // Adjust based on game
-  const game = (cardData.game || '').toLowerCase();
-  if (game.includes('pokemon')) basePrice *= 2;
-  if (game.includes('magic')) basePrice *= 1.5;
-  
-  // Adjust based on condition
-  const condition = (cardData.condition || '').toLowerCase();
-  if (condition.includes('mint')) basePrice *= 1.2;
-  if (condition.includes('poor') || condition.includes('damaged')) basePrice *= 0.3;
-  
-  // Add some randomness to make it more realistic
-  const variance = 0.2;
-  const randomFactor = 1 + (Math.random() - 0.5) * variance;
-  const finalPrice = Math.round(basePrice * randomFactor);
-  
+  // Return minimal price data indicating API configuration needed
   return {
-    current: finalPrice,
+    current: 0,
     range: {
-      low: Math.round(finalPrice * 0.8),
-      high: Math.round(finalPrice * 1.3)
+      low: 0,
+      high: 0
     },
-    confidence: 65, // Lower confidence for estimated pricing
+    confidence: 0,
     sources: [
       {
         platform: 'Estimated',
