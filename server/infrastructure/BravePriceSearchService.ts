@@ -182,11 +182,21 @@ export class BravePriceSearchService implements IPriceSearchService {
     const cleanCardName = this.sanitizeSearchTerm(cardName);
     const cleanSetName = setName ? this.sanitizeSearchTerm(setName) : null;
 
-    return [
-      `site:tcgplayer.com "${cleanCardName}" ${cleanSetName || ''} price`,
-      `site:tcgplayer.com "${cleanCardName}" ${cardNumber || ''} market value`,
-      `site:tcgplayer.com "${cleanCardName}" listing available`
-    ].filter(q => q.trim().length > 20);
+    const queries: string[] = [];
+    
+    // Prioritize individual card searches with exclusions for bundles
+    if (cardNumber && cleanSetName) {
+      queries.push(`site:tcgplayer.com/product "${cleanCardName}" "${cleanSetName}" "${cardNumber}" -tin -bundle -pack -box`);
+    }
+    
+    if (cleanSetName) {
+      queries.push(`site:tcgplayer.com/product "${cleanCardName}" "${cleanSetName}" -tin -bundle -pack -booster`);
+    }
+    
+    // Fallback searches
+    queries.push(`site:tcgplayer.com/product "${cleanCardName}" individual card -tin -bundle`);
+    
+    return queries.filter(q => q.trim().length > 20);
   }
 
   private buildMarketplaceQueries(query: SearchQuery): string[] {
@@ -251,10 +261,30 @@ export class BravePriceSearchService implements IPriceSearchService {
     
     return results.filter(result => {
       const text = `${result.title} ${result.description} ${result.url}`.toLowerCase();
-      return text.includes(cleanCardName) || 
-             text.includes('tcgplayer') || 
-             text.includes('price') ||
-             text.includes('$');
+      
+      // Must contain card name or be from TCGPlayer
+      const hasCardName = text.includes(cleanCardName);
+      const isTCGPlayer = text.includes('tcgplayer');
+      const hasPricing = text.includes('price') || text.includes('$');
+      
+      if (!hasCardName && !isTCGPlayer && !hasPricing) {
+        return false;
+      }
+      
+      // Exclude bundles, tins, and packs - target individual cards only
+      const excludeTerms = ['tin', 'bundle', 'pack', 'booster', 'box', 'collection', 'lot', 'deck'];
+      const hasExcludedTerms = excludeTerms.some(term => text.includes(term));
+      
+      if (hasExcludedTerms) {
+        return false;
+      }
+      
+      // Prioritize individual product pages
+      if (text.includes('tcgplayer.com/product/') && hasCardName) {
+        return true;
+      }
+      
+      return hasCardName && hasPricing;
     });
   }
 
