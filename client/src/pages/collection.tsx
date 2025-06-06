@@ -1,20 +1,19 @@
 import { useState, useEffect } from "react";
-import { useQuery, useMutation } from "@tanstack/react-query";
-import { queryClient } from "@/lib/queryClient";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/hooks/useAuth";
-import { apiRequest } from "@/lib/queryClient";
-import { isUnauthorizedError } from "@/lib/authUtils";
 import { useToast } from "@/hooks/use-toast";
+import { apiRequest } from "@/lib/queryClient";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
+import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
 import { 
   Search, 
   Filter, 
@@ -25,603 +24,753 @@ import {
   TrendingUp, 
   Eye,
   LogOut,
-  User
+  User,
+  Grid3X3,
+  List,
+  SortAsc,
+  SortDesc,
+  Menu,
+  X,
+  DollarSign,
+  ShoppingCart,
+  Archive
 } from "lucide-react";
 
 interface UserCard {
   id: number;
+  userId: string;
   cardName: string;
-  cardNumber?: string;
-  condition?: string;
+  setName: string | null;
+  game: string;
+  condition: string;
   quantity: number;
-  description?: string;
-  personalNotes?: string;
-  estimatedValue?: number;
-  forTrade: boolean;
+  estimatedValue: number | null;
   forSale: boolean;
-  cardImage?: string;
+  salePrice: number | null;
+  notes: string | null;
   createdAt: string;
   updatedAt: string;
 }
 
-interface CollectionStats {
-  totalCards: number;
-  totalValue: number;
-  gameBreakdown: { [game: string]: number };
-  conditionBreakdown: { [condition: string]: number };
-}
+type ViewMode = 'grid' | 'list';
+type SortField = 'name' | 'value' | 'quantity' | 'date';
+type SortDirection = 'asc' | 'desc';
 
-export default function Collection() {
-  const { user, isAuthenticated } = useAuth();
+function Collection() {
+  const { isAuthenticated } = useAuth();
   const { toast } = useToast();
-  const [searchTerm, setSearchTerm] = useState("");
-  const [gameFilter, setGameFilter] = useState<string>("all");
-  const [conditionFilter, setConditionFilter] = useState<string>("all");
-  const [sortBy, setSortBy] = useState<string>("name");
-  const [editingCard, setEditingCard] = useState<UserCard | null>(null);
-  const [isDialogOpen, setIsDialogOpen] = useState(false);
+  const queryClient = useQueryClient();
+  
+  // View states
+  const [viewMode, setViewMode] = useState<ViewMode>('grid');
+  const [searchQuery, setSearchQuery] = useState('');
+  const [gameFilter, setGameFilter] = useState('all');
+  const [conditionFilter, setConditionFilter] = useState('all');
+  const [sortField, setSortField] = useState<SortField>('name');
+  const [sortDirection, setSortDirection] = useState<SortDirection>('asc');
+  const [showFilters, setShowFilters] = useState(false);
+  const [selectedCard, setSelectedCard] = useState<UserCard | null>(null);
+  const [editDialogOpen, setEditDialogOpen] = useState(false);
 
-  // Redirect to login if not authenticated
-  useEffect(() => {
-    if (!isAuthenticated) {
-      toast({
-        title: "Unauthorized",
-        description: "You are logged out. Logging in again...",
-        variant: "destructive",
-      });
-      setTimeout(() => {
-        window.location.href = "/api/login";
-      }, 500);
-      return;
-    }
-  }, [isAuthenticated, toast]);
-
-  const { data: userCards = [], isLoading } = useQuery({
-    queryKey: ["/api/cards"],
+  // Fetch cards data
+  const { data: userCards = [], isLoading } = useQuery<UserCard[]>({
+    queryKey: ['/api/cards'],
     enabled: isAuthenticated,
-    onError: (error) => {
-      if (isUnauthorizedError(error)) {
-        toast({
-          title: "Unauthorized",
-          description: "You are logged out. Logging in again...",
-          variant: "destructive",
-        });
-        setTimeout(() => {
-          window.location.href = "/api/login";
-        }, 500);
-        return;
-      }
-    },
   });
 
+  // Mutations
   const updateCardMutation = useMutation({
     mutationFn: async ({ id, updates }: { id: number; updates: Partial<UserCard> }) => {
       return apiRequest(`/api/cards/${id}`, {
-        method: "PUT",
+        method: 'PATCH',
         body: JSON.stringify(updates),
-        headers: {
-          "Content-Type": "application/json",
-        },
+        headers: { 'Content-Type': 'application/json' },
       });
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/cards"] });
-      toast({
-        title: "Success",
-        description: "Card updated successfully",
-      });
-      setIsDialogOpen(false);
-      setEditingCard(null);
+      queryClient.invalidateQueries({ queryKey: ['/api/cards'] });
+      toast({ title: "Success", description: "Card updated successfully" });
+      setEditDialogOpen(false);
+      setSelectedCard(null);
     },
-    onError: (error) => {
-      if (isUnauthorizedError(error)) {
-        toast({
-          title: "Unauthorized",
-          description: "You are logged out. Logging in again...",
-          variant: "destructive",
-        });
-        setTimeout(() => {
-          window.location.href = "/api/login";
-        }, 500);
-        return;
-      }
-      toast({
-        title: "Error",
-        description: "Failed to update card",
-        variant: "destructive",
+    onError: (error: any) => {
+      toast({ 
+        title: "Error", 
+        description: error.message || "Failed to update card",
+        variant: "destructive" 
       });
     },
   });
 
   const deleteCardMutation = useMutation({
     mutationFn: async (id: number) => {
-      return apiRequest(`/api/cards/${id}`, {
-        method: "DELETE",
-      });
+      return apiRequest(`/api/cards/${id}`, { method: 'DELETE' });
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/cards"] });
-      toast({
-        title: "Success",
-        description: "Card removed from collection",
-      });
+      queryClient.invalidateQueries({ queryKey: ['/api/cards'] });
+      toast({ title: "Success", description: "Card deleted successfully" });
     },
-    onError: (error) => {
-      if (isUnauthorizedError(error)) {
-        toast({
-          title: "Unauthorized",
-          description: "You are logged out. Logging in again...",
-          variant: "destructive",
-        });
-        setTimeout(() => {
-          window.location.href = "/api/login";
-        }, 500);
-        return;
-      }
-      toast({
-        title: "Error",
-        description: "Failed to remove card",
-        variant: "destructive",
+    onError: (error: any) => {
+      toast({ 
+        title: "Error", 
+        description: error.message || "Failed to delete card",
+        variant: "destructive" 
       });
     },
   });
 
-  // Calculate collection statistics
-  const collectionStats: CollectionStats = {
+  // Calculate metrics
+  const metrics = {
     totalCards: userCards.reduce((sum, card) => sum + card.quantity, 0),
     totalValue: userCards.reduce((sum, card) => sum + (card.estimatedValue || 0) * card.quantity, 0),
-    gameBreakdown: userCards.reduce((acc, card) => {
-      const game = extractGameFromCard(card) || "Unknown";
-      acc[game] = (acc[game] || 0) + card.quantity;
-      return acc;
-    }, {} as { [game: string]: number }),
-    conditionBreakdown: userCards.reduce((acc, card) => {
-      const condition = card.condition || "Unknown";
-      acc[condition] = (acc[condition] || 0) + card.quantity;
-      return acc;
-    }, {} as { [condition: string]: number }),
+    forSaleCards: userCards.filter(card => card.forSale).reduce((sum, card) => sum + card.quantity, 0),
+    forSaleValue: userCards.filter(card => card.forSale)
+      .reduce((sum, card) => sum + (card.salePrice || card.estimatedValue || 0) * card.quantity, 0),
+    games: [...new Set(userCards.map(card => card.game))].length,
+    conditions: [...new Set(userCards.map(card => card.condition))]
   };
 
-  // Extract game from card data (you might want to enhance this logic)
-  function extractGameFromCard(card: UserCard): string {
-    if (card.cardName.toLowerCase().includes("pokemon") || card.cardName.toLowerCase().includes("pikachu")) {
-      return "Pokemon";
-    }
-    if (card.cardName.toLowerCase().includes("magic") || card.cardName.toLowerCase().includes("mtg")) {
-      return "Magic: The Gathering";
-    }
-    if (card.cardName.toLowerCase().includes("yugioh") || card.cardName.toLowerCase().includes("yu-gi-oh")) {
-      return "Yu-Gi-Oh!";
-    }
-    return "Other";
-  }
-
   // Filter and sort cards
-  const filteredCards = userCards
+  const filteredAndSortedCards = userCards
     .filter(card => {
-      const matchesSearch = card.cardName.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                           (card.cardNumber && card.cardNumber.toLowerCase().includes(searchTerm.toLowerCase()));
-      const matchesGame = gameFilter === "all" || extractGameFromCard(card) === gameFilter;
-      const matchesCondition = conditionFilter === "all" || card.condition === conditionFilter;
-      
+      const matchesSearch = card.cardName.toLowerCase().includes(searchQuery.toLowerCase()) ||
+                           (card.setName || '').toLowerCase().includes(searchQuery.toLowerCase());
+      const matchesGame = gameFilter === 'all' || card.game === gameFilter;
+      const matchesCondition = conditionFilter === 'all' || card.condition === conditionFilter;
       return matchesSearch && matchesGame && matchesCondition;
     })
     .sort((a, b) => {
-      switch (sortBy) {
-        case "name":
-          return a.cardName.localeCompare(b.cardName);
-        case "value":
-          return (b.estimatedValue || 0) - (a.estimatedValue || 0);
-        case "quantity":
-          return b.quantity - a.quantity;
-        case "date":
-          return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
+      let aValue: any, bValue: any;
+      
+      switch (sortField) {
+        case 'name':
+          aValue = a.cardName.toLowerCase();
+          bValue = b.cardName.toLowerCase();
+          break;
+        case 'value':
+          aValue = (a.estimatedValue || 0) * a.quantity;
+          bValue = (b.estimatedValue || 0) * b.quantity;
+          break;
+        case 'quantity':
+          aValue = a.quantity;
+          bValue = b.quantity;
+          break;
+        case 'date':
+          aValue = new Date(a.createdAt);
+          bValue = new Date(b.createdAt);
+          break;
         default:
           return 0;
       }
+      
+      const comparison = aValue < bValue ? -1 : aValue > bValue ? 1 : 0;
+      return sortDirection === 'asc' ? comparison : -comparison;
     });
 
-  const handleEditCard = (card: UserCard) => {
-    setEditingCard(card);
-    setIsDialogOpen(true);
-  };
-
-  const handleUpdateCard = (updates: Partial<UserCard>) => {
-    if (editingCard) {
-      updateCardMutation.mutate({ id: editingCard.id, updates });
-    }
-  };
-
-  const handleDeleteCard = (id: number) => {
-    if (confirm("Are you sure you want to remove this card from your collection?")) {
-      deleteCardMutation.mutate(id);
-    }
-  };
+  // Get unique values for filters
+  const uniqueGames = [...new Set(userCards.map(card => card.game))];
+  const uniqueConditions = [...new Set(userCards.map(card => card.condition))];
 
   if (!isAuthenticated) {
-    return null; // Will redirect to login
+    return (
+      <div className="min-h-screen flex items-center justify-center p-4">
+        <Card className="w-full max-w-md">
+          <CardContent className="text-center py-8">
+            <User className="h-12 w-12 mx-auto text-gray-400 mb-4" />
+            <h1 className="text-xl font-bold mb-2">Authentication Required</h1>
+            <p className="text-muted-foreground mb-4">Please log in to access your collection.</p>
+            <Button>Sign In</Button>
+          </CardContent>
+        </Card>
+      </div>
+    );
   }
 
   return (
     <div className="min-h-screen bg-gray-50 dark:bg-gray-900">
-      {/* Header */}
-      <div className="bg-white dark:bg-gray-800 shadow-sm border-b">
-        <div className="container mx-auto px-4 py-4">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center space-x-4">
-              <Package className="h-8 w-8 text-blue-600" />
-              <div>
-                <h1 className="text-2xl font-bold text-gray-900 dark:text-white">My Collection</h1>
-                <p className="text-gray-600 dark:text-gray-300">Manage your trading card inventory</p>
-              </div>
-            </div>
-            <div className="flex items-center space-x-4">
-              <Button 
-                variant="default" 
+      {/* Mobile Header */}
+      <div className="sticky top-0 z-40 bg-white dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700 px-4 py-3 sm:px-6">
+        <div className="flex items-center justify-between">
+          <h1 className="text-lg sm:text-xl font-bold text-gray-900 dark:text-white">
+            My Collection
+          </h1>
+          <div className="flex items-center space-x-2">
+            {/* View Mode Toggle - Hidden on mobile */}
+            <div className="hidden sm:flex items-center space-x-1 bg-gray-100 dark:bg-gray-700 rounded-lg p-1">
+              <Button
+                variant={viewMode === 'grid' ? 'default' : 'ghost'}
                 size="sm"
-                onClick={() => window.location.href = "/manage"}
+                onClick={() => setViewMode('grid')}
+                className="h-8 w-8 p-0"
               >
-                <TrendingUp className="h-4 w-4 mr-2" />
-                Seller Dashboard
+                <Grid3X3 className="h-4 w-4" />
               </Button>
-              {user && (
-                <div className="flex items-center space-x-2">
-                  <User className="h-4 w-4" />
-                  <span className="text-sm text-gray-600 dark:text-gray-300">
-                    {user.firstName || user.email}
-                  </span>
+              <Button
+                variant={viewMode === 'list' ? 'default' : 'ghost'}
+                size="sm"
+                onClick={() => setViewMode('list')}
+                className="h-8 w-8 p-0"
+              >
+                <List className="h-4 w-4" />
+              </Button>
+            </div>
+            
+            {/* Mobile Filters */}
+            <Sheet open={showFilters} onOpenChange={setShowFilters}>
+              <SheetTrigger asChild>
+                <Button variant="outline" size="sm" className="sm:hidden">
+                  <Filter className="h-4 w-4" />
+                </Button>
+              </SheetTrigger>
+              <SheetContent side="right" className="w-full sm:w-96">
+                <div className="py-6">
+                  <h2 className="text-lg font-semibold mb-4">Filters & Sort</h2>
+                  <FilterControls
+                    searchQuery={searchQuery}
+                    setSearchQuery={setSearchQuery}
+                    gameFilter={gameFilter}
+                    setGameFilter={setGameFilter}
+                    conditionFilter={conditionFilter}
+                    setConditionFilter={setConditionFilter}
+                    sortField={sortField}
+                    setSortField={setSortField}
+                    sortDirection={sortDirection}
+                    setSortDirection={setSortDirection}
+                    uniqueGames={uniqueGames}
+                    uniqueConditions={uniqueConditions}
+                    viewMode={viewMode}
+                    setViewMode={setViewMode}
+                  />
                 </div>
-              )}
-              <Button 
-                variant="outline" 
-                size="sm"
-                onClick={() => window.location.href = "/api/logout"}
-              >
-                <LogOut className="h-4 w-4 mr-2" />
-                Logout
-              </Button>
-            </div>
+              </SheetContent>
+            </Sheet>
+          </div>
+        </div>
+
+        {/* Desktop Search - Hidden on mobile */}
+        <div className="hidden sm:block mt-4">
+          <div className="relative">
+            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
+            <Input
+              placeholder="Search cards..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="pl-10"
+            />
           </div>
         </div>
       </div>
 
-      <div className="container mx-auto px-4 py-8">
-        <Tabs defaultValue="overview" className="space-y-6">
-          <TabsList className="grid w-full grid-cols-2">
-            <TabsTrigger value="overview">Collection Overview</TabsTrigger>
-            <TabsTrigger value="cards">Card Management</TabsTrigger>
-          </TabsList>
+      {/* Mobile Search */}
+      <div className="sm:hidden px-4 py-3 bg-white dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700">
+        <div className="relative">
+          <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
+          <Input
+            placeholder="Search cards..."
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            className="pl-10"
+          />
+        </div>
+      </div>
 
-          <TabsContent value="overview" className="space-y-6">
-            {/* Collection Statistics */}
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-              <Card>
-                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                  <CardTitle className="text-sm font-medium">Total Cards</CardTitle>
-                  <Package className="h-4 w-4 text-muted-foreground" />
-                </CardHeader>
-                <CardContent>
-                  <div className="text-2xl font-bold">{collectionStats.totalCards}</div>
-                </CardContent>
-              </Card>
-
-              <Card>
-                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                  <CardTitle className="text-sm font-medium">Estimated Value</CardTitle>
-                  <TrendingUp className="h-4 w-4 text-muted-foreground" />
-                </CardHeader>
-                <CardContent>
-                  <div className="text-2xl font-bold">
-                    ${(collectionStats.totalValue / 100).toFixed(2)}
-                  </div>
-                </CardContent>
-              </Card>
-
-              <Card>
-                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                  <CardTitle className="text-sm font-medium">Unique Cards</CardTitle>
-                  <Eye className="h-4 w-4 text-muted-foreground" />
-                </CardHeader>
-                <CardContent>
-                  <div className="text-2xl font-bold">{userCards.length}</div>
-                </CardContent>
-              </Card>
-
-              <Card>
-                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                  <CardTitle className="text-sm font-medium">For Trade</CardTitle>
-                  <Package className="h-4 w-4 text-muted-foreground" />
-                </CardHeader>
-                <CardContent>
-                  <div className="text-2xl font-bold">
-                    {userCards.filter(card => card.forTrade).length}
-                  </div>
-                </CardContent>
-              </Card>
+      {/* Stats Bar */}
+      <div className="bg-white dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700 px-4 py-3 sm:px-6">
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 text-center">
+          <div>
+            <div className="text-lg sm:text-xl font-bold text-gray-900 dark:text-white">
+              {metrics.totalCards}
             </div>
+            <div className="text-xs sm:text-sm text-gray-500">Total Cards</div>
+          </div>
+          <div>
+            <div className="text-lg sm:text-xl font-bold text-gray-900 dark:text-white">
+              ${metrics.totalValue.toFixed(0)}
+            </div>
+            <div className="text-xs sm:text-sm text-gray-500">Portfolio Value</div>
+          </div>
+          <div>
+            <div className="text-lg sm:text-xl font-bold text-green-600">
+              {metrics.forSaleCards}
+            </div>
+            <div className="text-xs sm:text-sm text-gray-500">For Sale</div>
+          </div>
+          <div>
+            <div className="text-lg sm:text-xl font-bold text-blue-600">
+              {metrics.games}
+            </div>
+            <div className="text-xs sm:text-sm text-gray-500">Games</div>
+          </div>
+        </div>
+      </div>
 
-            {/* Game Breakdown */}
-            <Card>
-              <CardHeader>
-                <CardTitle>Games Breakdown</CardTitle>
-                <CardDescription>Distribution of cards by game type</CardDescription>
-              </CardHeader>
-              <CardContent>
-                <div className="space-y-4">
-                  {Object.entries(collectionStats.gameBreakdown).map(([game, count]) => (
-                    <div key={game} className="flex items-center justify-between">
-                      <span className="font-medium">{game}</span>
-                      <div className="flex items-center space-x-2">
-                        <Badge variant="secondary">{count} cards</Badge>
-                        <div className="w-24 bg-gray-200 rounded-full h-2">
-                          <div 
-                            className="bg-blue-600 h-2 rounded-full" 
-                            style={{ 
-                              width: `${(count / collectionStats.totalCards) * 100}%` 
-                            }}
-                          ></div>
-                        </div>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </CardContent>
-            </Card>
-          </TabsContent>
+      <div className="flex flex-1">
+        {/* Desktop Sidebar Filters */}
+        <div className="hidden lg:block w-64 bg-white dark:bg-gray-800 border-r border-gray-200 dark:border-gray-700 h-[calc(100vh-180px)] overflow-y-auto">
+          <div className="p-6">
+            <h2 className="text-lg font-semibold mb-4">Filters & Sort</h2>
+            <FilterControls
+              searchQuery={searchQuery}
+              setSearchQuery={setSearchQuery}
+              gameFilter={gameFilter}
+              setGameFilter={setGameFilter}
+              conditionFilter={conditionFilter}
+              setConditionFilter={setConditionFilter}
+              sortField={sortField}
+              setSortField={setSortField}
+              sortDirection={sortDirection}
+              setSortDirection={setSortDirection}
+              uniqueGames={uniqueGames}
+              uniqueConditions={uniqueConditions}
+              showSearch={false}
+            />
+          </div>
+        </div>
 
-          <TabsContent value="cards" className="space-y-6">
-            {/* Filters and Search */}
-            <Card>
-              <CardHeader>
-                <CardTitle>Filter & Search</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-                  <div className="space-y-2">
-                    <Label htmlFor="search">Search Cards</Label>
-                    <div className="relative">
-                      <Search className="absolute left-2 top-2.5 h-4 w-4 text-muted-foreground" />
-                      <Input
-                        id="search"
-                        placeholder="Search by name or number..."
-                        value={searchTerm}
-                        onChange={(e) => setSearchTerm(e.target.value)}
-                        className="pl-8"
-                      />
-                    </div>
-                  </div>
-
-                  <div className="space-y-2">
-                    <Label>Game</Label>
-                    <Select value={gameFilter} onValueChange={setGameFilter}>
-                      <SelectTrigger>
-                        <SelectValue placeholder="All Games" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="all">All Games</SelectItem>
-                        {Object.keys(collectionStats.gameBreakdown).map(game => (
-                          <SelectItem key={game} value={game}>{game}</SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </div>
-
-                  <div className="space-y-2">
-                    <Label>Condition</Label>
-                    <Select value={conditionFilter} onValueChange={setConditionFilter}>
-                      <SelectTrigger>
-                        <SelectValue placeholder="All Conditions" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="all">All Conditions</SelectItem>
-                        {Object.keys(collectionStats.conditionBreakdown).map(condition => (
-                          <SelectItem key={condition} value={condition}>{condition}</SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </div>
-
-                  <div className="space-y-2">
-                    <Label>Sort By</Label>
-                    <Select value={sortBy} onValueChange={setSortBy}>
-                      <SelectTrigger>
-                        <SelectValue placeholder="Sort by..." />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="name">Name</SelectItem>
-                        <SelectItem value="value">Value</SelectItem>
-                        <SelectItem value="quantity">Quantity</SelectItem>
-                        <SelectItem value="date">Date Added</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
-
-            {/* Cards Grid */}
-            {isLoading ? (
-              <div className="text-center py-8">Loading your collection...</div>
-            ) : filteredCards.length === 0 ? (
-              <Card>
-                <CardContent className="text-center py-8">
-                  <Package className="h-12 w-12 mx-auto text-gray-400 mb-4" />
-                  <h3 className="text-lg font-medium text-gray-900 dark:text-white mb-2">
-                    No cards found
-                  </h3>
-                  <p className="text-gray-600 dark:text-gray-300">
-                    {userCards.length === 0 
-                      ? "Start building your collection by analyzing card images" 
-                      : "Try adjusting your filters to see more cards"}
-                  </p>
-                </CardContent>
-              </Card>
-            ) : (
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-                {filteredCards.map((card) => (
-                  <Card key={card.id} className="overflow-hidden">
-                    {card.cardImage && (
-                      <div className="aspect-[3/4] overflow-hidden">
-                        <img
-                          src={`data:image/jpeg;base64,${card.cardImage}`}
-                          alt={card.cardName}
-                          className="w-full h-full object-cover"
-                        />
-                      </div>
-                    )}
-                    <CardHeader>
-                      <div className="flex items-start justify-between">
-                        <div className="flex-1">
-                          <CardTitle className="text-sm">{card.cardName}</CardTitle>
-                          {card.cardNumber && (
-                            <CardDescription>#{card.cardNumber}</CardDescription>
-                          )}
-                        </div>
-                        <div className="flex space-x-1">
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            onClick={() => handleEditCard(card)}
-                          >
-                            <Edit className="h-4 w-4" />
-                          </Button>
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            onClick={() => handleDeleteCard(card.id)}
-                          >
-                            <Trash2 className="h-4 w-4 text-red-500" />
-                          </Button>
-                        </div>
-                      </div>
-                    </CardHeader>
-                    <CardContent>
-                      <div className="space-y-2">
-                        <div className="flex justify-between items-center">
-                          <span className="text-sm text-gray-600">Quantity</span>
-                          <Badge variant="secondary">{card.quantity}</Badge>
-                        </div>
-                        {card.condition && (
-                          <div className="flex justify-between items-center">
-                            <span className="text-sm text-gray-600">Condition</span>
-                            <Badge variant="outline">{card.condition}</Badge>
-                          </div>
-                        )}
-                        {card.estimatedValue && (
-                          <div className="flex justify-between items-center">
-                            <span className="text-sm text-gray-600">Est. Value</span>
-                            <span className="font-medium">
-                              ${(card.estimatedValue / 100).toFixed(2)}
-                            </span>
-                          </div>
-                        )}
-                        <div className="flex space-x-2">
-                          {card.forTrade && (
-                            <Badge variant="default" className="text-xs">For Trade</Badge>
-                          )}
-                          {card.forSale && (
-                            <Badge variant="destructive" className="text-xs">For Sale</Badge>
-                          )}
-                        </div>
-                      </div>
-                    </CardContent>
-                  </Card>
-                ))}
+        {/* Main Content */}
+        <div className="flex-1 p-4 sm:p-6">
+          {isLoading ? (
+            <div className="flex items-center justify-center py-12">
+              <div className="text-center">
+                <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600 mx-auto mb-4"></div>
+                <div className="text-sm text-gray-500">Loading your collection...</div>
               </div>
-            )}
-          </TabsContent>
-        </Tabs>
+            </div>
+          ) : filteredAndSortedCards.length === 0 ? (
+            <Card>
+              <CardContent className="text-center py-12">
+                <Package className="h-12 w-12 mx-auto text-gray-400 mb-4" />
+                <h3 className="text-lg font-medium text-gray-900 dark:text-white mb-2">
+                  {userCards.length === 0 ? 'No cards in collection' : 'No cards match your filters'}
+                </h3>
+                <p className="text-gray-600 dark:text-gray-300 mb-4">
+                  {userCards.length === 0 
+                    ? "Start building your collection by analyzing card images" 
+                    : "Try adjusting your search or filters"}
+                </p>
+                {userCards.length === 0 && (
+                  <Button>
+                    <Plus className="h-4 w-4 mr-2" />
+                    Add First Card
+                  </Button>
+                )}
+              </CardContent>
+            </Card>
+          ) : (
+            <div className={`
+              ${viewMode === 'grid' 
+                ? 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-6' 
+                : 'space-y-3'
+              }
+            `}>
+              {filteredAndSortedCards.map((card) => (
+                viewMode === 'grid' ? (
+                  <CardGridItem 
+                    key={card.id} 
+                    card={card} 
+                    onEdit={(card) => {
+                      setSelectedCard(card);
+                      setEditDialogOpen(true);
+                    }}
+                    onDelete={(id) => deleteCardMutation.mutate(id)}
+                  />
+                ) : (
+                  <CardListItem 
+                    key={card.id} 
+                    card={card} 
+                    onEdit={(card) => {
+                      setSelectedCard(card);
+                      setEditDialogOpen(true);
+                    }}
+                    onDelete={(id) => deleteCardMutation.mutate(id)}
+                  />
+                )
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
 
-        {/* Edit Card Dialog */}
-        <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
-          <DialogContent className="max-w-md">
-            <DialogHeader>
-              <DialogTitle>Edit Card</DialogTitle>
-              <DialogDescription>
-                Update your card details and preferences
-              </DialogDescription>
-            </DialogHeader>
-            {editingCard && (
-              <EditCardForm
-                card={editingCard}
-                onSave={handleUpdateCard}
-                onCancel={() => setIsDialogOpen(false)}
-                isLoading={updateCardMutation.isPending}
-              />
-            )}
-          </DialogContent>
-        </Dialog>
+      {/* Edit Card Dialog */}
+      <Dialog open={editDialogOpen} onOpenChange={setEditDialogOpen}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Edit Card</DialogTitle>
+          </DialogHeader>
+          {selectedCard && (
+            <EditCardForm
+              card={selectedCard}
+              onSave={(updates) => updateCardMutation.mutate({ id: selectedCard.id, updates })}
+              onCancel={() => {
+                setEditDialogOpen(false);
+                setSelectedCard(null);
+              }}
+              isLoading={updateCardMutation.isPending}
+            />
+          )}
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+}
+
+// Filter Controls Component
+function FilterControls({
+  searchQuery, setSearchQuery,
+  gameFilter, setGameFilter,
+  conditionFilter, setConditionFilter,
+  sortField, setSortField,
+  sortDirection, setSortDirection,
+  uniqueGames, uniqueConditions,
+  viewMode, setViewMode,
+  showSearch = true
+}: {
+  searchQuery: string;
+  setSearchQuery: (value: string) => void;
+  gameFilter: string;
+  setGameFilter: (value: string) => void;
+  conditionFilter: string;
+  setConditionFilter: (value: string) => void;
+  sortField: SortField;
+  setSortField: (value: SortField) => void;
+  sortDirection: SortDirection;
+  setSortDirection: (value: SortDirection) => void;
+  uniqueGames: string[];
+  uniqueConditions: string[];
+  viewMode?: ViewMode;
+  setViewMode?: (value: ViewMode) => void;
+  showSearch?: boolean;
+}) {
+  return (
+    <div className="space-y-4">
+      {/* View Mode - Mobile only */}
+      {viewMode && setViewMode && (
+        <div className="sm:hidden">
+          <Label className="text-sm font-medium">View</Label>
+          <div className="flex items-center space-x-1 bg-gray-100 dark:bg-gray-700 rounded-lg p-1 mt-1">
+            <Button
+              variant={viewMode === 'grid' ? 'default' : 'ghost'}
+              size="sm"
+              onClick={() => setViewMode('grid')}
+              className="flex-1"
+            >
+              <Grid3X3 className="h-4 w-4 mr-2" />
+              Grid
+            </Button>
+            <Button
+              variant={viewMode === 'list' ? 'default' : 'ghost'}
+              size="sm"
+              onClick={() => setViewMode('list')}
+              className="flex-1"
+            >
+              <List className="h-4 w-4 mr-2" />
+              List
+            </Button>
+          </div>
+        </div>
+      )}
+
+      {/* Game Filter */}
+      <div>
+        <Label className="text-sm font-medium">Game</Label>
+        <Select value={gameFilter} onValueChange={setGameFilter}>
+          <SelectTrigger className="mt-1">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">All Games</SelectItem>
+            {uniqueGames.map(game => (
+              <SelectItem key={game} value={game}>{game}</SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </div>
+
+      {/* Condition Filter */}
+      <div>
+        <Label className="text-sm font-medium">Condition</Label>
+        <Select value={conditionFilter} onValueChange={setConditionFilter}>
+          <SelectTrigger className="mt-1">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">All Conditions</SelectItem>
+            {uniqueConditions.map(condition => (
+              <SelectItem key={condition} value={condition}>{condition}</SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </div>
+
+      {/* Sort */}
+      <div>
+        <Label className="text-sm font-medium">Sort By</Label>
+        <div className="flex space-x-2 mt-1">
+          <Select value={sortField} onValueChange={(value: SortField) => setSortField(value)}>
+            <SelectTrigger className="flex-1">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="name">Name</SelectItem>
+              <SelectItem value="value">Value</SelectItem>
+              <SelectItem value="quantity">Quantity</SelectItem>
+              <SelectItem value="date">Date Added</SelectItem>
+            </SelectContent>
+          </Select>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => setSortDirection(sortDirection === 'asc' ? 'desc' : 'asc')}
+            className="px-3"
+          >
+            {sortDirection === 'asc' ? <SortAsc className="h-4 w-4" /> : <SortDesc className="h-4 w-4" />}
+          </Button>
+        </div>
       </div>
     </div>
   );
 }
 
-interface EditCardFormProps {
+// Card Grid Item Component
+function CardGridItem({ 
+  card, 
+  onEdit, 
+  onDelete 
+}: { 
+  card: UserCard; 
+  onEdit: (card: UserCard) => void; 
+  onDelete: (id: number) => void; 
+}) {
+  return (
+    <Card className="overflow-hidden hover:shadow-lg transition-shadow">
+      <CardContent className="p-4">
+        <div className="flex justify-between items-start mb-3">
+          <div className="flex-1 min-w-0">
+            <h3 className="font-medium text-sm sm:text-base truncate text-gray-900 dark:text-white">
+              {card.cardName}
+            </h3>
+            {card.setName && (
+              <p className="text-xs text-gray-500 truncate">{card.setName}</p>
+            )}
+          </div>
+          <div className="flex space-x-1 ml-2">
+            <Button variant="ghost" size="sm" onClick={() => onEdit(card)} className="h-8 w-8 p-0">
+              <Edit className="h-3 w-3" />
+            </Button>
+            <Button variant="ghost" size="sm" onClick={() => onDelete(card.id)} className="h-8 w-8 p-0 text-red-600">
+              <Trash2 className="h-3 w-3" />
+            </Button>
+          </div>
+        </div>
+        
+        <div className="space-y-2">
+          <div className="flex justify-between text-xs sm:text-sm">
+            <span className="text-gray-500">Game:</span>
+            <Badge variant="secondary" className="text-xs">{card.game}</Badge>
+          </div>
+          <div className="flex justify-between text-xs sm:text-sm">
+            <span className="text-gray-500">Condition:</span>
+            <Badge variant="outline" className="text-xs">{card.condition}</Badge>
+          </div>
+          <div className="flex justify-between text-xs sm:text-sm">
+            <span className="text-gray-500">Quantity:</span>
+            <span className="font-medium">{card.quantity}</span>
+          </div>
+          <div className="flex justify-between text-xs sm:text-sm">
+            <span className="text-gray-500">Value:</span>
+            <span className="font-bold text-green-600">
+              ${((card.estimatedValue || 0) * card.quantity).toFixed(2)}
+            </span>
+          </div>
+        </div>
+        
+        <div className="flex justify-between items-center mt-3 pt-3 border-t border-gray-200 dark:border-gray-700">
+          {card.forSale ? (
+            <Badge className="bg-green-100 text-green-800 text-xs">
+              <DollarSign className="h-3 w-3 mr-1" />
+              Listed
+            </Badge>
+          ) : (
+            <Badge variant="secondary" className="text-xs">
+              <Archive className="h-3 w-3 mr-1" />
+              Collection
+            </Badge>
+          )}
+        </div>
+      </CardContent>
+    </Card>
+  );
+}
+
+// Card List Item Component
+function CardListItem({ 
+  card, 
+  onEdit, 
+  onDelete 
+}: { 
+  card: UserCard; 
+  onEdit: (card: UserCard) => void; 
+  onDelete: (id: number) => void; 
+}) {
+  return (
+    <Card className="hover:shadow-md transition-shadow">
+      <CardContent className="p-4">
+        <div className="flex items-center justify-between">
+          <div className="flex-1 min-w-0">
+            <div className="flex items-center space-x-3">
+              <div className="flex-1 min-w-0">
+                <h3 className="font-medium text-sm sm:text-base truncate text-gray-900 dark:text-white">
+                  {card.cardName}
+                </h3>
+                <div className="flex items-center space-x-4 mt-1">
+                  <span className="text-xs text-gray-500">{card.game}</span>
+                  <span className="text-xs text-gray-500">{card.condition}</span>
+                  <span className="text-xs text-gray-500">Qty: {card.quantity}</span>
+                </div>
+              </div>
+              <div className="text-right">
+                <div className="font-bold text-green-600 text-sm">
+                  ${((card.estimatedValue || 0) * card.quantity).toFixed(2)}
+                </div>
+                {card.forSale ? (
+                  <Badge className="bg-green-100 text-green-800 text-xs mt-1">Listed</Badge>
+                ) : (
+                  <Badge variant="secondary" className="text-xs mt-1">Collection</Badge>
+                )}
+              </div>
+            </div>
+          </div>
+          <div className="flex space-x-1 ml-4">
+            <Button variant="ghost" size="sm" onClick={() => onEdit(card)} className="h-8 w-8 p-0">
+              <Edit className="h-3 w-3" />
+            </Button>
+            <Button variant="ghost" size="sm" onClick={() => onDelete(card.id)} className="h-8 w-8 p-0 text-red-600">
+              <Trash2 className="h-3 w-3" />
+            </Button>
+          </div>
+        </div>
+      </CardContent>
+    </Card>
+  );
+}
+
+// Edit Card Form Component
+function EditCardForm({
+  card,
+  onSave,
+  onCancel,
+  isLoading
+}: {
   card: UserCard;
   onSave: (updates: Partial<UserCard>) => void;
   onCancel: () => void;
   isLoading: boolean;
-}
-
-function EditCardForm({ card, onSave, onCancel, isLoading }: EditCardFormProps) {
-  const [quantity, setQuantity] = useState(card.quantity);
-  const [personalNotes, setPersonalNotes] = useState(card.personalNotes || "");
-  const [forTrade, setForTrade] = useState(card.forTrade);
+}) {
+  const [cardName, setCardName] = useState(card.cardName);
+  const [quantity, setQuantity] = useState(card.quantity.toString());
+  const [condition, setCondition] = useState(card.condition);
+  const [estimatedValue, setEstimatedValue] = useState(card.estimatedValue?.toString() || '');
   const [forSale, setForSale] = useState(card.forSale);
+  const [salePrice, setSalePrice] = useState(card.salePrice?.toString() || '');
+  const [notes, setNotes] = useState(card.notes || '');
 
   const handleSave = () => {
-    onSave({
-      quantity,
-      personalNotes,
-      forTrade,
+    const updates: Partial<UserCard> = {
+      cardName,
+      quantity: parseInt(quantity) || 1,
+      condition,
+      estimatedValue: estimatedValue ? parseFloat(estimatedValue) : null,
       forSale,
-    });
+      salePrice: salePrice ? parseFloat(salePrice) : null,
+      notes: notes || null,
+    };
+    onSave(updates);
   };
 
   return (
-    <div className="space-y-4">
-      <div className="space-y-2">
-        <Label htmlFor="quantity">Quantity</Label>
+    <div className="space-y-4 max-h-[70vh] overflow-y-auto">
+      <div>
+        <Label>Card Name</Label>
         <Input
-          id="quantity"
-          type="number"
-          min="1"
-          value={quantity}
-          onChange={(e) => setQuantity(parseInt(e.target.value) || 1)}
+          value={cardName}
+          onChange={(e) => setCardName(e.target.value)}
+          className="mt-1"
         />
       </div>
-
-      <div className="space-y-2">
-        <Label htmlFor="notes">Personal Notes</Label>
+      
+      <div className="grid grid-cols-2 gap-4">
+        <div>
+          <Label>Quantity</Label>
+          <Input
+            type="number"
+            value={quantity}
+            onChange={(e) => setQuantity(e.target.value)}
+            className="mt-1"
+          />
+        </div>
+        <div>
+          <Label>Condition</Label>
+          <Select value={condition} onValueChange={setCondition}>
+            <SelectTrigger className="mt-1">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="Mint">Mint</SelectItem>
+              <SelectItem value="Near Mint">Near Mint</SelectItem>
+              <SelectItem value="Excellent">Excellent</SelectItem>
+              <SelectItem value="Good">Good</SelectItem>
+              <SelectItem value="Light Play">Light Play</SelectItem>
+              <SelectItem value="Moderate Play">Moderate Play</SelectItem>
+              <SelectItem value="Heavy Play">Heavy Play</SelectItem>
+              <SelectItem value="Damaged">Damaged</SelectItem>
+            </SelectContent>
+          </Select>
+        </div>
+      </div>
+      
+      <div className="grid grid-cols-2 gap-4">
+        <div>
+          <Label>Estimated Value</Label>
+          <Input
+            type="number"
+            step="0.01"
+            value={estimatedValue}
+            onChange={(e) => setEstimatedValue(e.target.value)}
+            className="mt-1"
+          />
+        </div>
+        <div>
+          <Label>Sale Price</Label>
+          <Input
+            type="number"
+            step="0.01"
+            value={salePrice}
+            onChange={(e) => setSalePrice(e.target.value)}
+            className="mt-1"
+            disabled={!forSale}
+          />
+        </div>
+      </div>
+      
+      <div>
+        <Label>Notes</Label>
         <Textarea
-          id="notes"
-          placeholder="Add your personal notes about this card..."
-          value={personalNotes}
-          onChange={(e) => setPersonalNotes(e.target.value)}
+          value={notes}
+          onChange={(e) => setNotes(e.target.value)}
+          className="mt-1"
+          rows={3}
         />
       </div>
-
-      <div className="space-y-4">
-        <div className="flex items-center space-x-2">
-          <Switch
-            id="forTrade"
-            checked={forTrade}
-            onCheckedChange={setForTrade}
-          />
-          <Label htmlFor="forTrade">Available for trade</Label>
-        </div>
-
-        <div className="flex items-center space-x-2">
-          <Switch
-            id="forSale"
-            checked={forSale}
-            onCheckedChange={setForSale}
-          />
-          <Label htmlFor="forSale">Available for sale</Label>
-        </div>
+      
+      <div className="flex items-center space-x-2">
+        <Switch
+          checked={forSale}
+          onCheckedChange={setForSale}
+        />
+        <Label>Available for sale</Label>
       </div>
-
-      <div className="flex justify-end space-x-2">
+      
+      <div className="flex justify-end space-x-2 pt-4">
         <Button variant="outline" onClick={onCancel} disabled={isLoading}>
           Cancel
         </Button>
@@ -632,3 +781,5 @@ function EditCardForm({ card, onSave, onCancel, isLoading }: EditCardFormProps) 
     </div>
   );
 }
+
+export default Collection;
