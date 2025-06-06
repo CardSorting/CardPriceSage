@@ -36,6 +36,7 @@ function Router() {
           <Route path="/" component={Home} />
           <Route path="/collection" component={Collection} />
           <Route path="/manage" component={CollectionManagement} />
+          <Route path="/manage/:section" component={CollectionManagement} />
           <Route component={NotFound} />
         </>
       )}
