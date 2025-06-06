@@ -123,7 +123,7 @@ function SellerSidebar({
         {navigationItems.map((section) => {
           const IconComponent = section.icon;
           const isExpanded = expandedSections.has(section.id);
-          const hasActiveChild = section.children?.some(child => child.id === activeSection);
+          const hasActiveChild = section.children?.some((child: any) => child.id === activeSection);
 
           return (
             <div key={section.id}>
@@ -154,7 +154,7 @@ function SellerSidebar({
 
               {isExpanded && section.children && (
                 <div className="ml-6 mt-2 space-y-1">
-                  {section.children.map((child) => {
+                  {section.children.map((child: any) => {
                     const ChildIcon = child.icon;
                     return (
                       <Button
