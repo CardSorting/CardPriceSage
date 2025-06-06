@@ -2,9 +2,10 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 import { Button } from "@/components/ui/button";
-import { TrendingUp, Store, Download, RotateCcw, AlertCircle } from "lucide-react";
+import { TrendingUp, Store, Download, RotateCcw, AlertCircle, Package } from "lucide-react";
 import { type PriceData } from "@shared/schema";
 import { cn } from "@/lib/utils";
+import { Link } from "wouter";
 
 interface PriceAnalysisProps {
   pricing?: PriceData;
@@ -123,11 +124,29 @@ export function PriceAnalysis({ pricing, onExport, onReset, className }: PriceAn
           </p>
         </div>
 
+        {/* Collection Notice */}
+        <div className="p-4 bg-green-50 rounded-lg border border-green-200 mb-6">
+          <div className="flex items-center space-x-2">
+            <Package className="text-green-600" size={16} />
+            <span className="font-medium text-green-900">Card added to your collection</span>
+          </div>
+          <p className="text-sm text-green-700 mt-1">
+            This card has been automatically saved to your inventory with current pricing data.
+          </p>
+        </div>
+
         {/* Action Buttons */}
-        <div className="flex space-x-3">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+          <Link href="/collection">
+            <Button className="w-full bg-green-600 text-white hover:bg-green-700">
+              <Package size={16} className="mr-2" />
+              View Collection
+            </Button>
+          </Link>
           <Button 
             onClick={onExport}
-            className="flex-1 bg-blue-600 text-white hover:bg-blue-700"
+            variant="outline"
+            className="w-full"
           >
             <Download size={16} className="mr-2" />
             Export Report
@@ -135,7 +154,7 @@ export function PriceAnalysis({ pricing, onExport, onReset, className }: PriceAn
           <Button 
             onClick={onReset}
             variant="outline"
-            className="flex-1"
+            className="w-full"
           >
             <RotateCcw size={16} className="mr-2" />
             Analyze Another

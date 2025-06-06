@@ -33,6 +33,32 @@ export class CardAnalysisRepository implements ICardAnalysisRepository {
 
     const savedAnalysis = await storage.createCardAnalysis(insertData);
 
+    // Automatically add the analyzed card to user's inventory
+    if (userId) {
+      try {
+        const userCardData = {
+          userId: userId,
+          analysisId: savedAnalysis.id,
+          cardName: analysis.card.name,
+          cardNumber: analysis.card.number,
+          condition: analysis.card.condition || 'Near Mint',
+          quantity: 1,
+          estimatedValue: Math.round(analysis.pricing.current * 100), // Convert to cents
+          forTrade: false,
+          forSale: false,
+          cardImage: imageData ? imageData.buffer.toString('base64') : null,
+          description: `${analysis.card.set || ''} - ${analysis.card.rarity || ''}`.trim().replace(/^- | -$/, '') || null,
+          personalNotes: `Analyzed on ${new Date().toLocaleDateString()}`
+        };
+
+        await storage.addUserCard(userCardData);
+        console.log(`Card "${analysis.card.name}" automatically added to user's collection`);
+      } catch (collectionError) {
+        console.error("Failed to add card to collection after analysis:", collectionError);
+        // Continue with analysis response even if collection save fails
+      }
+    }
+
     return {
       id: savedAnalysis.id,
       card: analysis.card,

@@ -35,7 +35,7 @@ export default function Home() {
       setAnalysisStage('complete');
       toast({
         title: "Analysis Complete",
-        description: `Successfully identified ${data.card.name}`,
+        description: `${data.card.name} identified and added to your collection`,
       });
     },
     onError: (error) => {
