@@ -69,17 +69,16 @@ interface NavItem {
 }
 
 // Valid sections for routing
-const VALID_SECTIONS = ['dashboard', 'products', 'orders', 'analytics', 'settings'];
+const VALID_SECTIONS = ['dashboard', 'products', 'orders', 'settings'];
 
-// Mobile-first navigation configuration
+// Simplified navigation configuration
 const navigationItems: NavItem[] = [
   {
     id: 'overview',
     label: 'Overview',
     icon: BarChart3,
     children: [
-      { id: 'dashboard', label: 'Dashboard', icon: BarChart3 },
-      { id: 'analytics', label: 'Analytics', icon: FileText }
+      { id: 'dashboard', label: 'Dashboard', icon: BarChart3 }
     ]
   },
   {
@@ -87,8 +86,7 @@ const navigationItems: NavItem[] = [
     label: 'Inventory',
     icon: Package,
     children: [
-      { id: 'products', label: 'All Products', icon: Package },
-      { id: 'collections', label: 'Collections', icon: Users }
+      { id: 'products', label: 'Products', icon: Package }
     ]
   },
   {
@@ -104,7 +102,7 @@ const navigationItems: NavItem[] = [
     label: 'Settings',
     icon: Settings,
     children: [
-      { id: 'general', label: 'General', icon: Settings }
+      { id: 'settings', label: 'Settings', icon: Settings }
     ]
   }
 ];
@@ -126,7 +124,7 @@ function SellerDashboard() {
   };
 
   const [activeSection, setActiveSection] = useState(getCurrentSection());
-  const [expandedSections, setExpandedSections] = useState<Set<string>>(new Set(['overview', 'inventory']));
+  const [expandedSections, setExpandedSections] = useState<Set<string>>(new Set(['overview']));
 
   // Fetch cards data
   const { data: userCards = [], isLoading } = useQuery<UserCard[]>({
@@ -462,9 +460,8 @@ function DesktopSidebar(props: Parameters<typeof MobileSidebar>[0]) {
 function getSectionTitle(section: string): string {
   const titles: Record<string, string> = {
     dashboard: 'Dashboard',
-    products: 'All Products',
+    products: 'Products',
     orders: 'Orders',
-    analytics: 'Analytics',
     settings: 'Settings'
   };
   return titles[section] || 'Dashboard';
@@ -496,8 +493,6 @@ function renderSectionContent(
       return <ProductsContent cards={cards} viewMode={viewMode} setViewMode={setViewMode} />;
     case 'orders':
       return <OrdersContent cards={cards} metrics={metrics} />;
-    case 'analytics':
-      return <AnalyticsContent cards={cards} metrics={metrics} />;
     case 'settings':
       return <SettingsContent />;
     default:
@@ -799,45 +794,7 @@ function OrdersContent({ cards, metrics }: { cards: UserCard[]; metrics: any }) 
   );
 }
 
-function AnalyticsContent({ cards, metrics }: { cards: UserCard[]; metrics: any }) {
-  return (
-    <div className="space-y-6">
-      <Card>
-        <CardHeader>
-          <CardTitle>Portfolio Overview</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
-            <div className="space-y-4">
-              <div className="flex justify-between items-center">
-                <span className="text-sm">Total Portfolio Value</span>
-                <span className="font-bold">${metrics.totalValue.toFixed(2)}</span>
-              </div>
-              <div className="flex justify-between items-center">
-                <span className="text-sm">Average Card Value</span>
-                <span className="font-medium">
-                  ${metrics.totalCards > 0 ? (metrics.totalValue / metrics.totalCards).toFixed(2) : '0.00'}
-                </span>
-              </div>
-            </div>
-            <div className="space-y-4">
-              <div className="flex justify-between items-center">
-                <span className="text-sm">Listing Conversion Rate</span>
-                <span className="font-medium">
-                  {metrics.totalCards > 0 ? ((metrics.forSaleCards / metrics.totalCards) * 100).toFixed(1) : '0.0'}%
-                </span>
-              </div>
-              <div className="flex justify-between items-center">
-                <span className="text-sm">Low Stock Items</span>
-                <span className="font-medium text-red-600">{metrics.lowStockCards}</span>
-              </div>
-            </div>
-          </div>
-        </CardContent>
-      </Card>
-    </div>
-  );
-}
+
 
 function SettingsContent() {
   return (
