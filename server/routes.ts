@@ -155,13 +155,15 @@ If information is not clearly visible, use "Unknown" rather than guessing. Be as
         };
       }
 
-      // Get pricing data directly from web scraping
-      console.log("=== DIRECT WEB SCRAPING PRICING ===");
-      console.log(`Card: ${cardData.name} | Set: ${cardData.set} | Number: ${cardData.number}`);
+      // Use basic pricing structure for inventory tracking
+      console.log(`Card identified: ${cardData.name} | Set: ${cardData.set} | Number: ${cardData.number}`);
       
-      const priceData = await searchTCGPlayerPrices(cardData);
-      console.log(`✓ Web scraping complete: $${priceData.current} (confidence: ${priceData.confidence}%)`);
-      console.log(`Sources found: ${priceData.sources.length}`);
+      const priceData = {
+        current: 0,
+        range: { low: 0, high: 0 },
+        confidence: 0,
+        sources: []
+      };
 
       // Get user ID from authenticated request
       const userId = req.user.claims.sub;
@@ -180,13 +182,13 @@ If information is not clearly visible, use "Unknown" rather than guessing. Be as
         condition: cardData.condition,
         game: cardData.game,
         language: cardData.language,
-        currentPrice: priceData.current, // Store actual price value
+        currentPrice: 0, // No pricing calculation for inventory tracking
         priceRange: {
-          low: priceData.range.low,
-          high: priceData.range.high
+          low: 0,
+          high: 0
         },
-        confidence: priceData.confidence,
-        priceSources: priceData.sources,
+        confidence: 0,
+        priceSources: [],
         analysisData: {
           claudeResponse: claudeText,
           searchResults: []
@@ -208,8 +210,6 @@ If information is not clearly visible, use "Unknown" rather than guessing. Be as
           // Update existing card quantity
           const updatedCard = await storage.updateUserCard(existingCard.id, {
             quantity: existingCard.quantity + 1,
-            estimatedValue: priceData.current, // Store exact price value
-            salePrice: priceData.current,
             personalNotes: `${existingCard.personalNotes || ''}\nScanned again on ${new Date().toLocaleDateString()}`
           });
           console.log(`Card quantity updated: ${cardData.name} now has ${updatedCard.quantity} copies`);
@@ -221,10 +221,10 @@ If information is not clearly visible, use "Unknown" rather than guessing. Be as
             cardNumber: cardData.number,
             condition: cardData.condition,
             quantity: 1,
-            estimatedValue: priceData.current, // Store exact price value
+            estimatedValue: 0,
             forTrade: false,
             forSale: true, // Automatically mark scanned cards for sale
-            salePrice: priceData.current, // Set sale price to current market value
+            salePrice: 0,
             cardImage: base64Image,
             description: `${cardData.set} - ${cardData.rarity}`,
             personalNotes: `Scanned and added to seller inventory on ${new Date().toLocaleDateString()}`,
