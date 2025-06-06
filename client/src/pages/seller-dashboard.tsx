@@ -51,7 +51,7 @@ interface NavItem {
 }
 
 // Valid sections for routing
-const VALID_SECTIONS = ['unsorted', 'sorted', 'listings', 'orders', 'settings'];
+const VALID_SECTIONS = ['unsorted', 'games', 'listings', 'orders', 'settings'];
 
 // Navigation configuration with inventory organization
 const navigationItems: NavItem[] = [
@@ -61,7 +61,7 @@ const navigationItems: NavItem[] = [
     icon: Package,
     children: [
       { id: 'unsorted', label: 'Unsorted Cards', icon: AlertTriangle },
-      { id: 'sorted', label: 'Sorted by Game', icon: Package },
+      { id: 'games', label: 'Game Collections', icon: Package },
       { id: 'listings', label: 'Active Listings', icon: ShoppingCart }
     ]
   },
@@ -131,6 +131,11 @@ function SellerDashboard() {
 
   // Navigation handlers
   const handleNavigation = (sectionId: string) => {
+    if (sectionId === 'games') {
+      navigate('/games');
+      setSidebarOpen(false);
+      return;
+    }
     setActiveSection(sectionId);
     navigate(`/manage/${sectionId}`);
     setSidebarOpen(false);
@@ -392,7 +397,7 @@ function DesktopSidebar(props: Parameters<typeof MobileSidebar>[0]) {
 function getSectionTitle(section: string): string {
   const titles: Record<string, string> = {
     unsorted: 'Unsorted Cards',
-    sorted: 'Sorted by Game',
+    games: 'Game Collections',
     listings: 'Active Listings',
     orders: 'Orders',
     settings: 'Settings'

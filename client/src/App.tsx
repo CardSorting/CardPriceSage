@@ -9,6 +9,8 @@ import Home from "@/pages/home";
 import Collection from "@/pages/collection";
 import SellerDashboard from "@/pages/seller-dashboard";
 import ProductDetails from "@/pages/product-details";
+import GamesOverview from "@/pages/games-overview";
+import GameCollection from "@/pages/game-collection";
 import Landing from "@/pages/landing";
 import NotFound from "@/pages/not-found";
 
@@ -39,6 +41,8 @@ function Router() {
           <Route path="/manage/product/:id" component={ProductDetails} />
           <Route path="/manage" component={SellerDashboard} />
           <Route path="/manage/:section" component={SellerDashboard} />
+          <Route path="/games" component={GamesOverview} />
+          <Route path="/game/:game" component={GameCollection} />
         </>
       )}
     </Switch>
