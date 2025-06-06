@@ -69,18 +69,10 @@ interface NavItem {
 }
 
 // Valid sections for routing
-const VALID_SECTIONS = ['dashboard', 'products', 'orders', 'settings'];
+const VALID_SECTIONS = ['products', 'orders', 'settings'];
 
 // Simplified navigation configuration
 const navigationItems: NavItem[] = [
-  {
-    id: 'overview',
-    label: 'Overview',
-    icon: BarChart3,
-    children: [
-      { id: 'dashboard', label: 'Dashboard', icon: BarChart3 }
-    ]
-  },
   {
     id: 'inventory',
     label: 'Inventory',
@@ -459,12 +451,11 @@ function DesktopSidebar(props: Parameters<typeof MobileSidebar>[0]) {
 // Helper functions
 function getSectionTitle(section: string): string {
   const titles: Record<string, string> = {
-    dashboard: 'Dashboard',
     products: 'Products',
     orders: 'Orders',
     settings: 'Settings'
   };
-  return titles[section] || 'Dashboard';
+  return titles[section] || 'Products';
 }
 
 function renderSectionContent(
@@ -487,8 +478,6 @@ function renderSectionContent(
   }
 
   switch (section) {
-    case 'dashboard':
-      return <DashboardContent metrics={metrics} />;
     case 'products':
       return <ProductsContent cards={cards} viewMode={viewMode} setViewMode={setViewMode} />;
     case 'orders':
@@ -501,67 +490,6 @@ function renderSectionContent(
 }
 
 // Section Components
-function DashboardContent({ metrics }: { metrics: any }) {
-  return (
-    <div className="space-y-6">
-      {/* Desktop Key Metrics */}
-      <div className="hidden lg:grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Total Inventory</CardTitle>
-            <Package className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">{metrics.totalCards}</div>
-            <p className="text-xs text-muted-foreground">{metrics.lowStockCards} low stock</p>
-          </CardContent>
-        </Card>
-        
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Inventory Value</CardTitle>
-            <DollarSign className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">${metrics.totalValue.toFixed(2)}</div>
-            <p className="text-xs text-muted-foreground">
-              Average: ${metrics.totalCards > 0 ? (metrics.totalValue / metrics.totalCards).toFixed(2) : '0.00'}
-            </p>
-          </CardContent>
-        </Card>
-        
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Active Listings</CardTitle>
-            <ShoppingCart className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">{metrics.forSaleCards}</div>
-            <p className="text-xs text-muted-foreground">
-              {metrics.totalCards > 0 ? ((metrics.forSaleCards / metrics.totalCards) * 100).toFixed(1) : '0.0'}% conversion
-            </p>
-          </CardContent>
-        </Card>
-        
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Listing Value</CardTitle>
-            <TrendingUp className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">${metrics.forSaleValue.toFixed(2)}</div>
-            <p className="text-xs text-muted-foreground">Potential revenue</p>
-          </CardContent>
-        </Card>
-      </div>
-
-
-
-
-    </div>
-  );
-}
-
 function ProductsContent({ cards, viewMode, setViewMode }: { 
   cards: UserCard[]; 
   viewMode: 'grid' | 'list';
