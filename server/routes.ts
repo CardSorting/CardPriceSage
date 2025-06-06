@@ -29,6 +29,43 @@ const anthropic = new Anthropic({
   apiKey: process.env.ANTHROPIC_API_KEY || process.env.CLAUDE_API_KEY || "default_key",
 });
 
+// Intelligent game detection from context
+function detectGameFromContext(responseText: string, filename: string): string {
+  const text = (responseText + ' ' + filename).toLowerCase();
+  
+  // Pokemon indicators
+  if (text.includes('pokemon') || text.includes('pikachu') || text.includes('charizard') || 
+      text.includes('energy') || text.includes('hp ') || text.includes('pokeball')) {
+    return 'Pokemon';
+  }
+  
+  // Magic The Gathering indicators
+  if (text.includes('magic') || text.includes('mana') || text.includes('planeswalker') ||
+      text.includes('creature') || text.includes('instant') || text.includes('sorcery')) {
+    return 'Magic: The Gathering';
+  }
+  
+  // Yu-Gi-Oh indicators
+  if (text.includes('yu-gi-oh') || text.includes('yugioh') || text.includes('atk') || 
+      text.includes('def') || text.includes('monster') || text.includes('spell card')) {
+    return 'Yu-Gi-Oh!';
+  }
+  
+  // Dragon Ball Super indicators
+  if (text.includes('dragon ball') || text.includes('goku') || text.includes('vegeta') ||
+      text.includes('power level') || text.includes('energy cost')) {
+    return 'Dragon Ball Super';
+  }
+  
+  // Digimon indicators
+  if (text.includes('digimon') || text.includes('digivolution') || text.includes('dp ')) {
+    return 'Digimon';
+  }
+  
+  // Default to Pokemon as most common trading card game
+  return 'Pokemon';
+}
+
 // Initialize web scraping service
 const initializeWebScrapingService = () => {
   const braveApiKey = process.env.BRAVE_SEARCH_API_KEY || process.env.BRAVE_API_KEY;
@@ -102,8 +139,22 @@ Please analyze this trading card image with extreme attention to detail and prov
 4. **Rarity** - Look for rarity symbols: circle (common), diamond (uncommon), star (rare), or special symbols
 5. **Condition** - Assess visible wear: Mint, Near Mint, Lightly Played, Moderately Played, Heavily Played, Damaged
 6. **Year/release period** - Look for copyright dates or set release information
-7. **Game** - Pokemon, Magic: The Gathering, Yu-Gi-Oh!, etc.
+7. **Game** - CRITICAL: Identify the trading card game with high priority. Look for:
+   - Pokemon: Look for Pokemon creatures, Pokeball symbols, "Pokemon" text, energy symbols, HP values
+   - Magic The Gathering: Look for mana symbols, planeswalker loyalty, "Magic: The Gathering" text, tap symbols
+   - Yu-Gi-Oh: Look for ATK/DEF values, star levels, "Yu-Gi-Oh!" text, monster/spell/trap layouts
+   - Dragon Ball Super: Look for "Dragon Ball Super" text, power levels, energy costs
+   - Digimon: Look for "Digimon" text, DP values, digivolution costs
+   - Flesh and Blood: Look for "Flesh and Blood" text, pitch values, class symbols
+   - Lorcana: Look for "Disney Lorcana" text, ink costs, Disney characters
 8. **Language** - Language of the card text
+
+GAME IDENTIFICATION PRIORITY: The game field is critical for inventory organization. Use these visual cues:
+- Pokemon cards have distinctive energy symbols (fire, water, grass, etc.) and HP in top right
+- Magic cards have mana symbols and specific frame designs
+- Yu-Gi-Oh cards have ATK/DEF stats and star levels
+- Look for copyright text mentioning the game publisher
+- Card frame style and layout are game-specific
 
 IMPORTANT: Look very carefully at:
 - Bottom right corner for card numbers (like "25/102")
@@ -111,10 +162,11 @@ IMPORTANT: Look very carefully at:
 - Rarity symbols (usually near the card number)
 - Any visible text that mentions set names
 - Copyright information for years
+- Game-specific visual elements (energy symbols, mana costs, etc.)
 
 Respond in JSON format with these exact keys: name, set, number, rarity, condition, year, game, language. 
 
-If information is not clearly visible, use "Unknown" rather than guessing. Be as specific as possible with set names - avoid generic terms like "Base Set" unless that's exactly what's printed.`
+If information is not clearly visible, use "Unknown" rather than guessing, but prioritize game identification using visual cues even if text is unclear.`
             },
             {
               type: "image",
@@ -142,16 +194,17 @@ If information is not clearly visible, use "Unknown" rather than guessing. Be as
         }
       } catch (parseError) {
         console.error("Failed to parse Claude response:", claudeText);
-        // Fallback: create a basic response
+        // Fallback: create a basic response with intelligent game detection
+        const intelligentGame = detectGameFromContext(claudeText, originalname);
         cardData = {
           name: "Unknown Card",
           set: "Unknown Set",
           number: "Unknown",
           rarity: "Unknown",
-          condition: "Unknown",
+          condition: "Near Mint",
           year: "Unknown",
-          game: "Unknown",
-          language: "Unknown"
+          game: intelligentGame,
+          language: "English"
         };
       }
 
@@ -214,7 +267,7 @@ If information is not clearly visible, use "Unknown" rather than guessing. Be as
           });
           console.log(`Card quantity updated: ${cardData.name} now has ${updatedCard.quantity} copies`);
         } else {
-          // Create new card entry
+          // Create new card entry - cards start in inventory, not automatically listed
           const userCardData = {
             userId: userId,
             cardName: cardData.name,
@@ -223,12 +276,12 @@ If information is not clearly visible, use "Unknown" rather than guessing. Be as
             quantity: 1,
             estimatedValue: Math.round(priceData.current * 100), // Convert dollars to cents
             forTrade: false,
-            forSale: true, // Automatically mark scanned cards for sale
-            salePrice: Math.round(priceData.current * 100), // Set sale price to market value
+            forSale: false, // Cards start in inventory, require manual listing
+            salePrice: Math.round(priceData.current * 100), // Set estimated sale price
             cardImage: base64Image,
             description: `${cardData.set} - ${cardData.rarity}`,
-            personalNotes: `Scanned and added to seller inventory on ${new Date().toLocaleDateString()}`,
-            game: cardData.game,
+            personalNotes: `Scanned and added to inventory on ${new Date().toLocaleDateString()}`,
+            game: cardData.game || 'Unknown', // Ensure game is assigned from AI identification
             setName: cardData.set,
             rarity: cardData.rarity
           };

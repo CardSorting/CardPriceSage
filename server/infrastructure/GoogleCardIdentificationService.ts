@@ -3,7 +3,16 @@
 
 import { GoogleGenerativeAI } from "@google/generative-ai";
 import { ICardIdentificationService } from '../domain/services/ICardIdentificationService';
-import { Card } from '../domain/entities/Card';
+
+// Simplified Card interface for identification results
+interface IdentifiedCard {
+  name: string;
+  set: string;
+  number: string;
+  game: string;
+  rarity: string;
+  condition: string;
+}
 
 export class GoogleCardIdentificationService implements ICardIdentificationService {
   private genAI: GoogleGenerativeAI;
@@ -12,7 +21,7 @@ export class GoogleCardIdentificationService implements ICardIdentificationServi
     this.genAI = new GoogleGenerativeAI(process.env.GOOGLE_AI_API_KEY!);
   }
 
-  async identifyCard(imageBuffer: Buffer, mimeType: string): Promise<Card> {
+  async identifyCard(imageBuffer: Buffer, mimeType: string): Promise<IdentifiedCard> {
     try {
       const model = this.genAI.getGenerativeModel({ model: "gemini-1.5-flash" });
 
@@ -22,7 +31,7 @@ export class GoogleCardIdentificationService implements ICardIdentificationServi
   "name": "exact card name",
   "set": "set name",
   "number": "card number (e.g., 027/165)",
-  "game": "trading card game (e.g., Pokemon, Magic, Yu-Gi-Oh)",
+  "game": "trading card game - CRITICAL FIELD",
   "rarity": "rarity (e.g., Common, Uncommon, Rare)",
   "condition": "estimated condition (Near Mint, Lightly Played, etc.)",
   "type": "card type (e.g., Pokemon, Creature, Spell)",
@@ -30,7 +39,16 @@ export class GoogleCardIdentificationService implements ICardIdentificationServi
   "artist": "artist name if visible"
 }
 
-Focus on accuracy and provide exact text as it appears on the card. If any field is not clearly visible, use "Unknown".`;
+GAME IDENTIFICATION IS CRITICAL - Use these visual cues:
+- Pokemon: Energy symbols (fire, water, grass, etc.), HP values, Pokeball symbols, "Pokemon" text
+- Magic The Gathering: Mana symbols, tap symbols, planeswalker loyalty, specific frame design
+- Yu-Gi-Oh: ATK/DEF values, star levels, distinctive card layout
+- Dragon Ball Super: Power levels, energy costs, character artwork
+- Digimon: DP values, digivolution costs, "Digimon" text
+
+Look for publisher copyright text, game logos, and distinctive visual elements. The game field must be accurate for proper inventory organization.
+
+Focus on accuracy and provide exact text as it appears on the card. If any field except game is not clearly visible, use "Unknown". For game, use visual cues even if text is unclear.`;
 
       const imagePart = {
         inlineData: {
