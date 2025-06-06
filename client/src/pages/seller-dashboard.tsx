@@ -555,65 +555,9 @@ function DashboardContent({ metrics }: { metrics: any }) {
         </Card>
       </div>
 
-      {/* Quick Actions */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-lg">Quick Actions</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-            <Button variant="outline" className="h-16 flex-col text-xs">
-              <Plus className="h-5 w-5 mb-1" />
-              Add Cards
-            </Button>
-            <Button variant="outline" className="h-16 flex-col text-xs">
-              <Edit className="h-5 w-5 mb-1" />
-              Bulk Edit
-            </Button>
-            <Button variant="outline" className="h-16 flex-col text-xs">
-              <TrendingUp className="h-5 w-5 mb-1" />
-              Price Update
-            </Button>
-            <Button variant="outline" className="h-16 flex-col text-xs">
-              <Download className="h-5 w-5 mb-1" />
-              Export Data
-            </Button>
-          </div>
-        </CardContent>
-      </Card>
 
-      {/* Recent Activity */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-lg">Recent Activity</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <div className="space-y-3">
-            <div className="flex items-center justify-between py-2 border-b border-gray-100 dark:border-gray-800">
-              <div className="flex items-center space-x-3">
-                <div className="w-8 h-8 bg-green-100 rounded-full flex items-center justify-center">
-                  <Plus className="h-4 w-4 text-green-600" />
-                </div>
-                <div>
-                  <p className="text-sm font-medium">Card added to inventory</p>
-                  <p className="text-xs text-gray-500">2 hours ago</p>
-                </div>
-              </div>
-            </div>
-            <div className="flex items-center justify-between py-2 border-b border-gray-100 dark:border-gray-800">
-              <div className="flex items-center space-x-3">
-                <div className="w-8 h-8 bg-blue-100 rounded-full flex items-center justify-center">
-                  <TrendingUp className="h-4 w-4 text-blue-600" />
-                </div>
-                <div>
-                  <p className="text-sm font-medium">Price updated</p>
-                  <p className="text-xs text-gray-500">1 day ago</p>
-                </div>
-              </div>
-            </div>
-          </div>
-        </CardContent>
-      </Card>
+
+
     </div>
   );
 }
