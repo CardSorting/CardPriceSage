@@ -256,8 +256,8 @@ If information is not clearly visible, use "Unknown" rather than guessing. Be as
           // Update existing card quantity
           const updatedCard = await storage.updateUserCard(existingCard.id, {
             quantity: existingCard.quantity + 1,
-            estimatedValue: Math.round(priceData.current * 100), // Update with latest price
-            salePrice: Math.round(priceData.current * 100),
+            estimatedValue: Math.round(priceData.current), // Store actual price as returned
+            salePrice: Math.round(priceData.current),
             personalNotes: `${existingCard.personalNotes || ''}\nScanned again on ${new Date().toLocaleDateString()}`
           });
           console.log(`Card quantity updated: ${cardData.name} now has ${updatedCard.quantity} copies`);
@@ -269,10 +269,10 @@ If information is not clearly visible, use "Unknown" rather than guessing. Be as
             cardNumber: cardData.number,
             condition: cardData.condition,
             quantity: 1,
-            estimatedValue: Math.round(priceData.current * 100), // Convert to cents
+            estimatedValue: Math.round(priceData.current), // Store actual price as returned
             forTrade: false,
             forSale: true, // Automatically mark scanned cards for sale
-            salePrice: Math.round(priceData.current * 100), // Set sale price to current market value
+            salePrice: Math.round(priceData.current), // Set sale price to current market value
             cardImage: base64Image,
             description: `${cardData.set} - ${cardData.rarity}`,
             personalNotes: `Scanned and added to seller inventory on ${new Date().toLocaleDateString()}`,
