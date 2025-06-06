@@ -44,13 +44,16 @@ export class GoogleCardIdentificationService {
 }
 
 GAME IDENTIFICATION IS CRITICAL - Use these visual cues:
-- Pokemon: Energy symbols (fire, water, grass, etc.), HP values, Pokeball symbols, "Pokemon" text
-- Magic The Gathering: Mana symbols, tap symbols, planeswalker loyalty, specific frame design
-- Yu-Gi-Oh: ATK/DEF values, star levels, distinctive card layout
-- Dragon Ball Super: Power levels, energy costs, character artwork
-- Digimon: DP values, digivolution costs, "Digimon" text
+- Pokemon: Energy symbols (fire, water, grass, etc.), HP values, Pokeball symbols, "Pokemon" text, GX/EX mechanics
+- Magic The Gathering: Mana symbols, tap symbols, planeswalker loyalty, specific frame design, creature types
+- Yu-Gi-Oh: ATK/DEF values, star levels, distinctive card layout, Konami copyright
+- Flesh and Blood: Pitch values, arsenal mechanics, intellect, class symbols, LSS copyright, equipment cards
+- Disney Lorcana: Ink costs, lore values, Disney characters, Ravensburger publisher, shift mechanics, glimmers
+- One Piece: DON!! costs, counter values, Bandai publisher, Straw Hat crew, Devil Fruit abilities, leader cards
+- Dragon Ball Super: Power levels, energy costs, character artwork, Saiyan transformations
+- Digimon: DP values, digivolution costs, memory costs, security effects, "Digimon" text
 
-Look for publisher copyright text, game logos, and distinctive visual elements. The game field must be accurate for proper inventory organization.
+Look for publisher copyright text (Nintendo/Pokemon Co., Wizards of the Coast, Konami, LSS, Ravensburger, Bandai), game logos, and distinctive visual elements. The game field must be accurate for proper inventory organization.
 
 Focus on accuracy and provide exact text as it appears on the card. If any field except game is not clearly visible, use "Unknown". For game, use visual cues even if text is unclear.`;
 

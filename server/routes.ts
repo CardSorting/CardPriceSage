@@ -35,30 +35,60 @@ function detectGameFromContext(responseText: string, filename: string): string {
   
   // Pokemon indicators
   if (text.includes('pokemon') || text.includes('pikachu') || text.includes('charizard') || 
-      text.includes('energy') || text.includes('hp ') || text.includes('pokeball')) {
+      text.includes('energy') || text.includes('hp ') || text.includes('pokeball') ||
+      text.includes('trainer') || text.includes('gx') || text.includes('ex')) {
     return 'Pokemon';
   }
   
   // Magic The Gathering indicators
   if (text.includes('magic') || text.includes('mana') || text.includes('planeswalker') ||
-      text.includes('creature') || text.includes('instant') || text.includes('sorcery')) {
+      text.includes('creature') || text.includes('instant') || text.includes('sorcery') ||
+      text.includes('mtg') || text.includes('gatherer') || text.includes('tap') ||
+      text.includes('wizards of the coast')) {
     return 'Magic: The Gathering';
   }
   
   // Yu-Gi-Oh indicators
   if (text.includes('yu-gi-oh') || text.includes('yugioh') || text.includes('atk') || 
-      text.includes('def') || text.includes('monster') || text.includes('spell card')) {
+      text.includes('def') || text.includes('monster') || text.includes('spell card') ||
+      text.includes('trap') || text.includes('duel') || text.includes('konami')) {
     return 'Yu-Gi-Oh!';
+  }
+  
+  // Flesh and Blood indicators
+  if (text.includes('flesh and blood') || text.includes('fab') || text.includes('pitch') ||
+      text.includes('arsenal') || text.includes('legend story studios') || text.includes('lss') ||
+      text.includes('katsu') || text.includes('rhinar') || text.includes('azalea') ||
+      text.includes('intellect') || text.includes('resource') || text.includes('equipment')) {
+    return 'Flesh and Blood';
+  }
+  
+  // Disney Lorcana indicators
+  if (text.includes('lorcana') || text.includes('disney') || text.includes('ink') ||
+      text.includes('lore') || text.includes('glimmer') || text.includes('dreamborn') ||
+      text.includes('floodborn') || text.includes('mickey') || text.includes('elsa') ||
+      text.includes('ravensburger') || text.includes('shift') || text.includes('willpower')) {
+    return 'Disney Lorcana';
+  }
+  
+  // One Piece indicators
+  if (text.includes('one piece') || text.includes('luffy') || text.includes('zoro') ||
+      text.includes('nami') || text.includes('sanji') || text.includes('chopper') ||
+      text.includes('bandai') || text.includes('leader') || text.includes('don') ||
+      text.includes('counter') || text.includes('straw hat') || text.includes('devil fruit')) {
+    return 'One Piece';
   }
   
   // Dragon Ball Super indicators
   if (text.includes('dragon ball') || text.includes('goku') || text.includes('vegeta') ||
-      text.includes('power level') || text.includes('energy cost')) {
+      text.includes('power level') || text.includes('energy cost') || text.includes('frieza') ||
+      text.includes('saiyan') || text.includes('kamehameha')) {
     return 'Dragon Ball Super';
   }
   
   // Digimon indicators
-  if (text.includes('digimon') || text.includes('digivolution') || text.includes('dp ')) {
+  if (text.includes('digimon') || text.includes('digivolution') || text.includes('dp ') ||
+      text.includes('tamer') || text.includes('memory') || text.includes('security')) {
     return 'Digimon';
   }
   
@@ -177,21 +207,27 @@ Please analyze this trading card image with extreme attention to detail and prov
 5. **Condition** - Assess visible wear: Mint, Near Mint, Lightly Played, Moderately Played, Heavily Played, Damaged
 6. **Year/release period** - Look for copyright dates or set release information
 7. **Game** - CRITICAL: Identify the trading card game with high priority. Look for:
-   - Pokemon: Look for Pokemon creatures, Pokeball symbols, "Pokemon" text, energy symbols, HP values
-   - Magic The Gathering: Look for mana symbols, planeswalker loyalty, "Magic: The Gathering" text, tap symbols
-   - Yu-Gi-Oh: Look for ATK/DEF values, star levels, "Yu-Gi-Oh!" text, monster/spell/trap layouts
-   - Dragon Ball Super: Look for "Dragon Ball Super" text, power levels, energy costs
-   - Digimon: Look for "Digimon" text, DP values, digivolution costs
-   - Flesh and Blood: Look for "Flesh and Blood" text, pitch values, class symbols
-   - Lorcana: Look for "Disney Lorcana" text, ink costs, Disney characters
+   - Pokemon: Look for Pokemon creatures, Pokeball symbols, "Pokemon" text, energy symbols, HP values, GX/EX cards
+   - Magic The Gathering: Look for mana symbols, planeswalker loyalty, "Magic: The Gathering" text, tap symbols, creature types
+   - Yu-Gi-Oh: Look for ATK/DEF values, star levels, "Yu-Gi-Oh!" text, monster/spell/trap layouts, Konami copyright
+   - Flesh and Blood: Look for pitch values, arsenal, intellect, class symbols, LSS/Legend Story Studios, equipment cards
+   - Disney Lorcana: Look for ink costs, lore values, Disney characters, Ravensburger, shift mechanics, glimmers
+   - One Piece: Look for DON!! costs, counter values, Bandai, Straw Hat crew, Devil Fruit powers, leader cards
+   - Dragon Ball Super: Look for "Dragon Ball Super" text, power levels, energy costs, Saiyan characters
+   - Digimon: Look for "Digimon" text, DP values, digivolution costs, memory costs, security effects
 8. **Language** - Language of the card text
 
-GAME IDENTIFICATION PRIORITY: The game field is critical for inventory organization. Use these visual cues:
-- Pokemon cards have distinctive energy symbols (fire, water, grass, etc.) and HP in top right
-- Magic cards have mana symbols and specific frame designs
-- Yu-Gi-Oh cards have ATK/DEF stats and star levels
-- Look for copyright text mentioning the game publisher
-- Card frame style and layout are game-specific
+GAME IDENTIFICATION PRIORITY: The game field is critical for inventory organization. Use these detailed visual cues:
+- Pokemon: Energy symbols (fire, water, grass, etc.), HP in top right, Pokeball symbols, GX/EX/V mechanics
+- Magic The Gathering: Mana symbols {W}{U}{B}{R}{G}, tap symbol, creature types, planeswalker loyalty
+- Yu-Gi-Oh: ATK/DEF stats, star levels, Konami copyright, monster/spell/trap card layouts
+- Flesh and Blood: Pitch values (red/yellow/blue), arsenal symbol, intellect, class symbols, LSS copyright
+- Disney Lorcana: Ink costs, lore values, Disney character artwork, Ravensburger, shift cost, glimmer borders
+- One Piece: DON!! costs, counter values, Bandai copyright, pirate crews, Devil Fruit symbols
+- Dragon Ball Super: Power levels, energy costs, character transformations, Bandai copyright
+- Digimon: DP values, digivolution costs, memory costs, security effects, Bandai copyright
+
+Look for publisher copyrights, distinctive card frames, and game-specific mechanics. Card layout and visual design are unique to each game.
 
 IMPORTANT: Look very carefully at:
 - Bottom right corner for card numbers (like "25/102")
@@ -255,7 +291,16 @@ If information is not clearly visible, use "Unknown" rather than guessing, but p
       }
       
       // Final validation - ensure we have a valid game
-      const validGames = ['Pokemon', 'Magic: The Gathering', 'Yu-Gi-Oh!', 'Dragon Ball Super', 'Digimon'];
+      const validGames = [
+        'Pokemon', 
+        'Magic: The Gathering', 
+        'Yu-Gi-Oh!', 
+        'Flesh and Blood',
+        'Disney Lorcana',
+        'One Piece',
+        'Dragon Ball Super', 
+        'Digimon'
+      ];
       if (!validGames.includes(cardData.game)) {
         cardData.game = detectGameFromContext(claudeText + ' ' + cardData.name + ' ' + cardData.set, originalname);
         console.log(`Corrected game assignment: ${cardData.game}`);
