@@ -92,7 +92,7 @@ export default function ProductDetails() {
     if (card) {
       setEditForm({
         cardName: card.cardName || '',
-        salePrice: (card.salePrice || card.estimatedValue || 0).toFixed(2),
+        salePrice: ((card.salePrice || card.estimatedValue || 0) / 100).toFixed(2),
         quantity: card.quantity.toString(),
         condition: card.condition || '',
         description: card.description || '',
@@ -111,7 +111,7 @@ export default function ProductDetails() {
   const handleSave = () => {
     const updates = {
       cardName: editForm.cardName,
-      salePrice: parseFloat(editForm.salePrice), // Store actual price value
+      salePrice: Math.round(parseFloat(editForm.salePrice) * 100), // Convert dollars to cents for storage
       quantity: parseInt(editForm.quantity),
       condition: editForm.condition,
       description: editForm.description,
@@ -327,19 +327,19 @@ export default function ProductDetails() {
                   <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                     <div className="text-center p-4 bg-green-50 rounded-lg">
                       <div className="text-2xl font-bold text-green-600">
-                        ${((card.salePrice || card.estimatedValue || 0)).toFixed(2)}
+                        ${((card.salePrice || card.estimatedValue || 0) / 100).toFixed(2)}
                       </div>
                       <div className="text-sm text-muted-foreground">Current Price</div>
                     </div>
                     <div className="text-center p-4 bg-blue-50 rounded-lg">
                       <div className="text-2xl font-bold text-blue-600">
-                        ${((card.estimatedValue || 0)).toFixed(2)}
+                        ${((card.estimatedValue || 0) / 100).toFixed(2)}
                       </div>
                       <div className="text-sm text-muted-foreground">Market Value</div>
                     </div>
                     <div className="text-center p-4 bg-purple-50 rounded-lg">
                       <div className="text-2xl font-bold text-purple-600">
-                        ${(((card.salePrice || card.estimatedValue || 0)) * card.quantity).toFixed(2)}
+                        ${(((card.salePrice || card.estimatedValue || 0) / 100) * card.quantity).toFixed(2)}
                       </div>
                       <div className="text-sm text-muted-foreground">Total Value</div>
                     </div>
