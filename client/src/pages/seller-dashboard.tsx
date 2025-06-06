@@ -269,6 +269,10 @@ function SellerDashboard() {
                 <Download className="h-4 w-4 mr-2" />
                 Export
               </Button>
+              <Button variant="outline" size="sm" onClick={() => setLocation('/collection')}>
+                <Package className="h-4 w-4 mr-2" />
+                Collection
+              </Button>
               <Button size="sm">
                 <Plus className="h-4 w-4 mr-2" />
                 Add Product

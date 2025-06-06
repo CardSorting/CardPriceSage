@@ -3,6 +3,7 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/hooks/useAuth";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
+import { useLocation } from "wouter";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -60,6 +61,7 @@ function Collection() {
   const { isAuthenticated } = useAuth();
   const { toast } = useToast();
   const queryClient = useQueryClient();
+  const [location, setLocation] = useLocation();
   
   // View states
   const [viewMode, setViewMode] = useState<ViewMode>('grid');
@@ -215,6 +217,17 @@ function Collection() {
               </Button>
             </div>
             
+            {/* Seller Dashboard Button */}
+            <Button 
+              variant="outline" 
+              size="sm" 
+              onClick={() => setLocation('/manage')}
+              className="hidden sm:flex"
+            >
+              <ShoppingCart className="h-4 w-4 mr-2" />
+              Seller Dashboard
+            </Button>
+            
             {/* Mobile Filters */}
             <Sheet open={showFilters} onOpenChange={setShowFilters}>
               <SheetTrigger asChild>
@@ -349,10 +362,16 @@ function Collection() {
                     : "Try adjusting your search or filters"}
                 </p>
                 {userCards.length === 0 && (
-                  <Button>
-                    <Plus className="h-4 w-4 mr-2" />
-                    Add First Card
-                  </Button>
+                  <div className="flex flex-col sm:flex-row gap-2 justify-center">
+                    <Button>
+                      <Plus className="h-4 w-4 mr-2" />
+                      Add First Card
+                    </Button>
+                    <Button variant="outline" onClick={() => setLocation('/manage')}>
+                      <ShoppingCart className="h-4 w-4 mr-2" />
+                      Seller Dashboard
+                    </Button>
+                  </div>
                 )}
               </CardContent>
             </Card>
