@@ -6,11 +6,8 @@ import { setupAuth, isAuthenticated } from "./replitAuth";
 import { insertCardAnalysisSchema, type AnalysisResponse } from "@shared/schema";
 import Anthropic from "@anthropic-ai/sdk";
 
-// Clean Architecture Services
-import { CardPricingService } from "./application/CardPricingService";
+// Web scraping service
 import { BravePriceSearchService } from "./infrastructure/BravePriceSearchService";
-import { PriceExtractionService } from "./infrastructure/PriceExtractionService";
-import { PricingCalculationService } from "./infrastructure/PricingCalculationService";
 
 // Configure multer for file uploads
 const upload = multer({
@@ -32,11 +29,11 @@ const anthropic = new Anthropic({
   apiKey: process.env.ANTHROPIC_API_KEY || process.env.CLAUDE_API_KEY || "default_key",
 });
 
-// Initialize Clean Architecture Services
-const initializePricingServices = () => {
+// Initialize web scraping service
+const initializeWebScrapingService = () => {
   const braveApiKey = process.env.BRAVE_SEARCH_API_KEY || process.env.BRAVE_API_KEY;
   
-  console.log(`Initializing pricing services with API key: ${braveApiKey ? 'configured' : 'missing'}`);
+  console.log(`Initializing web scraping service with API key: ${braveApiKey ? 'configured' : 'missing'}`);
   
   if (!braveApiKey || braveApiKey === "default_key") {
     console.warn("Brave Search API key not configured - pricing will be limited");
@@ -44,15 +41,11 @@ const initializePricingServices = () => {
   }
 
   try {
-    const searchService = new BravePriceSearchService(braveApiKey);
-    const extractionService = new PriceExtractionService();
-    const calculationService = new PricingCalculationService();
-    
-    const service = new CardPricingService(searchService, extractionService, calculationService);
-    console.log("Clean Architecture pricing services initialized successfully");
+    const service = new BravePriceSearchService(braveApiKey);
+    console.log("Web scraping service initialized successfully");
     return service;
   } catch (error) {
-    console.error("Failed to initialize pricing services:", error);
+    console.error("Failed to initialize web scraping service:", error);
     return null;
   }
 };
@@ -61,8 +54,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Auth middleware
   await setupAuth(app);
   
-  // Initialize pricing services
-  const pricingService = initializePricingServices();
+  // Initialize web scraping service
+  const webScrapingService = initializeWebScrapingService();
 
   // Auth routes
   app.get('/api/auth/user', isAuthenticated, async (req: any, res) => {
@@ -162,54 +155,13 @@ If information is not clearly visible, use "Unknown" rather than guessing. Be as
         };
       }
 
-      // Get pricing data using Clean Architecture services
-      console.log("=== PRICING SYSTEM ACTIVATION ===");
+      // Get pricing data directly from web scraping
+      console.log("=== DIRECT WEB SCRAPING PRICING ===");
       console.log(`Card: ${cardData.name} | Set: ${cardData.set} | Number: ${cardData.number}`);
       
-      let priceData;
-      
-      if (pricingService) {
-        console.log("✓ Clean Architecture pricing service available");
-        try {
-          const pricingQuery = {
-            cardName: cardData.name,
-            setName: cardData.set !== 'Unknown' ? cardData.set : undefined,
-            cardNumber: cardData.number,
-            game: cardData.game !== 'Unknown' ? cardData.game : undefined,
-            condition: cardData.condition !== 'Unknown' ? cardData.condition : undefined,
-            rarity: cardData.rarity !== 'Unknown' ? cardData.rarity : undefined
-          };
-          
-          console.log("→ Executing multi-marketplace pricing search...");
-          const calculatedPricing = await pricingService.getPricing(pricingQuery);
-          
-          priceData = {
-            current: calculatedPricing.current,
-            range: calculatedPricing.range,
-            confidence: calculatedPricing.confidence,
-            sources: calculatedPricing.sources
-          };
-          
-          console.log(`✓ Multi-marketplace pricing complete: $${priceData.current} (confidence: ${priceData.confidence}%)`);
-          console.log(`Sources found: ${priceData.sources.length}`);
-        } catch (error) {
-          console.error("✗ Clean Architecture pricing service failed:", error);
-          priceData = {
-            current: 0,
-            range: { low: 0, high: 0 },
-            confidence: 0,
-            sources: []
-          };
-        }
-      } else {
-        console.log("✗ Clean Architecture pricing service not initialized");
-        priceData = {
-          current: 0,
-          range: { low: 0, high: 0 },
-          confidence: 0,
-          sources: []
-        };
-      }
+      const priceData = await searchTCGPlayerPrices(cardData);
+      console.log(`✓ Web scraping complete: $${priceData.current} (confidence: ${priceData.confidence}%)`);
+      console.log(`Sources found: ${priceData.sources.length}`);
 
       // Get user ID from authenticated request
       const userId = req.user.claims.sub;
@@ -739,7 +691,7 @@ function extractTCGPlayerPrices(results: any[], cardData: any) {
       
       // Sort by priority (high priority patterns first)
       const sortedPrices = extractedPrices.sort((a, b) => {
-        const priorityOrder = { 'high': 3, 'medium': 2, 'low': 1 };
+        const priorityOrder: { [key: string]: number } = { 'high': 3, 'medium': 2, 'low': 1 };
         return priorityOrder[b.priority] - priorityOrder[a.priority];
       });
       
