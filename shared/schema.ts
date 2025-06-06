@@ -87,10 +87,25 @@ export const cardAnalyses = pgTable("card_analyses", {
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
 
+// Collections for organizing user cards
+export const collections = pgTable("collections", {
+  id: serial("id").primaryKey(),
+  userId: varchar("user_id").notNull().references(() => users.id),
+  name: varchar("name", { length: 100 }).notNull(),
+  description: text("description"),
+  isDefault: boolean("is_default").default(false),
+  visibility: varchar("visibility", { length: 20 }).notNull().default("private"), // private, public, friends
+  metadata: jsonb("metadata").notNull().default({}), // totalCards, totalValue, tags, etc.
+  cards: jsonb("cards").notNull().default([]), // Array of collection cards
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+});
+
 // User card inventory with quantities, descriptions, and image references
 export const userCards = pgTable("user_cards", {
   id: serial("id").primaryKey(),
   userId: varchar("user_id").notNull().references(() => users.id),
+  collectionId: integer("collection_id").references(() => collections.id),
   analysisId: integer("analysis_id").references(() => cardAnalyses.id),
   cardName: varchar("card_name", { length: 200 }).notNull(),
   cardSetId: integer("card_set_id").references(() => cardSets.id),
@@ -111,6 +126,15 @@ export const userCards = pgTable("user_cards", {
 // Define relations between tables
 export const usersRelations = relations(users, ({ many }) => ({
   cardAnalyses: many(cardAnalyses),
+  userCards: many(userCards),
+  collections: many(collections),
+}));
+
+export const collectionsRelations = relations(collections, ({ one, many }) => ({
+  user: one(users, {
+    fields: [collections.userId],
+    references: [users.id],
+  }),
   userCards: many(userCards),
 }));
 
