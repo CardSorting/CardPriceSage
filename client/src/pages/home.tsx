@@ -149,10 +149,10 @@ export default function Home() {
             <div className="flex items-center space-x-4">
               {user && (
                 <>
-                  <Link href="/collection">
+                  <Link href="/manage">
                     <Button variant="outline" className="flex items-center space-x-2">
                       <Package className="h-4 w-4" />
-                      <span>Collection</span>
+                      <span>Seller Dashboard</span>
                     </Button>
                   </Link>
                   <div className="flex items-center space-x-2 text-sm text-gray-600">
