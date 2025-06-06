@@ -161,8 +161,13 @@ function CollectionManagement() {
       }
     });
 
-  const uniqueGames = Array.from(new Set(userCards.map(card => card.game)));
-  const uniqueConditions = Array.from(new Set(userCards.map(card => card.condition)));
+  const gameSet = new Set(userCards.map(card => card.game));
+  const conditionSet = new Set(userCards.map(card => card.condition));
+  const uniqueGames: string[] = [];
+  const uniqueConditions: string[] = [];
+  
+  gameSet.forEach(game => uniqueGames.push(game));
+  conditionSet.forEach(condition => uniqueConditions.push(condition));
 
   const handleEditCard = (card: UserCard) => {
     setSelectedCard(card);

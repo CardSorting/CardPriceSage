@@ -322,6 +322,56 @@ If information is not clearly visible, use "Unknown" rather than guessing. Be as
     }
   });
 
+  app.patch("/api/cards/:id", isAuthenticated, async (req: any, res) => {
+    try {
+      const cardId = parseInt(req.params.id);
+      const userId = req.user.claims.sub;
+      const updates = req.body;
+
+      // Verify the card belongs to the user
+      const userCards = await storage.getUserCards(userId);
+      const cardExists = userCards.find(card => card.id === cardId);
+      
+      if (!cardExists) {
+        return res.status(404).json({ error: "Card not found" });
+      }
+
+      const updatedCard = await storage.updateUserCard(cardId, updates);
+      res.json(updatedCard);
+    } catch (error: any) {
+      console.error("Failed to update card:", error);
+      res.status(500).json({ error: "Failed to update card" });
+    }
+  });
+
+  app.patch("/api/cards/bulk-update", isAuthenticated, async (req: any, res) => {
+    try {
+      const { cardIds, updates } = req.body;
+      const userId = req.user.claims.sub;
+
+      // Verify all cards belong to the user
+      const userCards = await storage.getUserCards(userId);
+      const userCardIds = userCards.map(card => card.id);
+      const invalidIds = cardIds.filter((id: number) => !userCardIds.includes(id));
+      
+      if (invalidIds.length > 0) {
+        return res.status(403).json({ error: "Some cards do not belong to the user" });
+      }
+
+      // Update each card
+      const updatedCards = [];
+      for (const cardId of cardIds) {
+        const updatedCard = await storage.updateUserCard(cardId, updates);
+        updatedCards.push(updatedCard);
+      }
+
+      res.json({ updatedCards, count: updatedCards.length });
+    } catch (error: any) {
+      console.error("Failed to bulk update cards:", error);
+      res.status(500).json({ error: "Failed to bulk update cards" });
+    }
+  });
+
   app.delete("/api/cards/:id", isAuthenticated, async (req: any, res) => {
     try {
       const cardId = parseInt(req.params.id);
