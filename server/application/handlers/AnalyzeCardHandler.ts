@@ -61,10 +61,10 @@ export class AnalyzeCardHandler {
           console.log(`Using authentic market price: $${marketPrice.toFixed(2)}`);
           
           return {
-            current: Math.round(marketPrice * 100) / 100,
+            current: marketPrice, // Keep in dollars for internal processing
             range: {
-              low: Math.round(marketPrice * 100) / 100,
-              high: Math.round(marketPrice * 100) / 100
+              low: marketPrice,
+              high: marketPrice
             },
             confidence: 98,
             sources: [{
