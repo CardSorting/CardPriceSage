@@ -444,12 +444,42 @@ async function getAuthenticPricing(cardData: any, webScrapingService: any) {
     
     // Extract authentic scraped pricing from enhanced results
     for (const result of searchResults) {
+      console.log(`Checking result description: ${result.description}`);
+      
+      // Look for "Market $X.XX" pattern from web scraping
       if (result.description?.includes('Market $')) {
-        const marketPriceMatch = result.description.match(/Market \$?([\d,]+\.?\d*)/i);
+        const marketPriceMatch = result.description.match(/Market \$(\d+\.?\d*)/i);
         
         if (marketPriceMatch) {
-          const marketPrice = parseFloat(marketPriceMatch[1].replace(/,/g, ''));
-          console.log(`Using authentic market price: $${marketPrice.toFixed(2)}`);
+          const marketPrice = parseFloat(marketPriceMatch[1]);
+          console.log(`✓ Found authentic market price: $${marketPrice.toFixed(2)}`);
+          
+          return {
+            current: marketPrice,
+            range: {
+              low: marketPrice,
+              high: marketPrice
+            },
+            confidence: 98,
+            sources: [{
+              platform: 'TCGPlayer',
+              price: marketPrice,
+              date: new Date().toISOString().split('T')[0],
+              condition: cardData.condition || 'Near Mint',
+              url: result.url,
+              confidence: 98
+            }]
+          };
+        }
+      }
+      
+      // Also check for snippet format "Market price $X.XX"
+      if (result.snippet?.includes('Market price $')) {
+        const marketPriceMatch = result.snippet.match(/Market price \$(\d+\.?\d*)/i);
+        
+        if (marketPriceMatch) {
+          const marketPrice = parseFloat(marketPriceMatch[1]);
+          console.log(`✓ Found authentic market price in snippet: $${marketPrice.toFixed(2)}`);
           
           return {
             current: marketPrice,
