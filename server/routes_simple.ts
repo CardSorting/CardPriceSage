@@ -4,7 +4,7 @@ import multer from "multer";
 import { storage } from "./storage";
 import { setupAuth, isAuthenticated } from "./replitAuth";
 import { insertCardAnalysisSchema, type AnalysisResponse } from "@shared/schema";
-import Anthropic from "@anthropic-ai/sdk";
+import { GoogleGenerativeAI } from "@google/generative-ai";
 
 // Configure multer for file uploads
 const upload = multer({
@@ -21,10 +21,8 @@ const upload = multer({
   }
 });
 
-// Initialize Anthropic client
-const anthropic = new Anthropic({
-  apiKey: process.env.ANTHROPIC_API_KEY || process.env.CLAUDE_API_KEY || "default_key",
-});
+// Initialize Google Gemini client
+const genAI = new GoogleGenerativeAI(process.env.GOOGLE_API_KEY || "");
 
 export async function registerRoutes(app: Express): Promise<Server> {
   // Auth middleware
@@ -55,16 +53,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Convert image to base64
       const base64Image = buffer.toString('base64');
 
-      // Analyze image with Claude
-      const claudeResponse = await anthropic.messages.create({
-        model: "claude-sonnet-4-20250514",
-        max_tokens: 1000,
-        messages: [{
-          role: "user",
-          content: [
-            {
-              type: "text",
-              text: `${message}
+      // Analyze image with Google Gemini
+      const model = genAI.getGenerativeModel({ model: "gemini-2.0-flash-exp" });
+
+      const prompt = `${message}
 
 Please analyze this trading card image with extreme attention to detail and provide:
 
@@ -89,34 +81,30 @@ Return your response in this exact JSON format:
   "language": "English"
 }
 
-Be extremely accurate with the card name and set information. If any detail is unclear, mark it as "Unknown" rather than guessing.`
-            },
-            {
-              type: "image",
-              source: {
-                type: "base64",
-                media_type: mimetype,
-                data: base64Image
-              }
-            }
-          ]
-        }]
-      });
+Be extremely accurate with the card name and set information. If any detail is unclear, mark it as "Unknown" rather than guessing.`;
 
-      const claudeText = claudeResponse.content[0].type === 'text' ? claudeResponse.content[0].text : '';
+      const imagePart = {
+        inlineData: {
+          data: base64Image,
+          mimeType: mimetype
+        }
+      };
+
+      const geminiResponse = await model.generateContent([prompt, imagePart]);
+      const geminiText = geminiResponse.response.text();
       
-      // Parse Claude's response to extract card data
+      // Parse Gemini's response to extract card data
       let cardData;
       try {
-        // Extract JSON from Claude's response
-        const jsonMatch = claudeText.match(/\{[\s\S]*\}/);
+        // Extract JSON from Gemini's response
+        const jsonMatch = geminiText.match(/\{[\s\S]*\}/);
         if (jsonMatch) {
           cardData = JSON.parse(jsonMatch[0]);
         } else {
-          throw new Error("No JSON found in Claude response");
+          throw new Error("No JSON found in Gemini response");
         }
       } catch (parseError) {
-        console.error("Failed to parse Claude response:", claudeText);
+        console.error("Failed to parse Gemini response:", geminiText);
         // Fallback: create a basic response
         cardData = {
           name: "Unknown Card",
@@ -165,7 +153,7 @@ Be extremely accurate with the card name and set information. If any detail is u
         confidence: 0,
         priceSources: [],
         analysisData: {
-          claudeResponse: claudeText,
+          geminiResponse: geminiText,
           searchResults: []
         }
       };
