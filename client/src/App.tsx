@@ -37,7 +37,7 @@ function Router() {
           <Route path="/collection" component={Collection} />
           <Route path="/manage" component={CollectionManagement} />
           <Route path="/manage/:section" component={CollectionManagement} />
-          <Route component={NotFound} />
+          <Route path="*" component={NotFound} />
         </>
       )}
     </Switch>
