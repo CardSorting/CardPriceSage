@@ -19,7 +19,8 @@ import {
   Calendar,
   Tag,
   Image as ImageIcon,
-  TrendingUp
+  TrendingUp,
+  AlertTriangle
 } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 import { useToast } from "@/hooks/use-toast";
@@ -50,7 +51,8 @@ export default function ProductDetails() {
     description: '',
     personalNotes: '',
     forSale: false,
-    forTrade: false
+    forTrade: false,
+    game: ''
   });
 
   // Fetch card details
@@ -98,7 +100,8 @@ export default function ProductDetails() {
         description: card.description || '',
         personalNotes: card.personalNotes || '',
         forSale: card.forSale || false,
-        forTrade: card.forTrade || false
+        forTrade: card.forTrade || false,
+        game: card.game || ''
       });
     }
   };
@@ -117,7 +120,8 @@ export default function ProductDetails() {
       description: editForm.description,
       personalNotes: editForm.personalNotes,
       forSale: editForm.forSale,
-      forTrade: editForm.forTrade
+      forTrade: editForm.forTrade,
+      game: editForm.game
     };
     updateMutation.mutate(updates);
   };
@@ -132,7 +136,8 @@ export default function ProductDetails() {
       description: '',
       personalNotes: '',
       forSale: false,
-      forTrade: false
+      forTrade: false,
+      game: ''
     });
   };
 
