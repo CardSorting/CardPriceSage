@@ -120,11 +120,11 @@ function SellerDashboard() {
   const getCurrentSection = (): string => {
     const pathSegments = location.split('/');
     const section = pathSegments[2]; // /manage/section
-    return VALID_SECTIONS.includes(section) ? section : 'dashboard';
+    return VALID_SECTIONS.includes(section) ? section : 'products';
   };
 
   const [activeSection, setActiveSection] = useState(getCurrentSection());
-  const [expandedSections, setExpandedSections] = useState<Set<string>>(new Set(['overview']));
+  const [expandedSections, setExpandedSections] = useState<Set<string>>(new Set(['inventory']));
 
   // Fetch cards data
   const { data: userCards = [], isLoading } = useQuery<UserCard[]>({
@@ -496,7 +496,7 @@ function renderSectionContent(
     case 'settings':
       return <SettingsContent />;
     default:
-      return <DashboardContent metrics={metrics} />;
+      return <ProductsContent cards={cards} viewMode={viewMode} setViewMode={setViewMode} />;
   }
 }
 
