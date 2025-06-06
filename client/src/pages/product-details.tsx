@@ -55,7 +55,7 @@ export default function ProductDetails() {
 
   // Fetch card details
   const { data: card, isLoading } = useQuery<UserCard>({
-    queryKey: ['/api/cards', cardId],
+    queryKey: [`/api/cards/${cardId}`],
     enabled: !!cardId && isAuthenticated
   });
 
