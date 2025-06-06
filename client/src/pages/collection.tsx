@@ -256,6 +256,14 @@ export default function Collection() {
               </div>
             </div>
             <div className="flex items-center space-x-4">
+              <Button 
+                variant="default" 
+                size="sm"
+                onClick={() => window.location.href = "/manage"}
+              >
+                <TrendingUp className="h-4 w-4 mr-2" />
+                Seller Dashboard
+              </Button>
               {user && (
                 <div className="flex items-center space-x-2">
                   <User className="h-4 w-4" />

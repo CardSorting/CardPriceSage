@@ -218,28 +218,17 @@ function CollectionManagement() {
   gameSet.forEach(game => uniqueGames.push(game));
   conditionSet.forEach(condition => uniqueConditions.push(condition));
 
-  // Mock inventory alerts
+  // Inventory alerts based on real data
   const inventoryAlerts: InventoryAlert[] = [
-    {
+    ...(collectionStats.lowStockCards > 0 ? [{
       id: '1',
-      type: 'low_stock',
+      type: 'low_stock' as const,
       title: 'Low Stock Alert',
       description: `${collectionStats.lowStockCards} cards have low quantities (≤2)`,
-      severity: 'high',
+      severity: 'high' as const,
       timestamp: new Date().toISOString()
-    },
-    {
-      id: '2',
-      type: 'market_trend',
-      title: 'Market Opportunity',
-      description: 'Pokemon card values trending up by 15% this week',
-      severity: 'medium',
-      timestamp: new Date(Date.now() - 2 * 60 * 60 * 1000).toISOString()
-    }
-  ].filter(alert => {
-    if (alert.type === 'low_stock') return collectionStats.lowStockCards > 0;
-    return true;
-  });
+    }] : [])
+  ];
 
   const handleEditCard = (card: UserCard) => {
     setSelectedCard(card);
@@ -397,68 +386,119 @@ function CollectionManagement() {
             </TabsTrigger>
           </TabsList>
 
-          {/* Overview Tab */}
-          <TabsContent value="overview" className="space-y-6">
+          {/* Dashboard Tab */}
+          <TabsContent value="dashboard" className="space-y-6">
+            {/* Key Metrics */}
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-              <Card className="p-6">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <p className="text-sm font-medium text-muted-foreground">Total Cards</p>
-                    <p className="text-2xl font-bold">{collectionStats.totalCards}</p>
-                  </div>
-                  <Package className="h-8 w-8 text-blue-500" />
-                </div>
+              <Card>
+                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                  <CardTitle className="text-sm font-medium">Total Inventory</CardTitle>
+                  <Package className="h-4 w-4 text-muted-foreground" />
+                </CardHeader>
+                <CardContent>
+                  <div className="text-2xl font-bold">{collectionStats.totalCards}</div>
+                  <p className="text-xs text-muted-foreground">
+                    {collectionStats.lowStockCards} low stock
+                  </p>
+                </CardContent>
               </Card>
               
-              <Card className="p-6">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <p className="text-sm font-medium text-muted-foreground">Collection Value</p>
-                    <p className="text-2xl font-bold">${collectionStats.totalValue.toFixed(2)}</p>
-                  </div>
-                  <DollarSign className="h-8 w-8 text-green-500" />
-                </div>
+              <Card>
+                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                  <CardTitle className="text-sm font-medium">Inventory Value</CardTitle>
+                  <DollarSign className="h-4 w-4 text-muted-foreground" />
+                </CardHeader>
+                <CardContent>
+                  <div className="text-2xl font-bold">${collectionStats.totalValue.toFixed(2)}</div>
+                  <p className="text-xs text-muted-foreground">
+                    Average: ${collectionStats.averageValue.toFixed(2)}
+                  </p>
+                </CardContent>
               </Card>
               
-              <Card className="p-6">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <p className="text-sm font-medium text-muted-foreground">For Sale</p>
-                    <p className="text-2xl font-bold">{collectionStats.forSaleCards}</p>
-                  </div>
-                  <ShoppingCart className="h-8 w-8 text-purple-500" />
-                </div>
+              <Card>
+                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                  <CardTitle className="text-sm font-medium">Active Listings</CardTitle>
+                  <ShoppingCart className="h-4 w-4 text-muted-foreground" />
+                </CardHeader>
+                <CardContent>
+                  <div className="text-2xl font-bold">{collectionStats.forSaleCards}</div>
+                  <p className="text-xs text-muted-foreground">
+                    {collectionStats.conversionRate.toFixed(1)}% conversion rate
+                  </p>
+                </CardContent>
               </Card>
               
-              <Card className="p-6">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <p className="text-sm font-medium text-muted-foreground">Sales Value</p>
-                    <p className="text-2xl font-bold">${collectionStats.forSaleValue.toFixed(2)}</p>
-                  </div>
-                  <TrendingUp className="h-8 w-8 text-orange-500" />
-                </div>
+              <Card>
+                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                  <CardTitle className="text-sm font-medium">Listing Value</CardTitle>
+                  <TrendingUp className="h-4 w-4 text-muted-foreground" />
+                </CardHeader>
+                <CardContent>
+                  <div className="text-2xl font-bold">${collectionStats.forSaleValue.toFixed(2)}</div>
+                  <p className="text-xs text-muted-foreground">
+                    Potential revenue
+                  </p>
+                </CardContent>
               </Card>
             </div>
 
-            {/* Top Games */}
-            <Card className="p-6">
-              <h3 className="text-lg font-semibold mb-4">Top Games by Value</h3>
-              <div className="space-y-3">
-                {collectionStats.topGames.map((game, index) => (
-                  <div key={game.game} className="flex items-center justify-between">
-                    <div className="flex items-center gap-3">
-                      <Badge variant="secondary">{index + 1}</Badge>
-                      <div>
-                        <p className="font-medium">{game.game}</p>
-                        <p className="text-sm text-muted-foreground">{game.count} cards</p>
+            {/* Performance Overview */}
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+              <Card>
+                <CardHeader>
+                  <CardTitle>Inventory Distribution</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <div className="space-y-4">
+                    {collectionStats.topGames.slice(0, 5).map((game, index) => (
+                      <div key={game.game} className="space-y-2">
+                        <div className="flex items-center justify-between">
+                          <div className="flex items-center space-x-2">
+                            <Badge variant="outline">{index + 1}</Badge>
+                            <span className="text-sm font-medium">{game.game}</span>
+                          </div>
+                          <div className="text-right">
+                            <div className="text-sm font-medium">${game.value.toFixed(2)}</div>
+                            <div className="text-xs text-muted-foreground">{game.count} cards</div>
+                          </div>
+                        </div>
+                        <Progress 
+                          value={(game.value / collectionStats.totalValue) * 100} 
+                          className="h-2"
+                        />
                       </div>
-                    </div>
-                    <p className="font-semibold">${game.value.toFixed(2)}</p>
+                    ))}
                   </div>
-                ))}
-              </div>
-            </Card>
+                </CardContent>
+              </Card>
+
+              <Card>
+                <CardHeader>
+                  <CardTitle>Quick Actions</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <div className="grid grid-cols-2 gap-3">
+                    <Button variant="outline" className="h-20 flex-col">
+                      <Plus className="h-6 w-6 mb-2" />
+                      Add Cards
+                    </Button>
+                    <Button variant="outline" className="h-20 flex-col">
+                      <Tag className="h-6 w-6 mb-2" />
+                      Bulk Price
+                    </Button>
+                    <Button variant="outline" className="h-20 flex-col">
+                      <RefreshCw className="h-6 w-6 mb-2" />
+                      Sync Prices
+                    </Button>
+                    <Button variant="outline" className="h-20 flex-col">
+                      <Download className="h-6 w-6 mb-2" />
+                      Export Data
+                    </Button>
+                  </div>
+                </CardContent>
+              </Card>
+            </div>
           </TabsContent>
 
           {/* Inventory Tab */}
@@ -544,10 +584,24 @@ function CollectionManagement() {
                     </Button>
                   </div>
                   
-                  <Button onClick={handleBulkMarkForSale} size="sm">
-                    <Plus className="h-4 w-4 mr-2" />
-                    Bulk List
-                  </Button>
+                  <div className="flex items-center space-x-2">
+                    <Select value={bulkAction} onValueChange={setBulkAction}>
+                      <SelectTrigger className="w-40">
+                        <SelectValue placeholder="Bulk Actions" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="mark_for_sale">Mark for Sale</SelectItem>
+                        <SelectItem value="remove_from_sale">Remove from Sale</SelectItem>
+                      </SelectContent>
+                    </Select>
+                    <Button 
+                      onClick={handleBulkAction} 
+                      size="sm" 
+                      disabled={selectedCards.length === 0 || !bulkAction}
+                    >
+                      Apply ({selectedCards.length})
+                    </Button>
+                  </div>
                 </div>
               </div>
             </Card>
@@ -568,11 +622,18 @@ function CollectionManagement() {
                     <table className="w-full">
                       <thead>
                         <tr className="border-b">
-                          <th className="text-left py-2">Card</th>
+                          <th className="w-12 py-2">
+                            <Checkbox
+                              checked={selectedCards.length === filteredCards.length && filteredCards.length > 0}
+                              onCheckedChange={handleSelectAll}
+                            />
+                          </th>
+                          <th className="text-left py-2">Product</th>
                           <th className="text-left py-2">Game</th>
                           <th className="text-left py-2">Condition</th>
-                          <th className="text-right py-2">Qty</th>
-                          <th className="text-right py-2">Value</th>
+                          <th className="text-right py-2">Stock</th>
+                          <th className="text-right py-2">Unit Price</th>
+                          <th className="text-right py-2">Total Value</th>
                           <th className="text-left py-2">Status</th>
                           <th className="text-right py-2">Actions</th>
                         </tr>
@@ -581,36 +642,76 @@ function CollectionManagement() {
                         {filteredCards.map((card) => (
                           <tr key={card.id} className="border-b hover:bg-muted/50">
                             <td className="py-3">
-                              <div>
-                                <p className="font-medium">{card.cardName}</p>
-                                {card.setName && (
-                                  <p className="text-sm text-muted-foreground">{card.setName}</p>
-                                )}
+                              <Checkbox
+                                checked={selectedCards.includes(card.id)}
+                                onCheckedChange={(checked) => handleSelectCard(card.id, checked as boolean)}
+                              />
+                            </td>
+                            <td className="py-3">
+                              <div className="flex items-center space-x-3">
+                                <div className="w-10 h-10 bg-gray-100 dark:bg-gray-800 rounded-lg flex items-center justify-center">
+                                  <Camera className="h-4 w-4 text-gray-400" />
+                                </div>
+                                <div>
+                                  <p className="font-medium">{card.cardName}</p>
+                                  {card.setName && (
+                                    <p className="text-sm text-muted-foreground">{card.setName}</p>
+                                  )}
+                                </div>
                               </div>
                             </td>
                             <td className="py-3">
                               <Badge variant="outline">{card.game}</Badge>
                             </td>
-                            <td className="py-3">{card.condition}</td>
-                            <td className="py-3 text-right">{card.quantity}</td>
+                            <td className="py-3">
+                              <Badge variant={
+                                card.condition === 'Mint' ? 'default' :
+                                card.condition === 'Near Mint' ? 'secondary' :
+                                'outline'
+                              }>
+                                {card.condition}
+                              </Badge>
+                            </td>
                             <td className="py-3 text-right">
+                              <span className={`font-medium ${card.quantity <= 2 ? 'text-red-600' : ''}`}>
+                                {card.quantity}
+                              </span>
+                              {card.quantity <= 2 && (
+                                <AlertTriangle className="inline h-3 w-3 ml-1 text-red-500" />
+                              )}
+                            </td>
+                            <td className="py-3 text-right">
+                              ${(card.estimatedValue || 0).toFixed(2)}
+                            </td>
+                            <td className="py-3 text-right font-medium">
                               ${((card.estimatedValue || 0) * card.quantity).toFixed(2)}
                             </td>
                             <td className="py-3">
                               {card.forSale ? (
-                                <Badge className="bg-green-100 text-green-800">For Sale</Badge>
+                                <Badge className="bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-300">
+                                  <CheckCircle className="h-3 w-3 mr-1" />
+                                  Listed
+                                </Badge>
                               ) : (
-                                <Badge variant="secondary">Collection</Badge>
+                                <Badge variant="secondary">
+                                  <Package className="h-3 w-3 mr-1" />
+                                  Inventory
+                                </Badge>
                               )}
                             </td>
                             <td className="py-3 text-right">
-                              <Button
-                                variant="ghost"
-                                size="sm"
-                                onClick={() => handleEditCard(card)}
-                              >
-                                <Edit className="h-4 w-4" />
-                              </Button>
+                              <div className="flex items-center justify-end space-x-1">
+                                <Button
+                                  variant="ghost"
+                                  size="sm"
+                                  onClick={() => handleEditCard(card)}
+                                >
+                                  <Edit className="h-4 w-4" />
+                                </Button>
+                                <Button variant="ghost" size="sm">
+                                  <MoreHorizontal className="h-4 w-4" />
+                                </Button>
+                              </div>
                             </td>
                           </tr>
                         ))}
@@ -666,100 +767,335 @@ function CollectionManagement() {
 
           {/* Sales Tab */}
           <TabsContent value="sales" className="space-y-6">
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-              <Card className="p-6">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <p className="text-sm font-medium text-muted-foreground">Active Listings</p>
-                    <p className="text-2xl font-bold">{collectionStats.forSaleCards}</p>
-                  </div>
-                  <ShoppingCart className="h-8 w-8 text-blue-500" />
-                </div>
+            <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
+              <Card>
+                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                  <CardTitle className="text-sm font-medium">Active Listings</CardTitle>
+                  <ShoppingCart className="h-4 w-4 text-muted-foreground" />
+                </CardHeader>
+                <CardContent>
+                  <div className="text-2xl font-bold">{collectionStats.forSaleCards}</div>
+                  <p className="text-xs text-muted-foreground">
+                    {collectionStats.conversionRate.toFixed(1)}% of inventory
+                  </p>
+                </CardContent>
               </Card>
               
-              <Card className="p-6">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <p className="text-sm font-medium text-muted-foreground">Potential Revenue</p>
-                    <p className="text-2xl font-bold">${collectionStats.forSaleValue.toFixed(2)}</p>
-                  </div>
-                  <DollarSign className="h-8 w-8 text-green-500" />
-                </div>
+              <Card>
+                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                  <CardTitle className="text-sm font-medium">Listing Value</CardTitle>
+                  <DollarSign className="h-4 w-4 text-muted-foreground" />
+                </CardHeader>
+                <CardContent>
+                  <div className="text-2xl font-bold">${collectionStats.forSaleValue.toFixed(2)}</div>
+                  <p className="text-xs text-muted-foreground">
+                    Potential revenue
+                  </p>
+                </CardContent>
               </Card>
               
-              <Card className="p-6">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <p className="text-sm font-medium text-muted-foreground">Average Price</p>
-                    <p className="text-2xl font-bold">
-                      ${collectionStats.forSaleCards > 0 ? (collectionStats.forSaleValue / collectionStats.forSaleCards).toFixed(2) : '0.00'}
-                    </p>
+              <Card>
+                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                  <CardTitle className="text-sm font-medium">Average Price</CardTitle>
+                  <TrendingUp className="h-4 w-4 text-muted-foreground" />
+                </CardHeader>
+                <CardContent>
+                  <div className="text-2xl font-bold">
+                    ${collectionStats.forSaleCards > 0 ? (collectionStats.forSaleValue / collectionStats.forSaleCards).toFixed(2) : '0.00'}
                   </div>
-                  <TrendingUp className="h-8 w-8 text-purple-500" />
-                </div>
+                  <p className="text-xs text-muted-foreground">
+                    Per listing
+                  </p>
+                </CardContent>
+              </Card>
+
+              <Card>
+                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                  <CardTitle className="text-sm font-medium">Performance</CardTitle>
+                  <Activity className="h-4 w-4 text-muted-foreground" />
+                </CardHeader>
+                <CardContent>
+                  <div className="text-2xl font-bold">Active</div>
+                  <p className="text-xs text-muted-foreground">
+                    Seller status
+                  </p>
+                </CardContent>
               </Card>
             </div>
 
-            <Card className="p-6">
-              <h3 className="text-lg font-semibold mb-4">For Sale Items</h3>
-              <div className="space-y-2">
-                {userCards.filter(card => card.forSale).map((card) => (
-                  <div key={card.id} className="flex items-center justify-between p-3 border rounded">
-                    <div>
-                      <p className="font-medium">{card.cardName}</p>
-                      <p className="text-sm text-muted-foreground">{card.game} • {card.condition}</p>
-                    </div>
-                    <div className="text-right">
-                      <p className="font-medium">${card.salePrice || card.estimatedValue || 0}</p>
-                      <p className="text-sm text-muted-foreground">Qty: {card.quantity}</p>
-                    </div>
+            {/* Active Listings Table */}
+            <Card>
+              <CardHeader>
+                <div className="flex items-center justify-between">
+                  <CardTitle>Active Listings</CardTitle>
+                  <Button size="sm">
+                    <Plus className="h-4 w-4 mr-2" />
+                    Create Listing
+                  </Button>
+                </div>
+              </CardHeader>
+              <CardContent>
+                <div className="overflow-x-auto">
+                  <table className="w-full">
+                    <thead>
+                      <tr className="border-b">
+                        <th className="text-left py-2">Product</th>
+                        <th className="text-left py-2">Condition</th>
+                        <th className="text-right py-2">Quantity</th>
+                        <th className="text-right py-2">Price</th>
+                        <th className="text-right py-2">Total Value</th>
+                        <th className="text-left py-2">Status</th>
+                        <th className="text-right py-2">Actions</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {userCards.filter(card => card.forSale).map((card) => (
+                        <tr key={card.id} className="border-b hover:bg-muted/50">
+                          <td className="py-3">
+                            <div>
+                              <p className="font-medium">{card.cardName}</p>
+                              <p className="text-sm text-muted-foreground">{card.setName}</p>
+                            </div>
+                          </td>
+                          <td className="py-3">
+                            <Badge variant="outline">{card.condition}</Badge>
+                          </td>
+                          <td className="py-3 text-right">{card.quantity}</td>
+                          <td className="py-3 text-right font-medium">
+                            ${(card.salePrice || card.estimatedValue || 0).toFixed(2)}
+                          </td>
+                          <td className="py-3 text-right font-bold">
+                            ${((card.salePrice || card.estimatedValue || 0) * card.quantity).toFixed(2)}
+                          </td>
+                          <td className="py-3">
+                            <Badge className="bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-300">
+                              <CheckCircle className="h-3 w-3 mr-1" />
+                              Active
+                            </Badge>
+                          </td>
+                          <td className="py-3 text-right">
+                            <div className="flex items-center justify-end space-x-1">
+                              <Button variant="ghost" size="sm">
+                                <Edit className="h-4 w-4" />
+                              </Button>
+                              <Button variant="ghost" size="sm">
+                                <MoreHorizontal className="h-4 w-4" />
+                              </Button>
+                            </div>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+                {userCards.filter(card => card.forSale).length === 0 && (
+                  <div className="text-center py-12">
+                    <ShoppingCart className="h-12 w-12 mx-auto text-gray-400 mb-4" />
+                    <h3 className="text-lg font-medium mb-2">No active listings</h3>
+                    <p className="text-muted-foreground mb-4">Start selling by marking cards for sale in your inventory</p>
+                    <Button>Create First Listing</Button>
                   </div>
-                ))}
-              </div>
+                )}
+              </CardContent>
             </Card>
           </TabsContent>
 
           {/* Analytics Tab */}
           <TabsContent value="analytics" className="space-y-6">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              <Card className="p-6">
-                <h3 className="text-lg font-semibold mb-4">Collection Insights</h3>
-                <div className="space-y-4">
-                  <div className="flex justify-between">
-                    <span>Average Card Value</span>
-                    <span className="font-medium">${collectionStats.averageValue.toFixed(2)}</span>
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+              <Card>
+                <CardHeader>
+                  <CardTitle>Portfolio Performance</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <div className="space-y-4">
+                    <div className="flex justify-between items-center">
+                      <span className="text-sm">Total Portfolio Value</span>
+                      <span className="font-bold">${collectionStats.totalValue.toFixed(2)}</span>
+                    </div>
+                    <div className="flex justify-between items-center">
+                      <span className="text-sm">Average Card Value</span>
+                      <span className="font-medium">${collectionStats.averageValue.toFixed(2)}</span>
+                    </div>
+                    <div className="flex justify-between items-center">
+                      <span className="text-sm">Listing Conversion Rate</span>
+                      <span className="font-medium">{collectionStats.conversionRate.toFixed(1)}%</span>
+                    </div>
+                    <div className="flex justify-between items-center">
+                      <span className="text-sm">Low Stock Items</span>
+                      <span className="font-medium text-red-600">{collectionStats.lowStockCards}</span>
+                    </div>
                   </div>
-                  <div className="flex justify-between">
-                    <span>Listing Rate</span>
-                    <span className="font-medium">
-                      {((collectionStats.forSaleCards / collectionStats.totalCards) * 100).toFixed(1)}%
-                    </span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span>Recent Activity</span>
-                    <span className="font-medium">{collectionStats.recentActivity} cards</span>
-                  </div>
-                </div>
+                </CardContent>
               </Card>
               
-              <Card className="p-6">
-                <h3 className="text-lg font-semibold mb-4">Game Distribution</h3>
-                <div className="space-y-3">
-                  {collectionStats.topGames.slice(0, 3).map((game) => (
-                    <div key={game.game} className="space-y-1">
-                      <div className="flex justify-between">
-                        <span className="text-sm">{game.game}</span>
-                        <span className="text-sm">{game.count} cards</span>
-                      </div>
-                      <div className="w-full bg-gray-200 rounded-full h-2">
-                        <div 
-                          className="bg-blue-500 h-2 rounded-full"
-                          style={{ width: `${(game.count / collectionStats.totalCards) * 100}%` }}
+              <Card>
+                <CardHeader>
+                  <CardTitle>Inventory Breakdown</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <div className="space-y-4">
+                    {collectionStats.topGames.slice(0, 4).map((game, index) => (
+                      <div key={game.game} className="space-y-2">
+                        <div className="flex justify-between items-center">
+                          <span className="text-sm font-medium">{game.game}</span>
+                          <div className="text-right">
+                            <div className="text-sm font-bold">${game.value.toFixed(2)}</div>
+                            <div className="text-xs text-muted-foreground">{game.count} cards</div>
+                          </div>
+                        </div>
+                        <Progress 
+                          value={(game.value / collectionStats.totalValue) * 100} 
+                          className="h-2"
                         />
                       </div>
+                    ))}
+                  </div>
+                </CardContent>
+              </Card>
+
+              <Card>
+                <CardHeader>
+                  <CardTitle>Market Insights</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <div className="space-y-4">
+                    <div className="p-3 bg-blue-50 dark:bg-blue-900/20 rounded-lg">
+                      <div className="flex items-center space-x-2">
+                        <TrendingUp className="h-4 w-4 text-blue-600" />
+                        <span className="text-sm font-medium">Growth Opportunity</span>
+                      </div>
+                      <p className="text-xs text-muted-foreground mt-1">
+                        Consider listing more high-value cards to increase revenue potential
+                      </p>
                     </div>
-                  ))}
+                    <div className="p-3 bg-yellow-50 dark:bg-yellow-900/20 rounded-lg">
+                      <div className="flex items-center space-x-2">
+                        <AlertTriangle className="h-4 w-4 text-yellow-600" />
+                        <span className="text-sm font-medium">Stock Alert</span>
+                      </div>
+                      <p className="text-xs text-muted-foreground mt-1">
+                        {collectionStats.lowStockCards} items need restocking
+                      </p>
+                    </div>
+                    <div className="p-3 bg-green-50 dark:bg-green-900/20 rounded-lg">
+                      <div className="flex items-center space-x-2">
+                        <CheckCircle className="h-4 w-4 text-green-600" />
+                        <span className="text-sm font-medium">Portfolio Health</span>
+                      </div>
+                      <p className="text-xs text-muted-foreground mt-1">
+                        Diversified across {collectionStats.topGames.length} different games
+                      </p>
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+            </div>
+
+            {/* Detailed Analytics */}
+            <Card>
+              <CardHeader>
+                <CardTitle>Condition Analysis</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="grid grid-cols-2 md:grid-cols-6 gap-4">
+                  {uniqueConditions.map((condition) => {
+                    const conditionCards = userCards.filter(card => card.condition === condition);
+                    const conditionValue = conditionCards.reduce((sum, card) => sum + (card.estimatedValue || 0) * card.quantity, 0);
+                    const conditionCount = conditionCards.reduce((sum, card) => sum + card.quantity, 0);
+                    
+                    return (
+                      <div key={condition} className="text-center">
+                        <div className="text-2xl font-bold">{conditionCount}</div>
+                        <div className="text-xs text-muted-foreground mb-1">{condition}</div>
+                        <div className="text-sm font-medium">${conditionValue.toFixed(2)}</div>
+                      </div>
+                    );
+                  })}
                 </div>
+              </CardContent>
+            </Card>
+          </TabsContent>
+
+          {/* Insights Tab */}
+          <TabsContent value="insights" className="space-y-6">
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+              <Card>
+                <CardHeader>
+                  <CardTitle>Optimization Recommendations</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <div className="space-y-4">
+                    <div className="flex items-start space-x-3 p-3 border rounded-lg">
+                      <Target className="h-5 w-5 text-blue-600 mt-0.5" />
+                      <div>
+                        <h4 className="font-medium">Increase Listing Rate</h4>
+                        <p className="text-sm text-muted-foreground">
+                          Only {collectionStats.conversionRate.toFixed(1)}% of your inventory is listed. Consider listing high-value cards to maximize revenue.
+                        </p>
+                      </div>
+                    </div>
+                    
+                    <div className="flex items-start space-x-3 p-3 border rounded-lg">
+                      <Zap className="h-5 w-5 text-yellow-600 mt-0.5" />
+                      <div>
+                        <h4 className="font-medium">Restock Low Inventory</h4>
+                        <p className="text-sm text-muted-foreground">
+                          {collectionStats.lowStockCards} cards have quantities of 2 or less. Consider restocking popular items.
+                        </p>
+                      </div>
+                    </div>
+                    
+                    <div className="flex items-start space-x-3 p-3 border rounded-lg">
+                      <BarChart2 className="h-5 w-5 text-green-600 mt-0.5" />
+                      <div>
+                        <h4 className="font-medium">Portfolio Diversification</h4>
+                        <p className="text-sm text-muted-foreground">
+                          Your collection spans {collectionStats.topGames.length} games with good value distribution.
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+
+              <Card>
+                <CardHeader>
+                  <CardTitle>Quick Actions</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <div className="grid grid-cols-1 gap-3">
+                    <Button variant="outline" className="justify-start h-auto p-4">
+                      <div className="flex items-center space-x-3">
+                        <Tag className="h-5 w-5" />
+                        <div className="text-left">
+                          <div className="font-medium">Bulk Price Update</div>
+                          <div className="text-sm text-muted-foreground">Update prices for multiple cards</div>
+                        </div>
+                      </div>
+                    </Button>
+                    
+                    <Button variant="outline" className="justify-start h-auto p-4">
+                      <div className="flex items-center space-x-3">
+                        <RefreshCw className="h-5 w-5" />
+                        <div className="text-left">
+                          <div className="font-medium">Sync Market Prices</div>
+                          <div className="text-sm text-muted-foreground">Update with latest market data</div>
+                        </div>
+                      </div>
+                    </Button>
+                    
+                    <Button variant="outline" className="justify-start h-auto p-4">
+                      <div className="flex items-center space-x-3">
+                        <Download className="h-5 w-5" />
+                        <div className="text-left">
+                          <div className="font-medium">Export Inventory</div>
+                          <div className="text-sm text-muted-foreground">Download inventory report</div>
+                        </div>
+                      </div>
+                    </Button>
+                  </div>
+                </CardContent>
               </Card>
             </div>
           </TabsContent>
