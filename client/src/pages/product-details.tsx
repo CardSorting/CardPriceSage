@@ -330,6 +330,40 @@ export default function ProductDetails() {
                         />
                       </div>
                     </div>
+
+                    {/* Game Assignment Section */}
+                    <div className="space-y-4 p-4 bg-amber-50 dark:bg-amber-900/20 rounded-lg border border-amber-200 dark:border-amber-800">
+                      <div className="flex items-center space-x-2">
+                        <AlertTriangle className="h-4 w-4 text-amber-600" />
+                        <Label className="text-base font-medium text-amber-800 dark:text-amber-200">
+                          Game Assignment Required
+                        </Label>
+                      </div>
+                      <div>
+                        <Label htmlFor="game" className="text-sm font-medium">Select Correct Game</Label>
+                        <select
+                          id="game"
+                          value={editForm.game || ''}
+                          onChange={(e) => setEditForm(prev => ({ ...prev, game: e.target.value }))}
+                          className="mt-2 w-full h-12 px-3 rounded-md border border-input bg-background text-sm ring-offset-background focus:ring-2 focus:ring-ring focus:ring-offset-2"
+                        >
+                          <option value="">Select a game...</option>
+                          <option value="Pokemon">Pokemon</option>
+                          <option value="Magic: The Gathering">Magic: The Gathering</option>
+                          <option value="Yu-Gi-Oh!">Yu-Gi-Oh!</option>
+                          <option value="Lorcana">Lorcana</option>
+                          <option value="One Piece">One Piece</option>
+                          <option value="Dragon Ball Super">Dragon Ball Super</option>
+                          <option value="Digimon">Digimon</option>
+                          <option value="Flesh and Blood">Flesh and Blood</option>
+                          <option value="Weiss Schwarz">Weiss Schwarz</option>
+                          <option value="Other">Other</option>
+                        </select>
+                        <p className="mt-1 text-xs text-amber-700 dark:text-amber-300">
+                          Verify the game is correct before listing for sale
+                        </p>
+                      </div>
+                    </div>
                     
                     <div className="flex items-center space-x-6">
                       <div className="flex items-center space-x-2">

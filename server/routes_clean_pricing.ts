@@ -221,7 +221,7 @@ Be extremely accurate with the card name and set information. If any detail is u
             quantity: 1,
             estimatedValue: Math.round(priceData.current * 100), // Convert dollars to cents
             forTrade: false,
-            forSale: true, // Automatically mark scanned cards for sale
+            forSale: false, // Cards start in inventory, user manually lists them
             salePrice: Math.round(priceData.current * 100), // Set sale price to market value
             cardImage: base64Image,
             description: `${cardData.set} - ${cardData.rarity}`,

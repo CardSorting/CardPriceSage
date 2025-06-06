@@ -103,6 +103,7 @@ function SellerDashboard() {
   const { isAuthenticated } = useAuth();
   const { toast } = useToast();
   const [location, setLocation] = useLocation();
+  const queryClient = useQueryClient();
   
   // Mobile states
   const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -150,6 +151,37 @@ function SellerDashboard() {
       newExpanded.add(sectionId);
     }
     setExpandedSections(newExpanded);
+  };
+
+  // Quick toggle listing mutation
+  const toggleListingMutation = useMutation({
+    mutationFn: async ({ cardId, forSale }: { cardId: number; forSale: boolean }) => {
+      const response = await fetch(`/api/cards/${cardId}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ forSale })
+      });
+      if (!response.ok) throw new Error('Failed to update listing');
+      return response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/cards'] });
+      toast({
+        title: "Listing Updated",
+        description: "Card listing status has been updated successfully."
+      });
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Update Failed",
+        description: error.message || "Failed to update listing status",
+        variant: "destructive"
+      });
+    }
+  });
+
+  const handleQuickToggleListing = (cardId: number, forSale: boolean) => {
+    toggleListingMutation.mutate({ cardId, forSale });
   };
 
   // Calculate metrics from real data (prices stored in cents, convert to dollars)
@@ -681,19 +713,37 @@ function ProductsContent({ cards, viewMode, setViewMode }: {
                           </div>
                         </div>
 
-                        {/* Status */}
-                        <div className="text-center">
-                          <Badge 
-                            variant={card.forSale ? "default" : "secondary"}
-                            className="px-3 py-1 text-sm font-medium"
-                          >
-                            {card.forSale ? "Listed" : "Inventory"}
-                          </Badge>
-                          {card.forTrade && (
-                            <Badge variant="outline" className="px-3 py-1 text-sm font-medium mt-1 block">
-                              For Trade
+                        {/* Quick Actions */}
+                        <div className="text-center space-y-2">
+                          <div className="space-y-1">
+                            <Badge 
+                              variant={card.forSale ? "default" : "secondary"}
+                              className="px-3 py-1 text-sm font-medium"
+                            >
+                              {card.forSale ? "Listed" : "Inventory"}
                             </Badge>
-                          )}
+                            {card.forTrade && (
+                              <Badge variant="outline" className="px-3 py-1 text-sm font-medium block">
+                                For Trade
+                              </Badge>
+                            )}
+                          </div>
+                          
+                          {/* Quick Toggle Button */}
+                          <div className="pt-2">
+                            <Button
+                              size="sm"
+                              variant={card.forSale ? "outline" : "default"}
+                              onClick={(e) => {
+                                e.preventDefault();
+                                e.stopPropagation();
+                                handleQuickToggleListing(card.id, !card.forSale);
+                              }}
+                              className="text-xs px-3 py-1"
+                            >
+                              {card.forSale ? "Deactivate" : "List for Sale"}
+                            </Button>
+                          </div>
                         </div>
                       </div>
                     </div>
