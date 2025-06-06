@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { useLocation, Link } from "wouter";
+import { useLocation, Link, useParams } from "wouter";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -32,8 +32,9 @@ export default function ProductDetails() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
   
-  // Extract card ID from URL
-  const cardId = location.split('/')[3]; // /manage/product/123
+  // Extract card ID from URL parameters
+  const params = useParams();
+  const cardId = params.id;
   
   const [isEditing, setIsEditing] = useState(false);
   const [editForm, setEditForm] = useState({

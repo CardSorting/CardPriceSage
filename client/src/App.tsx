@@ -36,9 +36,9 @@ function Router() {
         <>
           <Route path="/" component={Home} />
           <Route path="/collection" component={Collection} />
+          <Route path="/manage/product/:id" component={ProductDetails} />
           <Route path="/manage" component={SellerDashboard} />
           <Route path="/manage/:section" component={SellerDashboard} />
-          <Route path="/manage/product/:id" component={ProductDetails} />
         </>
       )}
     </Switch>
