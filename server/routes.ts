@@ -228,10 +228,10 @@ If information is not clearly visible, use "Unknown" rather than guessing. Be as
         condition: cardData.condition,
         game: cardData.game,
         language: cardData.language,
-        currentPrice: Math.round(priceData.current * 100), // Convert to cents
+        currentPrice: priceData.current, // Store actual price value
         priceRange: {
-          low: Math.round(priceData.range.low * 100),
-          high: Math.round(priceData.range.high * 100)
+          low: priceData.range.low,
+          high: priceData.range.high
         },
         confidence: priceData.confidence,
         priceSources: priceData.sources,
@@ -256,8 +256,8 @@ If information is not clearly visible, use "Unknown" rather than guessing. Be as
           // Update existing card quantity
           const updatedCard = await storage.updateUserCard(existingCard.id, {
             quantity: existingCard.quantity + 1,
-            estimatedValue: Math.round(priceData.current), // Store actual price as returned
-            salePrice: Math.round(priceData.current),
+            estimatedValue: priceData.current, // Store exact price value
+            salePrice: priceData.current,
             personalNotes: `${existingCard.personalNotes || ''}\nScanned again on ${new Date().toLocaleDateString()}`
           });
           console.log(`Card quantity updated: ${cardData.name} now has ${updatedCard.quantity} copies`);
@@ -269,10 +269,10 @@ If information is not clearly visible, use "Unknown" rather than guessing. Be as
             cardNumber: cardData.number,
             condition: cardData.condition,
             quantity: 1,
-            estimatedValue: Math.round(priceData.current), // Store actual price as returned
+            estimatedValue: priceData.current, // Store exact price value
             forTrade: false,
             forSale: true, // Automatically mark scanned cards for sale
-            salePrice: Math.round(priceData.current), // Set sale price to current market value
+            salePrice: priceData.current, // Set sale price to current market value
             cardImage: base64Image,
             description: `${cardData.set} - ${cardData.rarity}`,
             personalNotes: `Scanned and added to seller inventory on ${new Date().toLocaleDateString()}`,
@@ -329,6 +329,26 @@ If information is not clearly visible, use "Unknown" rather than guessing. Be as
     } catch (error: any) {
       console.error("Failed to get user cards:", error);
       res.status(500).json({ error: "Failed to fetch cards" });
+    }
+  });
+
+  app.get("/api/cards/:id", isAuthenticated, async (req: any, res) => {
+    try {
+      const cardId = parseInt(req.params.id);
+      const userId = req.user.claims.sub;
+      
+      // Get the specific card
+      const userCards = await storage.getUserCards(userId);
+      const card = userCards.find(c => c.id === cardId);
+      
+      if (!card) {
+        return res.status(404).json({ error: "Card not found" });
+      }
+      
+      res.json(card);
+    } catch (error: any) {
+      console.error("Failed to get card:", error);
+      res.status(500).json({ error: "Failed to fetch card" });
     }
   });
 

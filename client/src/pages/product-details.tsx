@@ -105,7 +105,7 @@ export default function ProductDetails() {
   const handleSave = () => {
     const updates = {
       cardName: editForm.cardName,
-      salePrice: Math.round(parseFloat(editForm.salePrice) * 100), // Convert to cents
+      salePrice: parseFloat(editForm.salePrice), // Store actual price value
       quantity: parseInt(editForm.quantity),
       condition: editForm.condition,
       description: editForm.description,
