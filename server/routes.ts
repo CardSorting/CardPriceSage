@@ -632,10 +632,10 @@ async function searchTCGPlayerPrices(cardData: any) {
       console.log(`✓ Successfully extracted pricing: $${avgPrice.toFixed(2)} (range: $${minPrice.toFixed(2)}-$${maxPrice.toFixed(2)})`);
       
       return {
-        current: Math.round(avgPrice * 100) / 100,
+        current: parseFloat(avgPrice.toFixed(2)),
         range: {
-          low: Math.round(minPrice * 100) / 100,
-          high: Math.round(maxPrice * 100) / 100
+          low: parseFloat(minPrice.toFixed(2)),
+          high: parseFloat(maxPrice.toFixed(2))
         },
         confidence: calculateConfidence(filteredPrices),
         sources: filteredPrices.slice(0, 5)
