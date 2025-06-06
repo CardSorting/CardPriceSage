@@ -34,8 +34,8 @@ export default function Home() {
       setAnalysisResult(data);
       setAnalysisStage('complete');
       toast({
-        title: "Analysis Complete",
-        description: `${data.card.name} identified and added to your collection`,
+        title: "Card Added to Inventory",
+        description: `${data.card.name} scanned and listed for sale at $${data.pricing.current.toFixed(2)}`,
       });
     },
     onError: (error) => {

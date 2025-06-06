@@ -253,10 +253,14 @@ If information is not clearly visible, use "Unknown" rather than guessing. Be as
           quantity: 1,
           estimatedValue: Math.round(priceData.current * 100), // Convert to cents
           forTrade: false,
-          forSale: false,
+          forSale: true, // Automatically mark scanned cards for sale
+          salePrice: Math.round(priceData.current * 100), // Set sale price to current market value
           cardImage: base64Image,
           description: `${cardData.set} - ${cardData.rarity}`,
-          personalNotes: `Analyzed on ${new Date().toLocaleDateString()}`
+          personalNotes: `Scanned and added to seller inventory on ${new Date().toLocaleDateString()}`,
+          game: cardData.game,
+          setName: cardData.set,
+          rarity: cardData.rarity
         };
 
         await storage.addUserCard(userCardData);
