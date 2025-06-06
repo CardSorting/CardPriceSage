@@ -32,12 +32,13 @@ export default function ProductDetails() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
   
-  // Extract card ID from URL parameters
-  const params = useParams();
-  const cardId = params.id;
+  // Extract card ID from URL - wouter useParams needs the route pattern to match
+  // Since we're using /manage/product/:id, let's extract manually from location
+  const pathSegments = location.split('/');
+  const cardId = pathSegments[3]; // /manage/product/123 -> index 3
   
   console.log('Product Details - Location:', location);
-  console.log('Product Details - Params:', params);
+  console.log('Product Details - Path segments:', pathSegments);
   console.log('Product Details - Card ID:', cardId);
   
   const [isEditing, setIsEditing] = useState(false);
