@@ -653,7 +653,7 @@ function OrdersContent({ cards, metrics }: { cards: UserCard[]; metrics: any }) 
                     <p className="text-xs text-gray-500">{card.game} • {card.condition}</p>
                   </div>
                   <div className="text-right">
-                    <p className="font-medium text-sm">${card.salePrice || card.estimatedValue || 0}</p>
+                    <p className="font-medium text-sm">${((card.salePrice || card.estimatedValue || 0) / 100).toFixed(2)}</p>
                     <p className="text-xs text-gray-500">Qty: {card.quantity}</p>
                   </div>
                 </div>
