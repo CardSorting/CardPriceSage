@@ -243,30 +243,49 @@ If information is not clearly visible, use "Unknown" rather than guessing. Be as
 
       const savedAnalysis = await storage.createCardAnalysis(analysisData);
 
-      // Also save to user's collection
+      // Add to user's collection - check for existing card first
       try {
-        const userCardData = {
-          userId: userId,
-          cardName: cardData.name,
-          cardNumber: cardData.number,
-          condition: cardData.condition,
-          quantity: 1,
-          estimatedValue: Math.round(priceData.current * 100), // Convert to cents
-          forTrade: false,
-          forSale: true, // Automatically mark scanned cards for sale
-          salePrice: Math.round(priceData.current * 100), // Set sale price to current market value
-          cardImage: base64Image,
-          description: `${cardData.set} - ${cardData.rarity}`,
-          personalNotes: `Scanned and added to seller inventory on ${new Date().toLocaleDateString()}`,
-          game: cardData.game,
-          setName: cardData.set,
-          rarity: cardData.rarity
-        };
+        const existingCards = await storage.getUserCards(userId);
+        const existingCard = existingCards.find(card => 
+          card.cardName === cardData.name && 
+          card.cardNumber === cardData.number &&
+          card.condition === cardData.condition
+        );
 
-        await storage.addUserCard(userCardData);
-        console.log("Card added to user collection");
+        if (existingCard) {
+          // Update existing card quantity
+          const updatedCard = await storage.updateUserCard(existingCard.id, {
+            quantity: existingCard.quantity + 1,
+            estimatedValue: Math.round(priceData.current * 100), // Update with latest price
+            salePrice: Math.round(priceData.current * 100),
+            personalNotes: `${existingCard.personalNotes || ''}\nScanned again on ${new Date().toLocaleDateString()}`
+          });
+          console.log(`Card quantity updated: ${cardData.name} now has ${updatedCard.quantity} copies`);
+        } else {
+          // Create new card entry
+          const userCardData = {
+            userId: userId,
+            cardName: cardData.name,
+            cardNumber: cardData.number,
+            condition: cardData.condition,
+            quantity: 1,
+            estimatedValue: Math.round(priceData.current * 100), // Convert to cents
+            forTrade: false,
+            forSale: true, // Automatically mark scanned cards for sale
+            salePrice: Math.round(priceData.current * 100), // Set sale price to current market value
+            cardImage: base64Image,
+            description: `${cardData.set} - ${cardData.rarity}`,
+            personalNotes: `Scanned and added to seller inventory on ${new Date().toLocaleDateString()}`,
+            game: cardData.game,
+            setName: cardData.set,
+            rarity: cardData.rarity
+          };
+
+          await storage.addUserCard(userCardData);
+          console.log("New card added to user collection");
+        }
       } catch (collectionError) {
-        console.error("Failed to add card to collection:", collectionError);
+        console.error("Failed to add/update card in collection:", collectionError);
         // Continue with analysis response even if collection save fails
       }
 
