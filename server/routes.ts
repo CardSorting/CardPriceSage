@@ -66,6 +66,43 @@ function detectGameFromContext(responseText: string, filename: string): string {
   return 'Pokemon';
 }
 
+// Extract card name from Claude response text
+function extractNameFromResponse(text: string): string | null {
+  const namePatterns = [
+    /card name[:\s]+"([^"]+)"/i,
+    /name[:\s]+"([^"]+)"/i,
+    /"name"[:\s]+"([^"]+)"/i,
+    /this is[:\s]+([^\n]+)/i,
+    /card[:\s]+([^\n,]+)/i
+  ];
+  
+  for (const pattern of namePatterns) {
+    const match = text.match(pattern);
+    if (match && match[1]) {
+      return match[1].trim();
+    }
+  }
+  return null;
+}
+
+// Extract set name from Claude response text
+function extractSetFromResponse(text: string): string | null {
+  const setPatterns = [
+    /set[:\s]+"([^"]+)"/i,
+    /"set"[:\s]+"([^"]+)"/i,
+    /from[:\s]+([^\n,]+(?:set|series|collection))/i,
+    /(?:set|series|collection)[:\s]+([^\n,]+)/i
+  ];
+  
+  for (const pattern of setPatterns) {
+    const match = text.match(pattern);
+    if (match && match[1]) {
+      return match[1].trim();
+    }
+  }
+  return null;
+}
+
 // Initialize web scraping service
 const initializeWebScrapingService = () => {
   const braveApiKey = process.env.BRAVE_SEARCH_API_KEY || process.env.BRAVE_API_KEY;
@@ -194,18 +231,34 @@ If information is not clearly visible, use "Unknown" rather than guessing, but p
         }
       } catch (parseError) {
         console.error("Failed to parse Claude response:", claudeText);
-        // Fallback: create a basic response with intelligent game detection
+        // Extract what we can from the response and apply intelligent game detection
         const intelligentGame = detectGameFromContext(claudeText, originalname);
+        const extractedName = extractNameFromResponse(claudeText) || "Unknown Card";
+        const extractedSet = extractSetFromResponse(claudeText) || "Unknown Set";
+        
         cardData = {
-          name: "Unknown Card",
-          set: "Unknown Set",
+          name: extractedName,
+          set: extractedSet,
           number: "Unknown",
-          rarity: "Unknown",
+          rarity: "Unknown", 
           condition: "Near Mint",
           year: "Unknown",
           game: intelligentGame,
           language: "English"
         };
+      }
+
+      // Ensure game field is properly assigned and not "Unknown"
+      if (!cardData.game || cardData.game === "Unknown" || cardData.game === "") {
+        cardData.game = detectGameFromContext(claudeText, originalname);
+        console.log(`Applied intelligent game detection: ${cardData.game}`);
+      }
+      
+      // Final validation - ensure we have a valid game
+      const validGames = ['Pokemon', 'Magic: The Gathering', 'Yu-Gi-Oh!', 'Dragon Ball Super', 'Digimon'];
+      if (!validGames.includes(cardData.game)) {
+        cardData.game = detectGameFromContext(claudeText + ' ' + cardData.name + ' ' + cardData.set, originalname);
+        console.log(`Corrected game assignment: ${cardData.game}`);
       }
 
       // Get pricing data directly from web scraping
