@@ -308,8 +308,8 @@ function CollectionManagement() {
                     </SelectTrigger>
                     <SelectContent>
                       <SelectItem value="all">All Games</SelectItem>
-                      {uniqueGames.map(game => (
-                        <SelectItem key={game} value={game}>{game}</SelectItem>
+                      {uniqueGames.map((game, index) => (
+                        <SelectItem key={`game-${index}`} value={game}>{game}</SelectItem>
                       ))}
                     </SelectContent>
                   </Select>
@@ -320,8 +320,8 @@ function CollectionManagement() {
                     </SelectTrigger>
                     <SelectContent>
                       <SelectItem value="all">All Conditions</SelectItem>
-                      {uniqueConditions.map(condition => (
-                        <SelectItem key={condition} value={condition}>{condition}</SelectItem>
+                      {uniqueConditions.map((condition, index) => (
+                        <SelectItem key={`condition-${index}`} value={condition}>{condition}</SelectItem>
                       ))}
                     </SelectContent>
                   </Select>
