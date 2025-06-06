@@ -54,7 +54,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const base64Image = buffer.toString('base64');
 
       // Analyze image with Google Gemini
-      const model = genAI.getGenerativeModel({ model: "gemini-2.0-flash-exp" });
+      const model = genAI.getGenerativeModel({ model: "gmodels/gemini-2.5-flash-preview-05-20" });
 
       const prompt = `${message}
 
