@@ -7,13 +7,13 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { Separator } from "@/components/ui/separator";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Progress } from "@/components/ui/progress";
+import { ScrollArea } from "@/components/ui/scroll-area";
 import { 
   Package, 
   DollarSign, 
@@ -55,6 +55,7 @@ import {
   RefreshCw
 } from "lucide-react";
 import { apiRequest } from "@/lib/queryClient";
+import { SidebarNavigation } from "@/components/seller-dashboard/sidebar-navigation";
 
 interface UserCard {
   id: number;
@@ -286,21 +287,30 @@ function CollectionManagement() {
   }
 
   return (
-    <div className="min-h-screen bg-gray-50 dark:bg-gray-900">
-      {/* Header */}
-      <div className="bg-white dark:bg-gray-800 border-b shadow-sm">
-        <div className="container mx-auto px-6 py-4">
+    <div className="min-h-screen bg-gray-50 dark:bg-gray-900 flex">
+      {/* Sidebar Navigation - Shopify Style */}
+      <SidebarNavigation 
+        activeSection={activeTab}
+        onSectionChange={setActiveTab}
+        metrics={{
+          lowStockCount: collectionStats.lowStockCards,
+          activeListings: collectionStats.forSaleCards,
+          pendingOrders: 0
+        }}
+      />
+
+      {/* Main Content Area */}
+      <div className="flex-1 flex flex-col">
+        {/* Top Bar */}
+        <div className="bg-white dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700 px-6 py-4">
           <div className="flex items-center justify-between">
-            <div className="flex items-center space-x-4">
-              <div className="flex items-center space-x-3">
-                <div className="w-10 h-10 bg-blue-600 rounded-lg flex items-center justify-center">
-                  <Package className="h-6 w-6 text-white" />
-                </div>
-                <div>
-                  <h1 className="text-2xl font-bold text-gray-900 dark:text-white">Seller Dashboard</h1>
-                  <p className="text-sm text-gray-600 dark:text-gray-300">Professional inventory management</p>
-                </div>
-              </div>
+            <div>
+              <h1 className="text-2xl font-bold text-gray-900 dark:text-white">
+                {getSectionTitle(activeTab)}
+              </h1>
+              <p className="text-sm text-gray-600 dark:text-gray-300">
+                {getSectionDescription(activeTab)}
+              </p>
             </div>
             <div className="flex items-center space-x-4">
               <Button variant="outline" size="sm">
@@ -317,7 +327,6 @@ function CollectionManagement() {
             </div>
           </div>
         </div>
-      </div>
 
       <div className="container mx-auto px-6 py-6">
         {/* Inventory Alerts */}
