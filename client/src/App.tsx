@@ -7,6 +7,7 @@ import { BottomNavigation } from "@/components/bottom-navigation";
 import { useAuth } from "@/hooks/useAuth";
 import Home from "@/pages/home";
 import Collection from "@/pages/collection";
+import CollectionManagement from "@/pages/collection-management";
 import Landing from "@/pages/landing";
 import NotFound from "@/pages/not-found";
 
@@ -21,6 +22,7 @@ function Router() {
         <>
           <Route path="/" component={Home} />
           <Route path="/collection" component={Collection} />
+          <Route path="/manage" component={CollectionManagement} />
         </>
       )}
       <Route component={NotFound} />

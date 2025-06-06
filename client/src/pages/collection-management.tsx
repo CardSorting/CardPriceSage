@@ -73,7 +73,7 @@ interface CollectionStats {
   };
 }
 
-export default function CollectionManagement() {
+function CollectionManagement() {
   const { user, isAuthenticated } = useAuth();
   const { toast } = useToast();
   
@@ -141,7 +141,14 @@ export default function CollectionManagement() {
 
   const deleteCardMutation = useMutation({
     mutationFn: async (id: number) => {
-      return apiRequest(`/api/cards/${id}`, { method: "DELETE" });
+      const response = await fetch(`/api/cards/${id}`, { 
+        method: "DELETE",
+        headers: { "Content-Type": "application/json" }
+      });
+      if (!response.ok) {
+        throw new Error('Failed to delete card');
+      }
+      return response.json();
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/cards"] });
@@ -721,3 +728,5 @@ function EditCardForm({ card, onSave, onCancel, isLoading }: EditCardFormProps) 
     </form>
   );
 }
+
+export default CollectionManagement;
