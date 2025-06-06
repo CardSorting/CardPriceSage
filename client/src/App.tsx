@@ -29,7 +29,7 @@ function Router() {
       {!isAuthenticated ? (
         <>
           <Route path="/" component={Landing} />
-          <Route component={Landing} />
+          <Route path="*" component={Landing} />
         </>
       ) : (
         <>
@@ -37,7 +37,6 @@ function Router() {
           <Route path="/collection" component={Collection} />
           <Route path="/manage" component={SellerDashboard} />
           <Route path="/manage/:section" component={SellerDashboard} />
-          <Route path="*" component={NotFound} />
         </>
       )}
     </Switch>
