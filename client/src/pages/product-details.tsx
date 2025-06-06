@@ -261,29 +261,25 @@ export default function ProductDetails() {
                 )}
                 
                 <div className="space-y-3">
-                  <div className="flex items-center justify-between">
-                    <Badge variant={card.forSale ? "default" : "secondary"}>
-                      {card.forSale ? "Listed for Sale" : "In Inventory"}
-                    </Badge>
-                    {card.forTrade && (
-                      <Badge variant="outline">
-                        Available for Trade
-                      </Badge>
-                    )}
-                  </div>
+                  <Badge 
+                    variant={card.forSale ? "default" : "secondary"}
+                    className="w-full justify-center py-2"
+                  >
+                    {card.forSale ? "Listed for Sale" : "In Inventory"}
+                  </Badge>
                   
-                  <div className="space-y-2 text-sm">
-                    <div className="flex items-center justify-between">
-                      <span className="text-muted-foreground">Condition:</span>
-                      <span className="font-medium">{card.condition || 'Not specified'}</span>
+                  <div className="space-y-3 text-sm">
+                    <div className="text-center">
+                      <div className="text-2xl font-bold text-blue-600">{card.quantity}</div>
+                      <div className="text-muted-foreground">In Stock</div>
                     </div>
-                    <div className="flex items-center justify-between">
-                      <span className="text-muted-foreground">Rarity:</span>
-                      <span className="font-medium">{card.rarity || 'Unknown'}</span>
+                    <div className="text-center">
+                      <div className="font-medium">{card.condition || 'Not specified'}</div>
+                      <div className="text-muted-foreground">Condition</div>
                     </div>
-                    <div className="flex items-center justify-between">
-                      <span className="text-muted-foreground">Quantity:</span>
-                      <span className="font-medium">{card.quantity}</span>
+                    <div className="text-center">
+                      <div className="font-medium">{card.rarity || 'Unknown'}</div>
+                      <div className="text-muted-foreground">Rarity</div>
                     </div>
                   </div>
                 </div>
@@ -293,55 +289,115 @@ export default function ProductDetails() {
 
           {/* Details & Pricing */}
           <div className="lg:col-span-2 space-y-6">
-            {/* Pricing Section */}
+            {/* Inventory Overview */}
             <Card>
-              <CardHeader>
-                <CardTitle className="flex items-center">
-                  <DollarSign className="h-5 w-5 mr-2" />
-                  Pricing
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-4">
+              <CardContent className="p-6">
                 {isEditing ? (
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <div>
-                      <Label htmlFor="salePrice">Sale Price ($)</Label>
-                      <Input
-                        id="salePrice"
-                        type="number"
-                        step="0.01"
-                        value={editForm.salePrice}
-                        onChange={(e) => setEditForm(prev => ({ ...prev, salePrice: e.target.value }))}
-                        className="mt-1"
-                      />
+                  <div className="space-y-6">
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                      <div>
+                        <Label htmlFor="quantity" className="text-base font-medium">Quantity</Label>
+                        <Input
+                          id="quantity"
+                          type="number"
+                          min="0"
+                          value={editForm.quantity}
+                          onChange={(e) => setEditForm(prev => ({ ...prev, quantity: e.target.value }))}
+                          className="mt-2 text-2xl font-bold h-14"
+                        />
+                      </div>
+                      <div>
+                        <Label htmlFor="salePrice" className="text-base font-medium">Sale Price</Label>
+                        <div className="relative mt-2">
+                          <span className="absolute left-3 top-1/2 transform -translate-y-1/2 text-2xl font-bold text-muted-foreground">$</span>
+                          <Input
+                            id="salePrice"
+                            type="number"
+                            step="0.01"
+                            value={editForm.salePrice}
+                            onChange={(e) => setEditForm(prev => ({ ...prev, salePrice: e.target.value }))}
+                            className="pl-8 text-2xl font-bold h-14"
+                          />
+                        </div>
+                      </div>
+                      <div>
+                        <Label htmlFor="condition" className="text-base font-medium">Condition</Label>
+                        <Input
+                          id="condition"
+                          value={editForm.condition}
+                          onChange={(e) => setEditForm(prev => ({ ...prev, condition: e.target.value }))}
+                          className="mt-2 text-lg h-14"
+                        />
+                      </div>
                     </div>
-                    <div className="flex items-center space-x-2 pt-6">
-                      <Switch
-                        checked={editForm.forSale}
-                        onCheckedChange={(checked) => setEditForm(prev => ({ ...prev, forSale: checked }))}
-                      />
-                      <Label>List for sale</Label>
+                    
+                    <div className="flex items-center space-x-6">
+                      <div className="flex items-center space-x-2">
+                        <Switch
+                          id="forSale"
+                          checked={editForm.forSale}
+                          onCheckedChange={(checked) => setEditForm(prev => ({ ...prev, forSale: checked }))}
+                        />
+                        <Label htmlFor="forSale" className="text-base">Listed for Sale</Label>
+                      </div>
+                      <div className="flex items-center space-x-2">
+                        <Switch
+                          id="forTrade"
+                          checked={editForm.forTrade}
+                          onCheckedChange={(checked) => setEditForm(prev => ({ ...prev, forTrade: checked }))}
+                        />
+                        <Label htmlFor="forTrade" className="text-base">Available for Trade</Label>
+                      </div>
                     </div>
                   </div>
                 ) : (
-                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                    <div className="text-center p-4 bg-green-50 rounded-lg">
-                      <div className="text-2xl font-bold text-green-600">
-                        ${((card.salePrice || card.estimatedValue || 0) / 100).toFixed(2)}
+                  <div className="space-y-6">
+                    {/* Key Metrics */}
+                    <div className="grid grid-cols-3 gap-6 text-center">
+                      <div className="space-y-2">
+                        <div className="text-5xl font-bold text-blue-600">
+                          {card.quantity}
+                        </div>
+                        <div className="text-sm font-medium text-muted-foreground uppercase tracking-wide">
+                          In Stock
+                        </div>
                       </div>
-                      <div className="text-sm text-muted-foreground">Current Price</div>
+                      
+                      <div className="space-y-2">
+                        <div className="text-5xl font-bold text-green-600">
+                          ${((card.salePrice || card.estimatedValue || 0) / 100).toFixed(2)}
+                        </div>
+                        <div className="text-sm font-medium text-muted-foreground uppercase tracking-wide">
+                          Sale Price
+                        </div>
+                      </div>
+                      
+                      <div className="space-y-2">
+                        <div className="text-5xl font-bold text-purple-600">
+                          ${(((card.salePrice || card.estimatedValue || 0) / 100) * card.quantity).toFixed(2)}
+                        </div>
+                        <div className="text-sm font-medium text-muted-foreground uppercase tracking-wide">
+                          Total Value
+                        </div>
+                      </div>
                     </div>
-                    <div className="text-center p-4 bg-blue-50 rounded-lg">
-                      <div className="text-2xl font-bold text-blue-600">
-                        ${((card.estimatedValue || 0) / 100).toFixed(2)}
-                      </div>
-                      <div className="text-sm text-muted-foreground">Market Value</div>
-                    </div>
-                    <div className="text-center p-4 bg-purple-50 rounded-lg">
-                      <div className="text-2xl font-bold text-purple-600">
-                        ${(((card.salePrice || card.estimatedValue || 0) / 100) * card.quantity).toFixed(2)}
-                      </div>
-                      <div className="text-sm text-muted-foreground">Total Value</div>
+                    
+                    {/* Status Badges */}
+                    <div className="flex justify-center space-x-4">
+                      <Badge 
+                        variant={card.forSale ? "default" : "secondary"} 
+                        className="px-4 py-2 text-sm font-medium"
+                      >
+                        {card.forSale ? "Listed for Sale" : "Not Listed"}
+                      </Badge>
+                      {card.forTrade && (
+                        <Badge variant="outline" className="px-4 py-2 text-sm font-medium">
+                          Available for Trade
+                        </Badge>
+                      )}
+                      <Badge variant="outline" className="px-4 py-2 text-sm font-medium">
+                        {card.condition || 'Condition Not Set'}
+                      </Badge>
                     </div>
                   </div>
                 )}
@@ -368,28 +424,7 @@ export default function ProductDetails() {
                         className="mt-1"
                       />
                     </div>
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                      <div>
-                        <Label htmlFor="quantity">Quantity</Label>
-                        <Input
-                          id="quantity"
-                          type="number"
-                          min="0"
-                          value={editForm.quantity}
-                          onChange={(e) => setEditForm(prev => ({ ...prev, quantity: e.target.value }))}
-                          className="mt-1"
-                        />
-                      </div>
-                      <div>
-                        <Label htmlFor="condition">Condition</Label>
-                        <Input
-                          id="condition"
-                          value={editForm.condition}
-                          onChange={(e) => setEditForm(prev => ({ ...prev, condition: e.target.value }))}
-                          className="mt-1"
-                        />
-                      </div>
-                    </div>
+
                     <div>
                       <Label htmlFor="description">Description</Label>
                       <Textarea
