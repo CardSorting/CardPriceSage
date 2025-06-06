@@ -1,7 +1,6 @@
 // Infrastructure Repository - Adapts domain to storage layer
 import { ICardAnalysisRepository } from '../../application/handlers/AnalyzeCardHandler';
 import { storage } from '../../storage';
-import { CollectionService } from '../../services/CollectionService';
 
 export class CardAnalysisRepository implements ICardAnalysisRepository {
   async save(analysis: any, userId?: string, imageData?: { buffer: Buffer, mimeType: string }): Promise<any> {
@@ -33,43 +32,8 @@ export class CardAnalysisRepository implements ICardAnalysisRepository {
 
     const savedAnalysis = await storage.createCardAnalysis(insertData);
 
-    // Automatically add the analyzed card to user's inventory using CollectionService
-    if (userId) {
-      try {
-        const collectionService = CollectionService.getInstance();
-        
-        const cardData = {
-          name: analysis.card.name,
-          set: analysis.card.set,
-          number: analysis.card.number,
-          rarity: analysis.card.rarity,
-          condition: analysis.card.condition,
-          game: analysis.card.game,
-          language: analysis.card.language || 'en',
-          year: analysis.card.year
-        };
-
-        const pricingData = {
-          current: analysis.pricing.current,
-          range: analysis.pricing.range,
-          confidence: analysis.pricing.confidence,
-          sources: analysis.pricing.sources
-        };
-
-        await collectionService.addCardToCollection(
-          userId,
-          cardData,
-          pricingData,
-          savedAnalysis.id,
-          imageData ? imageData.buffer.toString('base64') : undefined
-        );
-
-        console.log(`Card "${analysis.card.name}" automatically added to user's collection via CollectionService`);
-      } catch (collectionError) {
-        console.error("Failed to add card to collection after analysis:", collectionError);
-        // Continue with analysis response even if collection save fails
-      }
-    }
+    // Note: Card inventory management is handled in the main routes.ts file
+    // This ensures cards are added to seller inventory with proper forSale flags
 
     return {
       id: savedAnalysis.id,
