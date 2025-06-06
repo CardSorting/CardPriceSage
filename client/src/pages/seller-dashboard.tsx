@@ -69,16 +69,18 @@ interface NavItem {
 }
 
 // Valid sections for routing
-const VALID_SECTIONS = ['products', 'orders', 'settings'];
+const VALID_SECTIONS = ['unsorted', 'sorted', 'listings', 'orders', 'settings'];
 
-// Simplified navigation configuration
+// Navigation configuration with inventory organization
 const navigationItems: NavItem[] = [
   {
     id: 'inventory',
     label: 'Inventory',
     icon: Package,
     children: [
-      { id: 'products', label: 'Products', icon: Package }
+      { id: 'unsorted', label: 'Unsorted Cards', icon: AlertTriangle },
+      { id: 'sorted', label: 'Sorted by Game', icon: Package },
+      { id: 'listings', label: 'Active Listings', icon: ShoppingCart }
     ]
   },
   {
@@ -113,7 +115,7 @@ function SellerDashboard() {
   const getCurrentSection = (): string => {
     const pathSegments = location.split('/');
     const section = pathSegments[2]; // /manage/section
-    return VALID_SECTIONS.includes(section) ? section : 'products';
+    return VALID_SECTIONS.includes(section) ? section : 'unsorted';
   };
 
   const [activeSection, setActiveSection] = useState(getCurrentSection());
@@ -184,15 +186,21 @@ function SellerDashboard() {
     toggleListingMutation.mutate({ cardId, forSale });
   };
 
+  // Separate cards by status for metrics and display
+  const unsortedCards = userCards.filter(card => !card.game || card.game === '' || card.game === 'Unknown');
+  const sortedCards = userCards.filter(card => card.game && card.game !== '' && card.game !== 'Unknown');
+  const listedCards = userCards.filter(card => card.forSale);
+
   // Calculate metrics from real data (prices stored in cents, convert to dollars)
   const metrics = {
     totalCards: userCards.reduce((sum, card) => sum + card.quantity, 0),
     totalValue: userCards.reduce((sum, card) => sum + ((card.estimatedValue || 0) / 100) * card.quantity, 0),
-    forSaleCards: userCards.filter(card => card.forSale).reduce((sum, card) => sum + card.quantity, 0),
-    forSaleValue: userCards.filter(card => card.forSale)
-      .reduce((sum, card) => sum + (((card.salePrice || card.estimatedValue || 0) / 100) * card.quantity), 0),
+    unsortedCards: unsortedCards.length,
+    sortedCards: sortedCards.length,
+    forSaleCards: listedCards.reduce((sum, card) => sum + card.quantity, 0),
+    forSaleValue: listedCards.reduce((sum, card) => sum + (((card.salePrice || card.estimatedValue || 0) / 100) * card.quantity), 0),
     lowStockCards: userCards.filter(card => card.quantity <= 2).length,
-    games: [...new Set(userCards.map(card => card.game))].length
+    games: Array.from(new Set(sortedCards.map(card => card.game))).filter(Boolean).length
   };
 
   if (!isAuthenticated) {
@@ -483,11 +491,13 @@ function DesktopSidebar(props: Parameters<typeof MobileSidebar>[0]) {
 // Helper functions
 function getSectionTitle(section: string): string {
   const titles: Record<string, string> = {
-    products: 'Products',
+    unsorted: 'Unsorted Cards',
+    sorted: 'Sorted by Game',
+    listings: 'Active Listings',
     orders: 'Orders',
     settings: 'Settings'
   };
-  return titles[section] || 'Products';
+  return titles[section] || 'Unsorted Cards';
 }
 
 function renderSectionContent(
@@ -509,15 +519,24 @@ function renderSectionContent(
     );
   }
 
+  // Filter cards for each section
+  const unsortedCards = cards.filter(card => !card.game || card.game === '' || card.game === 'Unknown');
+  const sortedCards = cards.filter(card => card.game && card.game !== '' && card.game !== 'Unknown');
+  const listedCards = cards.filter(card => card.forSale);
+
   switch (section) {
-    case 'products':
-      return <ProductsContent cards={cards} viewMode={viewMode} setViewMode={setViewMode} />;
+    case 'unsorted':
+      return <UnsortedCardsContent cards={unsortedCards} viewMode={viewMode} setViewMode={setViewMode} />;
+    case 'sorted':
+      return <SortedCardsContent cards={sortedCards} viewMode={viewMode} setViewMode={setViewMode} />;
+    case 'listings':
+      return <ActiveListingsContent cards={listedCards} viewMode={viewMode} setViewMode={setViewMode} />;
     case 'orders':
       return <OrdersContent cards={cards} metrics={metrics} />;
     case 'settings':
       return <SettingsContent />;
     default:
-      return <ProductsContent cards={cards} viewMode={viewMode} setViewMode={setViewMode} />;
+      return <UnsortedCardsContent cards={unsortedCards} viewMode={viewMode} setViewMode={setViewMode} />;
   }
 }
 
