@@ -543,20 +543,67 @@ function ProductsContent({ cards, viewMode, setViewMode }: {
               <Link key={card.id} href={`/manage/product/${card.id}`}>
                 <Card className="overflow-hidden hover:shadow-md transition-shadow cursor-pointer">
                   <CardContent className="p-4">
-                    <div className="space-y-3">
-                      <div>
-                        <h3 className="font-medium text-sm truncate">{card.cardName}</h3>
-                        <p className="text-xs text-gray-500">{card.game}</p>
+                    <div className="space-y-4">
+                      {/* Card Image */}
+                      {card.cardImage ? (
+                        <div className="aspect-[3/4] bg-gray-100 rounded-lg overflow-hidden">
+                          <img 
+                            src={`data:image/jpeg;base64,${card.cardImage}`}
+                            alt={card.cardName}
+                            className="w-full h-full object-cover"
+                          />
+                        </div>
+                      ) : (
+                        <div className="aspect-[3/4] bg-gray-100 rounded-lg flex items-center justify-center">
+                          <Package className="h-8 w-8 text-gray-400" />
+                        </div>
+                      )}
+
+                      {/* Card Info */}
+                      <div className="space-y-2">
+                        <h3 className="font-semibold text-sm truncate text-gray-900 dark:text-white">
+                          {card.cardName}
+                        </h3>
+                        <p className="text-xs text-gray-500 truncate">{card.game} • {card.setName}</p>
                       </div>
-                      <div className="flex justify-between text-xs">
-                        <span>Qty: {card.quantity}</span>
-                        <span className="font-bold text-green-600">
-                          ${(((card.estimatedValue || 0) / 100) * card.quantity).toFixed(2)}
-                        </span>
+
+                      {/* Key Metrics Grid */}
+                      <div className="grid grid-cols-2 gap-3 text-center">
+                        <div className="space-y-1">
+                          <div className="text-2xl font-bold text-blue-600">
+                            {card.quantity}
+                          </div>
+                          <div className="text-xs text-gray-500 uppercase tracking-wide">
+                            Stock
+                          </div>
+                        </div>
+                        <div className="space-y-1">
+                          <div className="text-2xl font-bold text-green-600">
+                            ${((card.salePrice || card.estimatedValue || 0) / 100).toFixed(2)}
+                          </div>
+                          <div className="text-xs text-gray-500 uppercase tracking-wide">
+                            Price
+                          </div>
+                        </div>
                       </div>
+
+                      {/* Total Value */}
+                      <div className="text-center bg-purple-50 dark:bg-purple-900/20 rounded-lg py-3">
+                        <div className="text-xl font-bold text-purple-600">
+                          ${(((card.salePrice || card.estimatedValue || 0) / 100) * card.quantity).toFixed(2)}
+                        </div>
+                        <div className="text-xs text-purple-600 uppercase tracking-wide font-medium">
+                          Total Value
+                        </div>
+                      </div>
+
+                      {/* Status */}
                       <div className="flex justify-center">
-                        <Badge variant={card.forSale ? "default" : "secondary"} className="text-xs">
-                          {card.forSale ? "Listed" : "Inventory"}
+                        <Badge 
+                          variant={card.forSale ? "default" : "secondary"} 
+                          className="text-xs px-3 py-1"
+                        >
+                          {card.forSale ? "Listed for Sale" : "In Inventory"}
                         </Badge>
                       </div>
                     </div>
@@ -566,22 +613,88 @@ function ProductsContent({ cards, viewMode, setViewMode }: {
             ) : (
               <Link key={card.id} href={`/manage/product/${card.id}`}>
                 <Card className="hover:shadow-md transition-shadow cursor-pointer">
-                  <CardContent className="p-4">
-                    <div className="flex items-center justify-between">
+                  <CardContent className="p-6">
+                    <div className="flex items-center space-x-6">
+                      {/* Card Image */}
+                      <div className="flex-shrink-0">
+                        {card.cardImage ? (
+                          <div className="w-16 h-20 bg-gray-100 rounded-lg overflow-hidden">
+                            <img 
+                              src={`data:image/jpeg;base64,${card.cardImage}`}
+                              alt={card.cardName}
+                              className="w-full h-full object-cover"
+                            />
+                          </div>
+                        ) : (
+                          <div className="w-16 h-20 bg-gray-100 rounded-lg flex items-center justify-center">
+                            <Package className="h-6 w-6 text-gray-400" />
+                          </div>
+                        )}
+                      </div>
+
+                      {/* Card Info */}
                       <div className="flex-1 min-w-0">
-                        <h3 className="font-medium text-sm truncate">{card.cardName}</h3>
+                        <h3 className="font-semibold text-lg truncate text-gray-900 dark:text-white">
+                          {card.cardName}
+                        </h3>
                         <div className="flex items-center space-x-4 mt-1">
-                          <span className="text-xs text-gray-500">{card.game}</span>
-                          <span className="text-xs text-gray-500">Qty: {card.quantity}</span>
+                          <span className="text-sm text-gray-600 dark:text-gray-300">{card.game}</span>
+                          <span className="text-sm text-gray-600 dark:text-gray-300">{card.setName}</span>
+                          <span className="text-sm text-gray-600 dark:text-gray-300">#{card.cardNumber || 'N/A'}</span>
+                        </div>
+                        <div className="mt-2">
+                          <Badge variant="outline" className="text-xs">
+                            {card.condition || 'Condition not set'}
+                          </Badge>
                         </div>
                       </div>
-                      <div className="text-right ml-4">
-                        <div className="font-bold text-green-600 text-sm">
-                          ${((((card.forSale ? card.salePrice : card.estimatedValue) || 0) / 100) * card.quantity).toFixed(2)}
+
+                      {/* Key Metrics */}
+                      <div className="flex items-center space-x-8">
+                        {/* Quantity */}
+                        <div className="text-center">
+                          <div className="text-3xl font-bold text-blue-600">
+                            {card.quantity}
+                          </div>
+                          <div className="text-xs text-gray-500 uppercase tracking-wide">
+                            In Stock
+                          </div>
                         </div>
-                        <Badge variant={card.forSale ? "default" : "secondary"} className="text-xs mt-1">
-                          {card.forSale ? "Listed" : "Inventory"}
-                        </Badge>
+
+                        {/* Sale Price */}
+                        <div className="text-center">
+                          <div className="text-3xl font-bold text-green-600">
+                            ${((card.salePrice || card.estimatedValue || 0) / 100).toFixed(2)}
+                          </div>
+                          <div className="text-xs text-gray-500 uppercase tracking-wide">
+                            Each
+                          </div>
+                        </div>
+
+                        {/* Total Value */}
+                        <div className="text-center">
+                          <div className="text-3xl font-bold text-purple-600">
+                            ${(((card.salePrice || card.estimatedValue || 0) / 100) * card.quantity).toFixed(2)}
+                          </div>
+                          <div className="text-xs text-gray-500 uppercase tracking-wide">
+                            Total
+                          </div>
+                        </div>
+
+                        {/* Status */}
+                        <div className="text-center">
+                          <Badge 
+                            variant={card.forSale ? "default" : "secondary"}
+                            className="px-3 py-1 text-sm font-medium"
+                          >
+                            {card.forSale ? "Listed" : "Inventory"}
+                          </Badge>
+                          {card.forTrade && (
+                            <Badge variant="outline" className="px-3 py-1 text-sm font-medium mt-1 block">
+                              For Trade
+                            </Badge>
+                          )}
+                        </div>
                       </div>
                     </div>
                   </CardContent>
