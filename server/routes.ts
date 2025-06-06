@@ -438,6 +438,52 @@ async function searchTCGPlayerPrices(cardData: any) {
     };
   }
 
+  // Use the initialized web scraping service directly
+  if (webScrapingService) {
+    try {
+      const searchQuery = {
+        cardName: cardData.name,
+        setName: cardData.set,
+        cardNumber: cardData.number,
+        game: cardData.game,
+        condition: cardData.condition
+      };
+      
+      const searchResults = await webScrapingService.searchCardPricing(searchQuery);
+      
+      // Extract authentic scraped pricing from enhanced results
+      for (const result of searchResults) {
+        if (result.description?.includes('Market $')) {
+          const marketPriceMatch = result.description.match(/Market \$?([\d,]+\.?\d*)/i);
+          
+          if (marketPriceMatch) {
+            const marketPrice = parseFloat(marketPriceMatch[1].replace(/,/g, ''));
+            console.log(`Using authentic market price: $${marketPrice.toFixed(2)}`);
+            
+            return {
+              current: marketPrice,
+              range: {
+                low: marketPrice,
+                high: marketPrice
+              },
+              confidence: 98,
+              sources: [{
+                platform: 'TCGPlayer',
+                price: marketPrice,
+                date: new Date().toISOString().split('T')[0],
+                condition: cardData.condition || 'Near Mint',
+                url: result.url,
+                confidence: 98
+              }]
+            };
+          }
+        }
+      }
+    } catch (error) {
+      console.error("Web scraping failed:", error);
+    }
+  }
+
   // Enhanced search strategy to find pricing discussions and comparisons
   let queries = [];
   
