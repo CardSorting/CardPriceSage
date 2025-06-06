@@ -8,6 +8,7 @@ import { useAuth } from "@/hooks/useAuth";
 import Home from "@/pages/home";
 import Collection from "@/pages/collection";
 import SellerDashboard from "@/pages/seller-dashboard";
+import ProductDetails from "@/pages/product-details";
 import Landing from "@/pages/landing";
 import NotFound from "@/pages/not-found";
 
@@ -37,6 +38,7 @@ function Router() {
           <Route path="/collection" component={Collection} />
           <Route path="/manage" component={SellerDashboard} />
           <Route path="/manage/:section" component={SellerDashboard} />
+          <Route path="/manage/product/:id" component={ProductDetails} />
         </>
       )}
     </Switch>
