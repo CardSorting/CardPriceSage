@@ -116,9 +116,13 @@ export const userCards = pgTable("user_cards", {
   personalNotes: text("personal_notes"),
   acquiredDate: timestamp("acquired_date").defaultNow(),
   estimatedValue: integer("estimated_value"), // in cents
+  salePrice: integer("sale_price"), // in cents - price when listed for sale
   forTrade: boolean("for_trade").default(false),
   forSale: boolean("for_sale").default(false),
   cardImage: text("card_image"), // Base64 encoded image from analysis
+  game: varchar("game", { length: 100 }),
+  setName: varchar("set_name", { length: 200 }),
+  rarity: varchar("rarity", { length: 100 }),
   createdAt: timestamp("created_at").defaultNow().notNull(),
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
 });

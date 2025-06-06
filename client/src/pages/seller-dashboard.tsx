@@ -152,13 +152,13 @@ function SellerDashboard() {
     setExpandedSections(newExpanded);
   };
 
-  // Calculate metrics from real data
+  // Calculate metrics from real data (convert cents to dollars)
   const metrics = {
     totalCards: userCards.reduce((sum, card) => sum + card.quantity, 0),
-    totalValue: userCards.reduce((sum, card) => sum + (card.estimatedValue || 0) * card.quantity, 0),
+    totalValue: userCards.reduce((sum, card) => sum + ((card.estimatedValue || 0) / 100) * card.quantity, 0),
     forSaleCards: userCards.filter(card => card.forSale).reduce((sum, card) => sum + card.quantity, 0),
     forSaleValue: userCards.filter(card => card.forSale)
-      .reduce((sum, card) => sum + (card.salePrice || card.estimatedValue || 0) * card.quantity, 0),
+      .reduce((sum, card) => sum + (((card.salePrice || card.estimatedValue || 0) / 100) * card.quantity), 0),
     lowStockCards: userCards.filter(card => card.quantity <= 2).length,
     games: [...new Set(userCards.map(card => card.game))].length
   };
@@ -582,7 +582,7 @@ function ProductsContent({ cards, viewMode, setViewMode }: {
                     </div>
                     <div className="text-right ml-4">
                       <div className="font-bold text-green-600 text-sm">
-                        ${((card.estimatedValue || 0) * card.quantity).toFixed(2)}
+                        ${(((card.forSale ? card.salePrice : card.estimatedValue) || 0) / 100 * card.quantity).toFixed(2)}
                       </div>
                       <Badge variant={card.forSale ? "default" : "secondary"} className="text-xs mt-1">
                         {card.forSale ? "Listed" : "Inventory"}
