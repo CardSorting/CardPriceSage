@@ -428,7 +428,15 @@ If information is not clearly visible, use "Unknown" rather than guessing, but p
     try {
       const userId = req.user.claims.sub;
       const userCards = await storage.getUserCards(userId);
-      res.json(userCards);
+      
+      // Filter by game if specified
+      const gameFilter = req.query.game as string;
+      if (gameFilter) {
+        const filteredCards = userCards.filter(card => card.game === gameFilter);
+        res.json(filteredCards);
+      } else {
+        res.json(userCards);
+      }
     } catch (error: any) {
       console.error("Failed to get user cards:", error);
       res.status(500).json({ error: "Failed to fetch cards" });

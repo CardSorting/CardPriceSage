@@ -23,7 +23,8 @@ import {
   List,
   AlertTriangle,
   CheckCircle,
-  MoreHorizontal
+  MoreHorizontal,
+  ArrowRight
 } from 'lucide-react';
 
 interface UserCard {
@@ -433,8 +434,8 @@ function renderSectionContent(
   switch (section) {
     case 'unsorted':
       return <UnsortedCardsContent cards={unsortedCards} viewMode={viewMode} setViewMode={setViewMode} />;
-    case 'sorted':
-      return <SortedCardsContent cards={sortedCards} viewMode={viewMode} setViewMode={setViewMode} />;
+    case 'games':
+      return <GamesRedirectContent cards={sortedCards} />;
     case 'listings':
       return <ActiveListingsContent cards={listedCards} viewMode={viewMode} setViewMode={setViewMode} />;
     case 'orders':
@@ -479,233 +480,63 @@ function UnsortedCardsContent({ cards, viewMode, setViewMode }: {
   );
 }
 
-function SortedCardsContent({ cards, viewMode, setViewMode }: { 
-  cards: UserCard[]; 
-  viewMode: 'grid' | 'list';
-  setViewMode: (mode: 'grid' | 'list') => void;
-}) {
-  // Get unique values for filters and calculate default game
-  const games = Array.from(new Set(cards.map(card => card.game).filter(Boolean))).sort();
-  
-  // Find the most common game to use as default (for performance)
-  const gameCardCounts = games.map(game => ({
-    game,
-    count: cards.filter(card => card.game === game).length
-  }));
-  const defaultGame = gameCardCounts.length > 0 
-    ? gameCardCounts.sort((a, b) => b.count - a.count)[0].game 
-    : 'all';
-
-  const [selectedGame, setSelectedGame] = useState<string>(defaultGame);
-  const [sortBy, setSortBy] = useState<string>('game');
-  const [conditionFilter, setConditionFilter] = useState<string>('all');
-  const [listingFilter, setListingFilter] = useState<string>('all');
-  const conditions = Array.from(new Set(cards.map(card => card.condition).filter(Boolean))).sort();
-
-  // Apply filters
-  const filteredCards = cards.filter(card => {
-    if (selectedGame !== 'all' && card.game !== selectedGame) return false;
-    if (conditionFilter !== 'all' && card.condition !== conditionFilter) return false;
-    if (listingFilter === 'listed' && !card.forSale) return false;
-    if (listingFilter === 'unlisted' && card.forSale) return false;
-    return true;
-  });
-
-  // Sort cards
-  const sortedCards = [...filteredCards].sort((a, b) => {
-    switch (sortBy) {
-      case 'name':
-        return a.cardName.localeCompare(b.cardName);
-      case 'value':
-        return (b.estimatedValue || 0) - (a.estimatedValue || 0);
-      case 'quantity':
-        return b.quantity - a.quantity;
-      case 'condition':
-        return a.condition.localeCompare(b.condition);
-      case 'game':
-      default:
-        return (a.game || '').localeCompare(b.game || '');
-    }
-  });
-
-  // Group cards by game for display
-  const gameGroups = sortedCards.reduce((groups, card) => {
+function GamesRedirectContent({ cards }: { cards: UserCard[] }) {
+  // Calculate game statistics for overview
+  const gameGroups = cards.reduce((groups, card) => {
     const game = card.game || 'Unknown';
     if (!groups[game]) groups[game] = [];
     groups[game].push(card);
     return groups;
   }, {} as Record<string, UserCard[]>);
 
+  const gameStats = Object.entries(gameGroups).map(([game, gameCards]) => ({
+    game,
+    count: gameCards.length,
+    totalCards: gameCards.reduce((sum, card) => sum + card.quantity, 0),
+    totalValue: gameCards.reduce((sum, card) => sum + ((card.estimatedValue || 0) / 100) * card.quantity, 0)
+  })).sort((a, b) => b.totalValue - a.totalValue);
+
   return (
     <div className="space-y-6">
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-        <div>
-          <h2 className="text-lg font-semibold">
-            Sorted by Game ({filteredCards.length})
-            {selectedGame !== 'all' && (
-              <span className="text-blue-600 ml-2">• {selectedGame}</span>
-            )}
-          </h2>
-          <p className="text-sm text-gray-500">
-            {selectedGame === 'all' 
-              ? 'Cards organized by their respective games' 
-              : `Showing ${selectedGame} cards for optimized performance`
-            }
-          </p>
-        </div>
-        <ViewModeToggle viewMode={viewMode} setViewMode={setViewMode} />
-      </div>
-
-      {/* Filters */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4 p-4 bg-gray-50 dark:bg-gray-800 rounded-lg">
-        <div>
-          <label className="block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1">Game</label>
-          <select 
-            value={selectedGame} 
-            onChange={(e) => setSelectedGame(e.target.value)}
-            className="w-full px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-700 focus:ring-2 focus:ring-blue-500"
-          >
-            <option value="all">All Games ({cards.length}) - May be slower</option>
-            {games.map(game => (
-              <option key={game} value={game}>
-                {game} ({cards.filter(card => card.game === game).length})
-              </option>
-            ))}
-          </select>
-        </div>
-
-        <div>
-          <label className="block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1">Condition</label>
-          <select 
-            value={conditionFilter} 
-            onChange={(e) => setConditionFilter(e.target.value)}
-            className="w-full px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-700 focus:ring-2 focus:ring-blue-500"
-          >
-            <option value="all">All Conditions</option>
-            {conditions.map(condition => (
-              <option key={condition} value={condition}>
-                {condition} ({cards.filter(card => card.condition === condition).length})
-              </option>
-            ))}
-          </select>
-        </div>
-
-        <div>
-          <label className="block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1">Listing Status</label>
-          <select 
-            value={listingFilter} 
-            onChange={(e) => setListingFilter(e.target.value)}
-            className="w-full px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-700 focus:ring-2 focus:ring-blue-500"
-          >
-            <option value="all">All Cards</option>
-            <option value="listed">Listed for Sale ({cards.filter(card => card.forSale).length})</option>
-            <option value="unlisted">Not Listed ({cards.filter(card => !card.forSale).length})</option>
-          </select>
-        </div>
-
-        <div>
-          <label className="block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1">Sort By</label>
-          <select 
-            value={sortBy} 
-            onChange={(e) => setSortBy(e.target.value)}
-            className="w-full px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-700 focus:ring-2 focus:ring-blue-500"
-          >
-            <option value="game">Game</option>
-            <option value="name">Card Name</option>
-            <option value="value">Highest Value</option>
-            <option value="quantity">Most Quantity</option>
-            <option value="condition">Condition</option>
-          </select>
-        </div>
-
-        <div className="flex items-end">
-          <Button 
-            variant="outline" 
-            size="sm"
-            onClick={() => {
-              setSelectedGame(defaultGame);
-              setSortBy('game');
-              setConditionFilter('all');
-              setListingFilter('all');
-            }}
-            className="text-xs"
-          >
-            Reset Filters
+      <div className="text-center py-8">
+        <Package className="h-16 w-16 text-blue-600 mx-auto mb-4" />
+        <h2 className="text-2xl font-bold text-gray-900 dark:text-gray-100 mb-2">
+          Game Collections Moved!
+        </h2>
+        <p className="text-gray-500 dark:text-gray-400 mb-6 max-w-md mx-auto">
+          For better performance, each game now has its own dedicated page. Browse your collection by game for faster loading.
+        </p>
+        <Link href="/games">
+          <Button size="lg" className="mb-4">
+            <ArrowRight className="h-5 w-5 mr-2" />
+            View Game Collections
           </Button>
-        </div>
+        </Link>
       </div>
 
-      {filteredCards.length === 0 ? (
-        <Card>
-          <CardContent className="text-center py-12">
-            {cards.length === 0 ? (
-              <>
-                <Package className="h-12 w-12 text-gray-400 mx-auto mb-4" />
-                <h3 className="text-lg font-medium text-gray-900 dark:text-gray-100 mb-2">No sorted cards yet</h3>
-                <p className="text-gray-500 dark:text-gray-400">
-                  Cards will appear here once you assign them to specific games.
-                </p>
-              </>
-            ) : (
-              <>
-                <AlertTriangle className="h-12 w-12 text-gray-400 mx-auto mb-4" />
-                <h3 className="text-lg font-medium text-gray-900 dark:text-gray-100 mb-2">No cards match filters</h3>
-                <p className="text-gray-500 dark:text-gray-400">
-                  Try adjusting your filter criteria to see more cards.
-                </p>
-              </>
-            )}
-          </CardContent>
-        </Card>
-      ) : (
-        <div className="space-y-6">
-          {selectedGame === 'all' ? (
-            // Show grouped by game when viewing all games
-            Object.entries(gameGroups).map(([game, gameCards]) => (
-              <div key={game}>
-                <div className="flex items-center justify-between mb-3">
-                  <div className="flex items-center space-x-3">
-                    <h3 className="text-md font-medium text-gray-900 dark:text-gray-100">{game}</h3>
-                    <Badge variant="secondary">{gameCards.length} cards</Badge>
-                    <div className="text-xs text-gray-500">
-                      Total Value: ${gameCards.reduce((sum, card) => sum + ((card.estimatedValue || 0) / 100) * card.quantity, 0).toFixed(2)}
+      {gameStats.length > 0 && (
+        <div className="space-y-4">
+          <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100">Quick Access</h3>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            {gameStats.slice(0, 6).map((stat) => (
+              <Link key={stat.game} href={`/game/${encodeURIComponent(stat.game)}`}>
+                <Card className="hover:shadow-md transition-shadow cursor-pointer">
+                  <CardContent className="p-4">
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <h4 className="font-medium text-gray-900 dark:text-gray-100">{stat.game}</h4>
+                        <p className="text-sm text-gray-500">{stat.totalCards} cards</p>
+                      </div>
+                      <div className="text-right">
+                        <p className="font-semibold text-green-600">${stat.totalValue.toFixed(2)}</p>
+                        <ArrowRight className="h-4 w-4 text-gray-400 ml-auto" />
+                      </div>
                     </div>
-                  </div>
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => setSelectedGame(game)}
-                    className="text-xs"
-                  >
-                    View All {game} →
-                  </Button>
-                </div>
-                <CardGrid cards={gameCards} viewMode={viewMode} showSortingActions={false} />
-              </div>
-            ))
-          ) : (
-            // Show flat list when filtering by specific game
-            <div>
-              <div className="flex items-center justify-between mb-4">
-                <div className="flex items-center space-x-3">
-                  <h3 className="text-md font-medium text-gray-900 dark:text-gray-100">{selectedGame}</h3>
-                  <Badge variant="secondary">{filteredCards.length} cards</Badge>
-                  <div className="text-xs text-gray-500">
-                    Total Value: ${filteredCards.reduce((sum, card) => sum + ((card.estimatedValue || 0) / 100) * card.quantity, 0).toFixed(2)}
-                  </div>
-                </div>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => setSelectedGame('all')}
-                  className="text-xs"
-                >
-                  ← Back to All Games
-                </Button>
-              </div>
-              <CardGrid cards={filteredCards} viewMode={viewMode} showSortingActions={false} />
-            </div>
-          )}
+                  </CardContent>
+                </Card>
+              </Link>
+            ))}
+          </div>
         </div>
       )}
     </div>
