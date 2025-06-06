@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/hooks/useAuth";
 import { useToast } from "@/hooks/use-toast";
-import { Card } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -12,6 +12,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Switch } from "@/components/ui/switch";
 import { Separator } from "@/components/ui/separator";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Progress } from "@/components/ui/progress";
 import { 
   Package, 
   DollarSign, 
@@ -29,7 +31,28 @@ import {
   Star,
   Calendar,
   Grid3X3,
-  List
+  List,
+  Settings,
+  Download,
+  Upload,
+  Trash2,
+  Copy,
+  CheckCircle,
+  XCircle,
+  Clock,
+  Target,
+  ArrowUpRight,
+  ArrowDownRight,
+  Activity,
+  Zap,
+  Tag,
+  Layers,
+  Globe,
+  Camera,
+  FileText,
+  BarChart2,
+  PieChart,
+  RefreshCw
 } from "lucide-react";
 import { apiRequest } from "@/lib/queryClient";
 
@@ -57,6 +80,19 @@ interface CollectionStats {
   averageValue: number;
   topGames: Array<{ game: string; count: number; value: number }>;
   recentActivity: number;
+  lowStockCards: number;
+  soldThisMonth: number;
+  monthlyRevenue: number;
+  conversionRate: number;
+}
+
+interface InventoryAlert {
+  id: string;
+  type: 'low_stock' | 'price_change' | 'market_trend' | 'new_listing';
+  title: string;
+  description: string;
+  severity: 'high' | 'medium' | 'low';
+  timestamp: string;
 }
 
 function CollectionManagement() {
@@ -72,6 +108,10 @@ function CollectionManagement() {
   const [sortBy, setSortBy] = useState('name');
   const [selectedCard, setSelectedCard] = useState<UserCard | null>(null);
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
+  const [selectedCards, setSelectedCards] = useState<number[]>([]);
+  const [bulkAction, setBulkAction] = useState('');
+  const [showAlerts, setShowAlerts] = useState(true);
+  const [activeTab, setActiveTab] = useState('dashboard');
 
   const { data: userCards = [], isLoading } = useQuery<UserCard[]>({
     queryKey: ['/api/cards'],
@@ -118,11 +158,16 @@ function CollectionManagement() {
   });
 
   // Calculate collection statistics
+  const totalCards = userCards.reduce((sum, card) => sum + card.quantity, 0);
+  const forSaleCards = userCards.filter(card => card.forSale).reduce((sum, card) => sum + card.quantity, 0);
+  const totalValue = userCards.reduce((sum, card) => sum + (card.estimatedValue || 0) * card.quantity, 0);
+  const forSaleValue = userCards.filter(card => card.forSale).reduce((sum, card) => sum + (card.salePrice || card.estimatedValue || 0) * card.quantity, 0);
+  
   const collectionStats: CollectionStats = {
-    totalCards: userCards.reduce((sum, card) => sum + card.quantity, 0),
-    totalValue: userCards.reduce((sum, card) => sum + (card.estimatedValue || 0) * card.quantity, 0),
-    forSaleCards: userCards.filter(card => card.forSale).reduce((sum, card) => sum + card.quantity, 0),
-    forSaleValue: userCards.filter(card => card.forSale).reduce((sum, card) => sum + (card.salePrice || card.estimatedValue || 0) * card.quantity, 0),
+    totalCards,
+    totalValue,
+    forSaleCards,
+    forSaleValue,
     averageValue: userCards.length > 0 ? userCards.reduce((sum, card) => sum + (card.estimatedValue || 0), 0) / userCards.length : 0,
     topGames: Object.entries(
       userCards.reduce((acc, card) => {
@@ -135,6 +180,10 @@ function CollectionManagement() {
     recentActivity: userCards.filter(card => 
       new Date(card.updatedAt).getTime() > Date.now() - 7 * 24 * 60 * 60 * 1000
     ).length,
+    lowStockCards: userCards.filter(card => card.quantity <= 2).length,
+    soldThisMonth: 0, // Would come from sales tracking system
+    monthlyRevenue: 0, // Would come from sales tracking system  
+    conversionRate: totalCards > 0 ? (forSaleCards / totalCards) * 100 : 0,
   };
 
   // Filter and sort cards
@@ -169,17 +218,71 @@ function CollectionManagement() {
   gameSet.forEach(game => uniqueGames.push(game));
   conditionSet.forEach(condition => uniqueConditions.push(condition));
 
+  // Mock inventory alerts
+  const inventoryAlerts: InventoryAlert[] = [
+    {
+      id: '1',
+      type: 'low_stock',
+      title: 'Low Stock Alert',
+      description: `${collectionStats.lowStockCards} cards have low quantities (≤2)`,
+      severity: 'high',
+      timestamp: new Date().toISOString()
+    },
+    {
+      id: '2',
+      type: 'market_trend',
+      title: 'Market Opportunity',
+      description: 'Pokemon card values trending up by 15% this week',
+      severity: 'medium',
+      timestamp: new Date(Date.now() - 2 * 60 * 60 * 1000).toISOString()
+    }
+  ].filter(alert => {
+    if (alert.type === 'low_stock') return collectionStats.lowStockCards > 0;
+    return true;
+  });
+
   const handleEditCard = (card: UserCard) => {
     setSelectedCard(card);
     setIsEditDialogOpen(true);
   };
 
-  const handleBulkMarkForSale = () => {
-    const selectedIds = filteredCards.map(card => card.id);
+  const handleBulkAction = () => {
+    if (!bulkAction || selectedCards.length === 0) return;
+    
+    const updates: Partial<UserCard> = {};
+    switch (bulkAction) {
+      case 'mark_for_sale':
+        updates.forSale = true;
+        break;
+      case 'remove_from_sale':
+        updates.forSale = false;
+        break;
+      default:
+        return;
+    }
+    
     bulkUpdateMutation.mutate({
-      cardIds: selectedIds,
-      updates: { forSale: true }
+      cardIds: selectedCards,
+      updates
     });
+    setSelectedCards([]);
+    setBulkAction('');
+  };
+
+  const handleSelectCard = (cardId: number, checked: boolean) => {
+    if (checked) {
+      setSelectedCards([...selectedCards, cardId]);
+    } else {
+      setSelectedCards(selectedCards.filter(id => id !== cardId));
+    }
+  };
+
+  const handleSelectAll = (checked: boolean) => {
+    if (checked) {
+      setSelectedCards(filteredCards.map(card => card.id));
+    } else {
+      setSelectedCards([]);
+    }
   };
 
   if (!isAuthenticated) {
@@ -195,18 +298,86 @@ function CollectionManagement() {
 
   return (
     <div className="min-h-screen bg-gray-50 dark:bg-gray-900">
-      <div className="container mx-auto px-4 py-8">
-        {/* Header */}
-        <div className="mb-8">
-          <h1 className="text-3xl font-bold mb-2">Collection Management</h1>
-          <p className="text-muted-foreground">Manage your inventory and sales like a pro</p>
+      {/* Header */}
+      <div className="bg-white dark:bg-gray-800 border-b shadow-sm">
+        <div className="container mx-auto px-6 py-4">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center space-x-4">
+              <div className="flex items-center space-x-3">
+                <div className="w-10 h-10 bg-blue-600 rounded-lg flex items-center justify-center">
+                  <Package className="h-6 w-6 text-white" />
+                </div>
+                <div>
+                  <h1 className="text-2xl font-bold text-gray-900 dark:text-white">Seller Dashboard</h1>
+                  <p className="text-sm text-gray-600 dark:text-gray-300">Professional inventory management</p>
+                </div>
+              </div>
+            </div>
+            <div className="flex items-center space-x-4">
+              <Button variant="outline" size="sm">
+                <Download className="h-4 w-4 mr-2" />
+                Export
+              </Button>
+              <Button size="sm">
+                <Plus className="h-4 w-4 mr-2" />
+                Add Product
+              </Button>
+              <Button variant="ghost" size="sm">
+                <Settings className="h-4 w-4" />
+              </Button>
+            </div>
+          </div>
         </div>
+      </div>
 
-        <Tabs defaultValue="overview" className="space-y-6">
-          <TabsList className="grid w-full grid-cols-4">
-            <TabsTrigger value="overview" className="flex items-center gap-2">
+      <div className="container mx-auto px-6 py-6">
+        {/* Inventory Alerts */}
+        {inventoryAlerts.length > 0 && showAlerts && (
+          <div className="mb-6">
+            <div className="flex items-center justify-between mb-3">
+              <h2 className="text-lg font-semibold">Alerts & Notifications</h2>
+              <Button variant="ghost" size="sm" onClick={() => setShowAlerts(false)}>
+                <XCircle className="h-4 w-4" />
+              </Button>
+            </div>
+            <div className="grid gap-3">
+              {inventoryAlerts.map((alert) => (
+                <Card key={alert.id} className={`p-4 border-l-4 ${
+                  alert.severity === 'high' ? 'border-l-red-500 bg-red-50 dark:bg-red-900/20' :
+                  alert.severity === 'medium' ? 'border-l-yellow-500 bg-yellow-50 dark:bg-yellow-900/20' :
+                  'border-l-blue-500 bg-blue-50 dark:bg-blue-900/20'
+                }`}>
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center space-x-3">
+                      <div className={`p-2 rounded-full ${
+                        alert.severity === 'high' ? 'bg-red-100 dark:bg-red-900/40' :
+                        alert.severity === 'medium' ? 'bg-yellow-100 dark:bg-yellow-900/40' :
+                        'bg-blue-100 dark:bg-blue-900/40'
+                      }`}>
+                        {alert.type === 'low_stock' && <AlertTriangle className="h-4 w-4 text-red-600" />}
+                        {alert.type === 'market_trend' && <TrendingUp className="h-4 w-4 text-yellow-600" />}
+                        {alert.type === 'price_change' && <DollarSign className="h-4 w-4 text-blue-600" />}
+                      </div>
+                      <div>
+                        <h3 className="font-medium">{alert.title}</h3>
+                        <p className="text-sm text-gray-600 dark:text-gray-300">{alert.description}</p>
+                      </div>
+                    </div>
+                    <Button variant="ghost" size="sm">
+                      <Eye className="h-4 w-4" />
+                    </Button>
+                  </div>
+                </Card>
+              ))}
+            </div>
+          </div>
+        )}
+
+        <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
+          <TabsList className="grid w-full grid-cols-5">
+            <TabsTrigger value="dashboard" className="flex items-center gap-2">
               <BarChart3 className="h-4 w-4" />
-              Overview
+              Dashboard
             </TabsTrigger>
             <TabsTrigger value="inventory" className="flex items-center gap-2">
               <Package className="h-4 w-4" />
@@ -217,8 +388,12 @@ function CollectionManagement() {
               Sales
             </TabsTrigger>
             <TabsTrigger value="analytics" className="flex items-center gap-2">
-              <TrendingUp className="h-4 w-4" />
+              <PieChart className="h-4 w-4" />
               Analytics
+            </TabsTrigger>
+            <TabsTrigger value="insights" className="flex items-center gap-2">
+              <Activity className="h-4 w-4" />
+              Insights
             </TabsTrigger>
           </TabsList>
 
