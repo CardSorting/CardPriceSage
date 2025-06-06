@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
+import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet';
 
 // Icons
 import { 
@@ -21,7 +22,11 @@ import {
   DollarSign,
   BarChart3,
   Clock,
-  ChevronRight
+  ChevronRight,
+  Menu,
+  Home,
+  Settings,
+  AlertTriangle
 } from 'lucide-react';
 
 interface UserCard {
@@ -58,6 +63,7 @@ function GamesOverview() {
   const { isAuthenticated } = useAuth();
   const [searchQuery, setSearchQuery] = useState('');
   const [sortBy, setSortBy] = useState<'value' | 'cards' | 'activity'>('value');
+  const [sidebarOpen, setSidebarOpen] = useState(false);
 
   // Fetch all user cards
   const { data: userCards = [], isLoading } = useQuery<UserCard[]>({
@@ -146,107 +152,218 @@ function GamesOverview() {
 
   return (
     <div className="min-h-screen bg-white dark:bg-black">
-      {/* Apple-style Header */}
-      <div className="sticky top-0 z-50 bg-white/80 dark:bg-black/80 backdrop-blur-xl border-b border-gray-200 dark:border-gray-800">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex items-center justify-between h-16">
-            <div>
-              <h1 className="text-2xl font-semibold text-gray-900 dark:text-white">Collections</h1>
+      <div className="flex h-screen">
+        {/* Desktop Sidebar */}
+        <div className="hidden lg:flex w-64 bg-gray-50 dark:bg-gray-900 border-r border-gray-200 dark:border-gray-700">
+          <div className="flex flex-col w-full p-4">
+            <div className="flex items-center space-x-3 mb-8">
+              <Package className="h-8 w-8 text-blue-600" />
+              <span className="text-xl font-bold text-gray-900 dark:text-white">CardTracker</span>
             </div>
-            <div className="flex items-center space-x-3">
-              <div className="relative">
-                <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
-                <Input
-                  placeholder="Search games..."
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  className="pl-10 w-48 h-9 bg-gray-100 dark:bg-gray-900 border-0 focus:ring-2 focus:ring-blue-500"
-                />
+            
+            <nav className="flex-1">
+              <div className="space-y-1">
+                <Link href="/">
+                  <div className="flex items-center space-x-3 px-3 py-2 rounded-lg text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-800">
+                    <Home className="h-5 w-5" />
+                    <span>Home</span>
+                  </div>
+                </Link>
+                
+                <Link href="/manage/unsorted">
+                  <div className="flex items-center space-x-3 px-3 py-2 rounded-lg text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-800">
+                    <AlertTriangle className="h-5 w-5" />
+                    <span>Unsorted Cards</span>
+                  </div>
+                </Link>
+                
+                <Link href="/games">
+                  <div className="flex items-center space-x-3 px-3 py-2 rounded-lg bg-blue-100 dark:bg-blue-900 text-blue-600 dark:text-blue-400">
+                    <Package className="h-5 w-5" />
+                    <span>Game Collections</span>
+                  </div>
+                </Link>
+                
+                <Link href="/manage/listings">
+                  <div className="flex items-center space-x-3 px-3 py-2 rounded-lg text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-800">
+                    <ShoppingCart className="h-5 w-5" />
+                    <span>Active Listings</span>
+                  </div>
+                </Link>
+                
+                <Link href="/manage/settings">
+                  <div className="flex items-center space-x-3 px-3 py-2 rounded-lg text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-800">
+                    <Settings className="h-5 w-5" />
+                    <span>Settings</span>
+                  </div>
+                </Link>
               </div>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
-        {/* Summary Stats - Apple Card Style */}
-        <div className="mb-8">
-          <div className="bg-gradient-to-br from-blue-50 to-indigo-100 dark:from-blue-950 dark:to-indigo-950 rounded-2xl p-6 mb-6">
-            <div className="flex items-center justify-between mb-4">
-              <h2 className="text-lg font-semibold text-gray-900 dark:text-white">Portfolio Overview</h2>
-              <BarChart3 className="h-5 w-5 text-blue-600 dark:text-blue-400" />
-            </div>
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-              <div>
-                <p className="text-2xl font-bold text-gray-900 dark:text-white">{overallMetrics.totalGames}</p>
-                <p className="text-sm text-gray-600 dark:text-gray-400">Games</p>
-              </div>
-              <div>
-                <p className="text-2xl font-bold text-gray-900 dark:text-white">{overallMetrics.totalCards.toLocaleString()}</p>
-                <p className="text-sm text-gray-600 dark:text-gray-400">Cards</p>
-              </div>
-              <div>
-                <p className="text-2xl font-bold text-green-600 dark:text-green-400">${overallMetrics.totalValue.toLocaleString()}</p>
-                <p className="text-sm text-gray-600 dark:text-gray-400">Total Value</p>
-              </div>
-              <div>
-                <p className="text-2xl font-bold text-blue-600 dark:text-blue-400">{overallMetrics.totalListed}</p>
-                <p className="text-sm text-gray-600 dark:text-gray-400">Listed</p>
-              </div>
-            </div>
-          </div>
-
-          {/* Sort Controls */}
-          <div className="flex items-center space-x-2 mb-6">
-            <div className="flex bg-gray-100 dark:bg-gray-900 rounded-lg p-1">
-              {[
-                { key: 'value', label: 'Value', icon: DollarSign },
-                { key: 'cards', label: 'Cards', icon: Package },
-                { key: 'activity', label: 'Activity', icon: TrendingUp }
-              ].map(({ key, label, icon: Icon }) => (
-                <button
-                  key={key}
-                  onClick={() => setSortBy(key as any)}
-                  className={`flex items-center space-x-2 px-3 py-2 rounded-md text-sm font-medium transition-all ${
-                    sortBy === key
-                      ? 'bg-white dark:bg-gray-800 text-gray-900 dark:text-white shadow-sm'
-                      : 'text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-300'
-                  }`}
-                >
-                  <Icon className="h-4 w-4" />
-                  <span>{label}</span>
-                </button>
-              ))}
-            </div>
+            </nav>
           </div>
         </div>
 
-        {/* Loading State */}
-        {isLoading ? (
-          <div className="flex items-center justify-center py-16">
-            <div className="text-center">
-              <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600 mx-auto mb-4"></div>
-              <p className="text-gray-500 dark:text-gray-400">Loading collections...</p>
+        {/* Mobile Sidebar */}
+        <Sheet open={sidebarOpen} onOpenChange={setSidebarOpen}>
+          <SheetContent side="left" className="p-0 w-64">
+            <div className="flex flex-col w-full p-4">
+              <div className="flex items-center space-x-3 mb-8">
+                <Package className="h-8 w-8 text-blue-600" />
+                <span className="text-xl font-bold text-gray-900 dark:text-white">CardTracker</span>
+              </div>
+              
+              <nav className="flex-1">
+                <div className="space-y-1">
+                  <Link href="/">
+                    <div className="flex items-center space-x-3 px-3 py-2 rounded-lg text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-800">
+                      <Home className="h-5 w-5" />
+                      <span>Home</span>
+                    </div>
+                  </Link>
+                  
+                  <Link href="/manage/unsorted">
+                    <div className="flex items-center space-x-3 px-3 py-2 rounded-lg text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-800">
+                      <AlertTriangle className="h-5 w-5" />
+                      <span>Unsorted Cards</span>
+                    </div>
+                  </Link>
+                  
+                  <Link href="/games">
+                    <div className="flex items-center space-x-3 px-3 py-2 rounded-lg bg-blue-100 dark:bg-blue-900 text-blue-600 dark:text-blue-400">
+                      <Package className="h-5 w-5" />
+                      <span>Game Collections</span>
+                    </div>
+                  </Link>
+                  
+                  <Link href="/manage/listings">
+                    <div className="flex items-center space-x-3 px-3 py-2 rounded-lg text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-800">
+                      <ShoppingCart className="h-5 w-5" />
+                      <span>Active Listings</span>
+                    </div>
+                  </Link>
+                  
+                  <Link href="/manage/settings">
+                    <div className="flex items-center space-x-3 px-3 py-2 rounded-lg text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-800">
+                      <Settings className="h-5 w-5" />
+                      <span>Settings</span>
+                    </div>
+                  </Link>
+                </div>
+              </nav>
+            </div>
+          </SheetContent>
+        </Sheet>
+
+        {/* Main Content */}
+        <div className="flex-1 flex flex-col overflow-hidden">
+          {/* Apple-style Header */}
+          <div className="sticky top-0 z-50 bg-white/80 dark:bg-black/80 backdrop-blur-xl border-b border-gray-200 dark:border-gray-800">
+            <div className="px-4 sm:px-6 lg:px-8">
+              <div className="flex items-center justify-between h-16">
+                <div className="flex items-center space-x-4">
+                  <Button variant="ghost" size="sm" className="lg:hidden" onClick={() => setSidebarOpen(true)}>
+                    <Menu className="h-5 w-5" />
+                  </Button>
+                  <h1 className="text-2xl font-semibold text-gray-900 dark:text-white">Collections</h1>
+                </div>
+                <div className="flex items-center space-x-3">
+                  <div className="relative">
+                    <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
+                    <Input
+                      placeholder="Search games..."
+                      value={searchQuery}
+                      onChange={(e) => setSearchQuery(e.target.value)}
+                      className="pl-10 w-48 h-9 bg-gray-100 dark:bg-gray-900 border-0 focus:ring-2 focus:ring-blue-500"
+                    />
+                  </div>
+                </div>
+              </div>
             </div>
           </div>
-        ) : gameStats.length === 0 ? (
-          <div className="text-center py-16">
-            <div className="bg-gray-50 dark:bg-gray-900 rounded-2xl p-8 max-w-md mx-auto">
-              <Package className="h-12 w-12 text-gray-400 mx-auto mb-4" />
-              <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-2">
-                {searchQuery ? 'No matching games' : 'No collections yet'}
-              </h3>
-              <p className="text-gray-500 dark:text-gray-400">
-                {searchQuery 
-                  ? `No games found matching "${searchQuery}"`
-                  : 'Start scanning cards to build your collection'
-                }
-              </p>
+
+          {/* Content Area */}
+          <div className="flex-1 overflow-auto">
+            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+              {/* Summary Stats - Apple Card Style */}
+              <div className="mb-8">
+                <div className="bg-gradient-to-br from-blue-50 to-indigo-100 dark:from-blue-950 dark:to-indigo-950 rounded-2xl p-6 mb-6">
+                  <div className="flex items-center justify-between mb-4">
+                    <h2 className="text-lg font-semibold text-gray-900 dark:text-white">Portfolio Overview</h2>
+                    <BarChart3 className="h-5 w-5 text-blue-600 dark:text-blue-400" />
+                  </div>
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+                    <div>
+                      <p className="text-2xl font-bold text-gray-900 dark:text-white">{overallMetrics.totalGames}</p>
+                      <p className="text-sm text-gray-600 dark:text-gray-400">Games</p>
+                    </div>
+                    <div>
+                      <p className="text-2xl font-bold text-gray-900 dark:text-white">{overallMetrics.totalCards.toLocaleString()}</p>
+                      <p className="text-sm text-gray-600 dark:text-gray-400">Cards</p>
+                    </div>
+                    <div>
+                      <p className="text-2xl font-bold text-green-600 dark:text-green-400">${overallMetrics.totalValue.toLocaleString()}</p>
+                      <p className="text-sm text-gray-600 dark:text-gray-400">Total Value</p>
+                    </div>
+                    <div>
+                      <p className="text-2xl font-bold text-blue-600 dark:text-blue-400">{overallMetrics.totalListed}</p>
+                      <p className="text-sm text-gray-600 dark:text-gray-400">Listed</p>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Sort Controls */}
+                <div className="flex items-center space-x-2 mb-6">
+                  <div className="flex bg-gray-100 dark:bg-gray-900 rounded-lg p-1">
+                    {[
+                      { key: 'value', label: 'Value', icon: DollarSign },
+                      { key: 'cards', label: 'Cards', icon: Package },
+                      { key: 'activity', label: 'Activity', icon: TrendingUp }
+                    ].map(({ key, label, icon: Icon }) => (
+                      <button
+                        key={key}
+                        onClick={() => setSortBy(key as any)}
+                        className={`flex items-center space-x-2 px-3 py-2 rounded-md text-sm font-medium transition-all ${
+                          sortBy === key
+                            ? 'bg-white dark:bg-gray-800 text-gray-900 dark:text-white shadow-sm'
+                            : 'text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-300'
+                        }`}
+                      >
+                        <Icon className="h-4 w-4" />
+                        <span>{label}</span>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </div>
+
+              {/* Loading State */}
+              {isLoading ? (
+                <div className="flex items-center justify-center py-16">
+                  <div className="text-center">
+                    <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600 mx-auto mb-4"></div>
+                    <p className="text-gray-500 dark:text-gray-400">Loading collections...</p>
+                  </div>
+                </div>
+              ) : gameStats.length === 0 ? (
+                <div className="text-center py-16">
+                  <div className="bg-gray-50 dark:bg-gray-900 rounded-2xl p-8 max-w-md mx-auto">
+                    <Package className="h-12 w-12 text-gray-400 mx-auto mb-4" />
+                    <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-2">
+                      {searchQuery ? 'No matching games' : 'No collections yet'}
+                    </h3>
+                    <p className="text-gray-500 dark:text-gray-400">
+                      {searchQuery 
+                        ? `No games found matching "${searchQuery}"`
+                        : 'Start scanning cards to build your collection'
+                      }
+                    </p>
+                  </div>
+                </div>
+              ) : (
+                <AppleStyleGameGrid gameStats={gameStats} />
+              )}
             </div>
           </div>
-        ) : (
-          <AppleStyleGameGrid gameStats={gameStats} />
-        )}
+        </div>
       </div>
     </div>
   );
