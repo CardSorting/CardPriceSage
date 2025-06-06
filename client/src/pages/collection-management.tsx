@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/hooks/useAuth";
 import { useToast } from "@/hooks/use-toast";
-import { useRoute, useLocation } from "wouter";
+import { useLocation } from "wouter";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -108,10 +108,12 @@ function CollectionManagement() {
   const { user, isAuthenticated } = useAuth();
   const { toast } = useToast();
   const queryClient = useQueryClient();
-  const [match, params] = useRoute('/manage/:section?');
   const [location, setLocation] = useLocation();
   
-  const [activeSection, setActiveSection] = useState(params?.section || 'dashboard');
+  // Extract section from URL path
+  const pathSegments = location.split('/');
+  const urlSection = pathSegments[2]; // /manage/section
+  const [activeSection, setActiveSection] = useState(urlSection || 'dashboard');
   const [searchQuery, setSearchQuery] = useState('');
   const [gameFilter, setGameFilter] = useState('all');
   const [conditionFilter, setConditionFilter] = useState('all');
@@ -130,10 +132,12 @@ function CollectionManagement() {
 
   // Update active section when URL changes
   useEffect(() => {
-    if (params?.section) {
-      setActiveSection(params.section);
+    const pathSegments = location.split('/');
+    const urlSection = pathSegments[2];
+    if (urlSection && urlSection !== activeSection) {
+      setActiveSection(urlSection);
     }
-  }, [params?.section]);
+  }, [location]);
 
   // Navigation handler that updates URL
   const handleSectionChange = (section: string) => {
