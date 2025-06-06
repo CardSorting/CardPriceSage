@@ -479,13 +479,22 @@ function SortedCardsContent({ cards, viewMode, setViewMode }: {
   viewMode: 'grid' | 'list';
   setViewMode: (mode: 'grid' | 'list') => void;
 }) {
-  const [selectedGame, setSelectedGame] = useState<string>('all');
+  // Get unique values for filters and calculate default game
+  const games = Array.from(new Set(cards.map(card => card.game).filter(Boolean))).sort();
+  
+  // Find the most common game to use as default (for performance)
+  const gameCardCounts = games.map(game => ({
+    game,
+    count: cards.filter(card => card.game === game).length
+  }));
+  const defaultGame = gameCardCounts.length > 0 
+    ? gameCardCounts.sort((a, b) => b.count - a.count)[0].game 
+    : 'all';
+
+  const [selectedGame, setSelectedGame] = useState<string>(defaultGame);
   const [sortBy, setSortBy] = useState<string>('game');
   const [conditionFilter, setConditionFilter] = useState<string>('all');
   const [listingFilter, setListingFilter] = useState<string>('all');
-
-  // Get unique values for filters
-  const games = Array.from(new Set(cards.map(card => card.game).filter(Boolean))).sort();
   const conditions = Array.from(new Set(cards.map(card => card.condition).filter(Boolean))).sort();
 
   // Apply filters
@@ -526,8 +535,18 @@ function SortedCardsContent({ cards, viewMode, setViewMode }: {
     <div className="space-y-6">
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div>
-          <h2 className="text-lg font-semibold">Sorted by Game ({filteredCards.length})</h2>
-          <p className="text-sm text-gray-500">Cards organized by their respective games</p>
+          <h2 className="text-lg font-semibold">
+            Sorted by Game ({filteredCards.length})
+            {selectedGame !== 'all' && (
+              <span className="text-blue-600 ml-2">• {selectedGame}</span>
+            )}
+          </h2>
+          <p className="text-sm text-gray-500">
+            {selectedGame === 'all' 
+              ? 'Cards organized by their respective games' 
+              : `Showing ${selectedGame} cards for optimized performance`
+            }
+          </p>
         </div>
         <ViewModeToggle viewMode={viewMode} setViewMode={setViewMode} />
       </div>
@@ -541,7 +560,7 @@ function SortedCardsContent({ cards, viewMode, setViewMode }: {
             onChange={(e) => setSelectedGame(e.target.value)}
             className="w-full px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-700 focus:ring-2 focus:ring-blue-500"
           >
-            <option value="all">All Games ({cards.length})</option>
+            <option value="all">All Games ({cards.length}) - May be slower</option>
             {games.map(game => (
               <option key={game} value={game}>
                 {game} ({cards.filter(card => card.game === game).length})
@@ -599,14 +618,14 @@ function SortedCardsContent({ cards, viewMode, setViewMode }: {
             variant="outline" 
             size="sm"
             onClick={() => {
-              setSelectedGame('all');
+              setSelectedGame(defaultGame);
               setSortBy('game');
               setConditionFilter('all');
               setListingFilter('all');
             }}
             className="text-xs"
           >
-            Clear Filters
+            Reset Filters
           </Button>
         </div>
       </div>
