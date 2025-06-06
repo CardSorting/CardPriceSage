@@ -427,6 +427,10 @@ export default function ProductDetails() {
                         <p className="font-medium">{card.cardNumber || 'Unknown'}</p>
                       </div>
                       <div>
+                        <span className="text-muted-foreground">Condition:</span>
+                        <p className="font-medium">{card.condition || 'Not specified'}</p>
+                      </div>
+                      <div>
                         <span className="text-muted-foreground">Added:</span>
                         <p className="font-medium">
                           {card.createdAt ? new Date(card.createdAt).toLocaleDateString() : 'Unknown'}
