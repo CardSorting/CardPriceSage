@@ -1,10 +1,10 @@
 // Infrastructure Repository - Adapts domain to storage layer
 import { ICardAnalysisRepository } from '../../application/handlers/AnalyzeCardHandler';
-import { CardAnalysis } from '../../domain/entities/Card';
 import { storage } from '../../storage';
+import { CollectionService } from '../../services/CollectionService';
 
 export class CardAnalysisRepository implements ICardAnalysisRepository {
-  async save(analysis: Omit<CardAnalysis, 'id'>, userId?: string, imageData?: { buffer: Buffer, mimeType: string }): Promise<CardAnalysis> {
+  async save(analysis: any, userId?: string, imageData?: { buffer: Buffer, mimeType: string }): Promise<any> {
     const insertData = {
       userId: userId || null,
       fileName: analysis.fileName,
@@ -33,26 +33,38 @@ export class CardAnalysisRepository implements ICardAnalysisRepository {
 
     const savedAnalysis = await storage.createCardAnalysis(insertData);
 
-    // Automatically add the analyzed card to user's inventory
+    // Automatically add the analyzed card to user's inventory using CollectionService
     if (userId) {
       try {
-        const userCardData = {
-          userId: userId,
-          analysisId: savedAnalysis.id,
-          cardName: analysis.card.name,
-          cardNumber: analysis.card.number,
-          condition: analysis.card.condition || 'Near Mint',
-          quantity: 1,
-          estimatedValue: Math.round(analysis.pricing.current * 100), // Convert to cents
-          forTrade: false,
-          forSale: false,
-          cardImage: imageData ? imageData.buffer.toString('base64') : null,
-          description: `${analysis.card.set || ''} - ${analysis.card.rarity || ''}`.trim().replace(/^- | -$/, '') || null,
-          personalNotes: `Analyzed on ${new Date().toLocaleDateString()}`
+        const collectionService = CollectionService.getInstance();
+        
+        const cardData = {
+          name: analysis.card.name,
+          set: analysis.card.set,
+          number: analysis.card.number,
+          rarity: analysis.card.rarity,
+          condition: analysis.card.condition,
+          game: analysis.card.game,
+          language: analysis.card.language || 'en',
+          year: analysis.card.year
         };
 
-        await storage.addUserCard(userCardData);
-        console.log(`Card "${analysis.card.name}" automatically added to user's collection`);
+        const pricingData = {
+          current: analysis.pricing.current,
+          range: analysis.pricing.range,
+          confidence: analysis.pricing.confidence,
+          sources: analysis.pricing.sources
+        };
+
+        await collectionService.addCardToCollection(
+          userId,
+          cardData,
+          pricingData,
+          savedAnalysis.id,
+          imageData ? imageData.buffer.toString('base64') : undefined
+        );
+
+        console.log(`Card "${analysis.card.name}" automatically added to user's collection via CollectionService`);
       } catch (collectionError) {
         console.error("Failed to add card to collection after analysis:", collectionError);
         // Continue with analysis response even if collection save fails
