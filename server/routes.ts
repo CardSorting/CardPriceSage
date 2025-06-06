@@ -692,7 +692,7 @@ function extractTCGPlayerPrices(results: any[], cardData: any) {
       // Sort by priority (high priority patterns first)
       const sortedPrices = extractedPrices.sort((a, b) => {
         const priorityOrder: { [key: string]: number } = { 'high': 3, 'medium': 2, 'low': 1 };
-        return priorityOrder[b.priority] - priorityOrder[a.priority];
+        return (priorityOrder[b.priority] || 0) - (priorityOrder[a.priority] || 0);
       });
       
       // Take the best prices (prioritize specific patterns)
