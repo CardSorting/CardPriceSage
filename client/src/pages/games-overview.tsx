@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useAuth } from '@/hooks/useAuth';
-import { Link } from 'wouter';
+import { Link, useLocation } from 'wouter';
 
 // UI Components
 import { Button } from '@/components/ui/button';
@@ -24,9 +24,9 @@ import {
   Clock,
   ChevronRight,
   Menu,
-  Home,
   Settings,
-  AlertTriangle
+  AlertTriangle,
+  ChevronDown
 } from 'lucide-react';
 
 interface UserCard {
@@ -59,11 +59,153 @@ interface GameStats {
   };
 }
 
+// Navigation configuration matching seller dashboard
+const navigationItems = [
+  {
+    id: 'inventory',
+    label: 'Inventory',
+    icon: Package,
+    children: [
+      { id: 'unsorted', label: 'Unsorted Cards', icon: AlertTriangle },
+      { id: 'games', label: 'Game Collections', icon: Package },
+      { id: 'listings', label: 'Active Listings', icon: ShoppingCart }
+    ]
+  },
+  {
+    id: 'sales',
+    label: 'Sales',
+    icon: ShoppingCart,
+    children: [
+      { id: 'orders', label: 'Orders', icon: ShoppingCart }
+    ]
+  },
+  {
+    id: 'settings',
+    label: 'Settings',
+    icon: Settings,
+    children: [
+      { id: 'settings', label: 'Settings', icon: Settings }
+    ]
+  }
+];
+
+// Seller Sidebar Component
+function SellerSidebar({
+  navigationItems,
+  activeSection,
+  expandedSections,
+  metrics,
+  onNavigate,
+  onToggleSection
+}: {
+  navigationItems: any[];
+  activeSection: string;
+  expandedSections: Set<string>;
+  metrics: any;
+  onNavigate: (sectionId: string) => void;
+  onToggleSection: (sectionId: string) => void;
+}) {
+  return (
+    <div className="h-full flex flex-col bg-white dark:bg-gray-900">
+      <div className="p-6 border-b border-gray-200 dark:border-gray-700">
+        <div className="flex items-center space-x-3">
+          <div className="w-8 h-8 bg-blue-600 rounded-lg flex items-center justify-center">
+            <Package className="h-5 w-5 text-white" />
+          </div>
+          <div>
+            <h1 className="font-semibold text-lg">Card Shop</h1>
+            <p className="text-xs text-gray-500">Seller Dashboard</p>
+          </div>
+        </div>
+      </div>
+
+      <div className="flex-1 px-3 py-4 space-y-1 overflow-y-auto">
+        {navigationItems.map((section) => {
+          const IconComponent = section.icon;
+          const isExpanded = expandedSections.has(section.id);
+          const hasActiveChild = section.children?.some(child => child.id === activeSection);
+
+          return (
+            <div key={section.id}>
+              <Button
+                variant={hasActiveChild ? "secondary" : "ghost"}
+                className="w-full justify-between text-left font-normal"
+                onClick={() => onToggleSection(section.id)}
+              >
+                <div className="flex items-center space-x-3">
+                  <IconComponent className="h-4 w-4" />
+                  <span>{section.label}</span>
+                  {section.id === 'inventory' && metrics.lowStockCards > 0 && (
+                    <Badge variant="destructive" className="ml-auto">
+                      {metrics.lowStockCards}
+                    </Badge>
+                  )}
+                </div>
+                {section.children && (
+                  <div className="ml-auto">
+                    {isExpanded ? (
+                      <ChevronDown className="h-4 w-4" />
+                    ) : (
+                      <ChevronRight className="h-4 w-4" />
+                    )}
+                  </div>
+                )}
+              </Button>
+
+              {isExpanded && section.children && (
+                <div className="ml-6 mt-2 space-y-1">
+                  {section.children.map((child) => {
+                    const ChildIcon = child.icon;
+                    return (
+                      <Button
+                        key={child.id}
+                        variant={activeSection === child.id ? "secondary" : "ghost"}
+                        className="w-full justify-start text-sm font-normal"
+                        onClick={() => onNavigate(child.id)}
+                      >
+                        <ChildIcon className="h-4 w-4 mr-3" />
+                        {child.label}
+                      </Button>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
 function GamesOverview() {
   const { isAuthenticated } = useAuth();
+  const [location, navigate] = useLocation();
   const [searchQuery, setSearchQuery] = useState('');
   const [sortBy, setSortBy] = useState<'value' | 'cards' | 'activity'>('value');
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [expandedSections, setExpandedSections] = useState<Set<string>>(new Set(['inventory']));
+
+  // Navigation handlers
+  const handleNavigation = (sectionId: string) => {
+    if (sectionId === 'games') {
+      navigate('/games');
+      setSidebarOpen(false);
+      return;
+    }
+    navigate(`/manage/${sectionId}`);
+    setSidebarOpen(false);
+  };
+
+  const handleToggleSection = (sectionId: string) => {
+    const newExpanded = new Set(expandedSections);
+    if (newExpanded.has(sectionId)) {
+      newExpanded.delete(sectionId);
+    } else {
+      newExpanded.add(sectionId);
+    }
+    setExpandedSections(newExpanded);
+  };
 
   // Fetch all user cards
   const { data: userCards = [], isLoading } = useQuery<UserCard[]>({
@@ -154,102 +296,28 @@ function GamesOverview() {
     <div className="min-h-screen bg-white dark:bg-black">
       <div className="flex h-screen">
         {/* Desktop Sidebar */}
-        <div className="hidden lg:flex w-64 bg-gray-50 dark:bg-gray-900 border-r border-gray-200 dark:border-gray-700">
-          <div className="flex flex-col w-full p-4">
-            <div className="flex items-center space-x-3 mb-8">
-              <Package className="h-8 w-8 text-blue-600" />
-              <span className="text-xl font-bold text-gray-900 dark:text-white">CardTracker</span>
-            </div>
-            
-            <nav className="flex-1">
-              <div className="space-y-1">
-                <Link href="/">
-                  <div className="flex items-center space-x-3 px-3 py-2 rounded-lg text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-800">
-                    <Home className="h-5 w-5" />
-                    <span>Home</span>
-                  </div>
-                </Link>
-                
-                <Link href="/manage/unsorted">
-                  <div className="flex items-center space-x-3 px-3 py-2 rounded-lg text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-800">
-                    <AlertTriangle className="h-5 w-5" />
-                    <span>Unsorted Cards</span>
-                  </div>
-                </Link>
-                
-                <Link href="/games">
-                  <div className="flex items-center space-x-3 px-3 py-2 rounded-lg bg-blue-100 dark:bg-blue-900 text-blue-600 dark:text-blue-400">
-                    <Package className="h-5 w-5" />
-                    <span>Game Collections</span>
-                  </div>
-                </Link>
-                
-                <Link href="/manage/listings">
-                  <div className="flex items-center space-x-3 px-3 py-2 rounded-lg text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-800">
-                    <ShoppingCart className="h-5 w-5" />
-                    <span>Active Listings</span>
-                  </div>
-                </Link>
-                
-                <Link href="/manage/settings">
-                  <div className="flex items-center space-x-3 px-3 py-2 rounded-lg text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-800">
-                    <Settings className="h-5 w-5" />
-                    <span>Settings</span>
-                  </div>
-                </Link>
-              </div>
-            </nav>
-          </div>
+        <div className="hidden lg:flex w-64 bg-white dark:bg-gray-800 border-r border-gray-200 dark:border-gray-700">
+          <SellerSidebar 
+            navigationItems={navigationItems}
+            activeSection="games"
+            expandedSections={expandedSections}
+            metrics={overallMetrics}
+            onNavigate={handleNavigation}
+            onToggleSection={handleToggleSection}
+          />
         </div>
 
         {/* Mobile Sidebar */}
         <Sheet open={sidebarOpen} onOpenChange={setSidebarOpen}>
           <SheetContent side="left" className="p-0 w-64">
-            <div className="flex flex-col w-full p-4">
-              <div className="flex items-center space-x-3 mb-8">
-                <Package className="h-8 w-8 text-blue-600" />
-                <span className="text-xl font-bold text-gray-900 dark:text-white">CardTracker</span>
-              </div>
-              
-              <nav className="flex-1">
-                <div className="space-y-1">
-                  <Link href="/">
-                    <div className="flex items-center space-x-3 px-3 py-2 rounded-lg text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-800">
-                      <Home className="h-5 w-5" />
-                      <span>Home</span>
-                    </div>
-                  </Link>
-                  
-                  <Link href="/manage/unsorted">
-                    <div className="flex items-center space-x-3 px-3 py-2 rounded-lg text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-800">
-                      <AlertTriangle className="h-5 w-5" />
-                      <span>Unsorted Cards</span>
-                    </div>
-                  </Link>
-                  
-                  <Link href="/games">
-                    <div className="flex items-center space-x-3 px-3 py-2 rounded-lg bg-blue-100 dark:bg-blue-900 text-blue-600 dark:text-blue-400">
-                      <Package className="h-5 w-5" />
-                      <span>Game Collections</span>
-                    </div>
-                  </Link>
-                  
-                  <Link href="/manage/listings">
-                    <div className="flex items-center space-x-3 px-3 py-2 rounded-lg text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-800">
-                      <ShoppingCart className="h-5 w-5" />
-                      <span>Active Listings</span>
-                    </div>
-                  </Link>
-                  
-                  <Link href="/manage/settings">
-                    <div className="flex items-center space-x-3 px-3 py-2 rounded-lg text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-800">
-                      <Settings className="h-5 w-5" />
-                      <span>Settings</span>
-                    </div>
-                  </Link>
-                </div>
-              </nav>
-            </div>
+            <SellerSidebar 
+              navigationItems={navigationItems}
+              activeSection="games"
+              expandedSections={expandedSections}
+              metrics={overallMetrics}
+              onNavigate={handleNavigation}
+              onToggleSection={handleToggleSection}
+            />
           </SheetContent>
         </Sheet>
 
