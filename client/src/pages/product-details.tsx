@@ -36,6 +36,10 @@ export default function ProductDetails() {
   const params = useParams();
   const cardId = params.id;
   
+  console.log('Product Details - Location:', location);
+  console.log('Product Details - Params:', params);
+  console.log('Product Details - Card ID:', cardId);
+  
   const [isEditing, setIsEditing] = useState(false);
   const [editForm, setEditForm] = useState({
     cardName: '',
