@@ -5,8 +5,9 @@ import { Link } from 'wouter';
 
 // UI Components
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
+import { Input } from '@/components/ui/input';
 
 // Icons
 import { 
@@ -14,9 +15,13 @@ import {
   ShoppingCart, 
   ArrowRight,
   TrendingUp,
-  Eye,
-  Grid3X3,
-  List
+  Search,
+  Filter,
+  Star,
+  DollarSign,
+  BarChart3,
+  Clock,
+  ChevronRight
 } from 'lucide-react';
 
 interface UserCard {
@@ -51,7 +56,8 @@ interface GameStats {
 
 function GamesOverview() {
   const { isAuthenticated } = useAuth();
-  const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
+  const [searchQuery, setSearchQuery] = useState('');
+  const [sortBy, setSortBy] = useState<'value' | 'cards' | 'activity'>('value');
 
   // Fetch all user cards
   const { data: userCards = [], isLoading } = useQuery<UserCard[]>({
@@ -59,7 +65,7 @@ function GamesOverview() {
     enabled: isAuthenticated
   });
 
-  // Process cards into game statistics
+  // Process cards into game statistics with enhanced filtering
   const gameStats: GameStats[] = (() => {
     const sortedCards = userCards.filter(card => card.game && card.game !== '' && card.game !== 'Unknown');
     const gameGroups = sortedCards.reduce((groups, card) => {
@@ -69,7 +75,7 @@ function GamesOverview() {
       return groups;
     }, {} as Record<string, UserCard[]>);
 
-    return Object.entries(gameGroups).map(([game, cards]) => {
+    let stats = Object.entries(gameGroups).map(([game, cards]) => {
       const totalCards = cards.reduce((sum, card) => sum + card.quantity, 0);
       const totalValue = cards.reduce((sum, card) => sum + ((card.estimatedValue || 0) / 100) * card.quantity, 0);
       const listedCards = cards.filter(card => card.forSale);
@@ -92,7 +98,26 @@ function GamesOverview() {
         lowStockCards,
         topCard: topCard || undefined
       };
-    }).sort((a, b) => b.totalValue - a.totalValue); // Sort by total value
+    });
+
+    // Apply search filter
+    if (searchQuery) {
+      stats = stats.filter(stat => 
+        stat.game.toLowerCase().includes(searchQuery.toLowerCase())
+      );
+    }
+
+    // Apply sorting
+    switch (sortBy) {
+      case 'value':
+        return stats.sort((a, b) => b.totalValue - a.totalValue);
+      case 'cards':
+        return stats.sort((a, b) => b.totalCards - a.totalCards);
+      case 'activity':
+        return stats.sort((a, b) => b.listedCards - a.listedCards);
+      default:
+        return stats.sort((a, b) => b.totalValue - a.totalValue);
+    }
   })();
 
   // Calculate overall metrics
@@ -120,223 +145,218 @@ function GamesOverview() {
   }
 
   return (
-    <div className="min-h-screen bg-gray-50 dark:bg-gray-900">
-      <div className="max-w-7xl mx-auto p-6">
-        {/* Header */}
-        <div className="flex items-center justify-between mb-6">
-          <div>
-            <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">
-              Game Collections
-            </h1>
-            <p className="text-sm text-gray-500">
-              {overallMetrics.totalGames} games • {overallMetrics.totalCards} total cards
-            </p>
+    <div className="min-h-screen bg-white dark:bg-black">
+      {/* Apple-style Header */}
+      <div className="sticky top-0 z-50 bg-white/80 dark:bg-black/80 backdrop-blur-xl border-b border-gray-200 dark:border-gray-800">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="flex items-center justify-between h-16">
+            <div>
+              <h1 className="text-2xl font-semibold text-gray-900 dark:text-white">Collections</h1>
+            </div>
+            <div className="flex items-center space-x-3">
+              <div className="relative">
+                <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
+                <Input
+                  placeholder="Search games..."
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  className="pl-10 w-48 h-9 bg-gray-100 dark:bg-gray-900 border-0 focus:ring-2 focus:ring-blue-500"
+                />
+              </div>
+            </div>
           </div>
-          <ViewModeToggle viewMode={viewMode} setViewMode={setViewMode} />
         </div>
+      </div>
 
-        {/* Overall Metrics */}
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4 mb-6">
-          <Card>
-            <div className="p-4">
-              <div className="text-center">
-                <p className="text-xs text-gray-500">Total Games</p>
-                <p className="text-lg font-bold">{overallMetrics.totalGames}</p>
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+        {/* Summary Stats - Apple Card Style */}
+        <div className="mb-8">
+          <div className="bg-gradient-to-br from-blue-50 to-indigo-100 dark:from-blue-950 dark:to-indigo-950 rounded-2xl p-6 mb-6">
+            <div className="flex items-center justify-between mb-4">
+              <h2 className="text-lg font-semibold text-gray-900 dark:text-white">Portfolio Overview</h2>
+              <BarChart3 className="h-5 w-5 text-blue-600 dark:text-blue-400" />
+            </div>
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+              <div>
+                <p className="text-2xl font-bold text-gray-900 dark:text-white">{overallMetrics.totalGames}</p>
+                <p className="text-sm text-gray-600 dark:text-gray-400">Games</p>
+              </div>
+              <div>
+                <p className="text-2xl font-bold text-gray-900 dark:text-white">{overallMetrics.totalCards.toLocaleString()}</p>
+                <p className="text-sm text-gray-600 dark:text-gray-400">Cards</p>
+              </div>
+              <div>
+                <p className="text-2xl font-bold text-green-600 dark:text-green-400">${overallMetrics.totalValue.toLocaleString()}</p>
+                <p className="text-sm text-gray-600 dark:text-gray-400">Total Value</p>
+              </div>
+              <div>
+                <p className="text-2xl font-bold text-blue-600 dark:text-blue-400">{overallMetrics.totalListed}</p>
+                <p className="text-sm text-gray-600 dark:text-gray-400">Listed</p>
               </div>
             </div>
-          </Card>
-          
-          <Card>
-            <div className="p-4">
-              <div className="text-center">
-                <p className="text-xs text-gray-500">Total Cards</p>
-                <p className="text-lg font-bold">{overallMetrics.totalCards}</p>
-              </div>
+          </div>
+
+          {/* Sort Controls */}
+          <div className="flex items-center space-x-2 mb-6">
+            <div className="flex bg-gray-100 dark:bg-gray-900 rounded-lg p-1">
+              {[
+                { key: 'value', label: 'Value', icon: DollarSign },
+                { key: 'cards', label: 'Cards', icon: Package },
+                { key: 'activity', label: 'Activity', icon: TrendingUp }
+              ].map(({ key, label, icon: Icon }) => (
+                <button
+                  key={key}
+                  onClick={() => setSortBy(key as any)}
+                  className={`flex items-center space-x-2 px-3 py-2 rounded-md text-sm font-medium transition-all ${
+                    sortBy === key
+                      ? 'bg-white dark:bg-gray-800 text-gray-900 dark:text-white shadow-sm'
+                      : 'text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-300'
+                  }`}
+                >
+                  <Icon className="h-4 w-4" />
+                  <span>{label}</span>
+                </button>
+              ))}
             </div>
-          </Card>
-          
-          <Card>
-            <div className="p-4">
-              <div className="text-center">
-                <p className="text-xs text-gray-500">Total Value</p>
-                <p className="text-lg font-bold text-green-600">${overallMetrics.totalValue.toFixed(2)}</p>
-              </div>
-            </div>
-          </Card>
-          
-          <Card>
-            <div className="p-4">
-              <div className="text-center">
-                <p className="text-xs text-gray-500">Listed Cards</p>
-                <p className="text-lg font-bold text-blue-600">{overallMetrics.totalListed}</p>
-              </div>
-            </div>
-          </Card>
-          
-          <Card>
-            <div className="p-4">
-              <div className="text-center">
-                <p className="text-xs text-gray-500">Listed Value</p>
-                <p className="text-lg font-bold text-blue-600">${overallMetrics.totalListedValue.toFixed(2)}</p>
-              </div>
-            </div>
-          </Card>
+          </div>
         </div>
 
         {/* Loading State */}
         {isLoading ? (
-          <div className="flex items-center justify-center py-12">
+          <div className="flex items-center justify-center py-16">
             <div className="text-center">
               <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600 mx-auto mb-4"></div>
-              <div className="text-sm text-gray-500">Loading game collections...</div>
+              <p className="text-gray-500 dark:text-gray-400">Loading collections...</p>
             </div>
           </div>
         ) : gameStats.length === 0 ? (
-          <Card>
-            <CardContent className="text-center py-12">
+          <div className="text-center py-16">
+            <div className="bg-gray-50 dark:bg-gray-900 rounded-2xl p-8 max-w-md mx-auto">
               <Package className="h-12 w-12 text-gray-400 mx-auto mb-4" />
-              <h3 className="text-lg font-medium text-gray-900 dark:text-gray-100 mb-2">No game collections yet</h3>
+              <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-2">
+                {searchQuery ? 'No matching games' : 'No collections yet'}
+              </h3>
               <p className="text-gray-500 dark:text-gray-400">
-                Start scanning cards to build your game collections.
+                {searchQuery 
+                  ? `No games found matching "${searchQuery}"`
+                  : 'Start scanning cards to build your collection'
+                }
               </p>
-            </CardContent>
-          </Card>
+            </div>
+          </div>
         ) : (
-          <GameStatsGrid gameStats={gameStats} viewMode={viewMode} />
+          <AppleStyleGameGrid gameStats={gameStats} />
         )}
       </div>
     </div>
   );
 }
 
-// Helper Components
-function ViewModeToggle({ viewMode, setViewMode }: {
-  viewMode: 'grid' | 'list';
-  setViewMode: (mode: 'grid' | 'list') => void;
-}) {
+// Apple-Style Game Grid Component
+function AppleStyleGameGrid({ gameStats }: { gameStats: GameStats[] }) {
   return (
-    <div className="flex items-center space-x-1 bg-gray-100 dark:bg-gray-700 rounded-lg p-1">
-      <Button
-        variant={viewMode === 'grid' ? 'default' : 'ghost'}
-        size="sm"
-        onClick={() => setViewMode('grid')}
-        className="h-8 w-8 p-0"
-      >
-        <Grid3X3 className="h-4 w-4" />
-      </Button>
-      <Button
-        variant={viewMode === 'list' ? 'default' : 'ghost'}
-        size="sm"
-        onClick={() => setViewMode('list')}
-        className="h-8 w-8 p-0"
-      >
-        <List className="h-4 w-4" />
-      </Button>
-    </div>
-  );
-}
-
-function GameStatsGrid({ gameStats, viewMode }: {
-  gameStats: GameStats[];
-  viewMode: 'grid' | 'list';
-}) {
-  return (
-    <div className={`
-      ${viewMode === 'grid' 
-        ? 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6' 
-        : 'space-y-4'
-      }
-    `}>
+    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
       {gameStats.map((game) => (
         <Link key={game.game} href={`/game/${encodeURIComponent(game.game)}`}>
-          <Card className="overflow-hidden hover:shadow-lg transition-all duration-200 cursor-pointer group">
-            <CardHeader className="pb-3">
-              <div className="flex items-center justify-between">
-                <CardTitle className="text-lg font-semibold">{game.game}</CardTitle>
-                <ArrowRight className="h-5 w-5 text-gray-400 group-hover:text-blue-600 transition-colors" />
+          <Card className="group overflow-hidden hover:shadow-lg hover:shadow-black/5 transition-all duration-300 cursor-pointer border-0 bg-white dark:bg-gray-900 rounded-2xl">
+            <CardContent className="p-6">
+              {/* Game Header */}
+              <div className="flex items-center justify-between mb-4">
+                <div className="flex-1">
+                  <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-1 group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors">
+                    {game.game}
+                  </h3>
+                  <p className="text-sm text-gray-500 dark:text-gray-400">
+                    {game.uniqueCards} unique cards
+                  </p>
+                </div>
+                <ChevronRight className="h-5 w-5 text-gray-400 group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors" />
               </div>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              {viewMode === 'grid' ? (
-                <>
-                  {/* Key Metrics */}
-                  <div className="grid grid-cols-2 gap-4">
-                    <div className="text-center">
-                      <p className="text-2xl font-bold text-blue-600">{game.totalCards}</p>
-                      <p className="text-xs text-gray-500">Total Cards</p>
-                    </div>
-                    <div className="text-center">
-                      <p className="text-2xl font-bold text-green-600">${game.totalValue.toFixed(0)}</p>
-                      <p className="text-xs text-gray-500">Total Value</p>
-                    </div>
-                  </div>
 
-                  {/* Additional Stats */}
-                  <div className="space-y-2">
-                    <div className="flex items-center justify-between text-sm">
-                      <span className="text-gray-500">Unique Cards:</span>
-                      <span className="font-medium">{game.uniqueCards}</span>
-                    </div>
-                    <div className="flex items-center justify-between text-sm">
-                      <span className="text-gray-500">Listed:</span>
-                      <span className="font-medium">{game.listedCards}</span>
-                    </div>
-                    {game.topCard && (
-                      <div className="flex items-center justify-between text-sm">
-                        <span className="text-gray-500">Top Card:</span>
-                        <span className="font-medium text-green-600">${game.topCard.value.toFixed(2)}</span>
-                      </div>
-                    )}
+              {/* Key Metrics */}
+              <div className="grid grid-cols-2 gap-4 mb-4">
+                <div className="bg-gray-50 dark:bg-gray-800 rounded-xl p-3">
+                  <div className="flex items-center space-x-2 mb-1">
+                    <Package className="h-4 w-4 text-blue-600 dark:text-blue-400" />
+                    <span className="text-xs font-medium text-gray-600 dark:text-gray-400">Cards</span>
                   </div>
+                  <p className="text-xl font-bold text-gray-900 dark:text-white">
+                    {game.totalCards.toLocaleString()}
+                  </p>
+                </div>
+                <div className="bg-gray-50 dark:bg-gray-800 rounded-xl p-3">
+                  <div className="flex items-center space-x-2 mb-1">
+                    <DollarSign className="h-4 w-4 text-green-600 dark:text-green-400" />
+                    <span className="text-xs font-medium text-gray-600 dark:text-gray-400">Value</span>
+                  </div>
+                  <p className="text-xl font-bold text-green-600 dark:text-green-400">
+                    ${game.totalValue.toLocaleString()}
+                  </p>
+                </div>
+              </div>
 
-                  {/* Status Badges */}
-                  <div className="flex items-center space-x-2">
-                    {game.listedCards > 0 && (
-                      <Badge variant="default" className="text-xs">
-                        <ShoppingCart className="h-3 w-3 mr-1" />
-                        {game.listedCards} Listed
-                      </Badge>
-                    )}
-                    {game.lowStockCards > 0 && (
-                      <Badge variant="destructive" className="text-xs">
-                        {game.lowStockCards} Low Stock
-                      </Badge>
-                    )}
-                    {game.totalValue > 100 && (
-                      <Badge variant="secondary" className="text-xs">
-                        <TrendingUp className="h-3 w-3 mr-1" />
-                        High Value
-                      </Badge>
-                    )}
+              {/* Additional Stats Row */}
+              <div className="flex items-center justify-between mb-4">
+                {game.listedCards > 0 && (
+                  <div className="flex items-center space-x-1">
+                    <ShoppingCart className="h-3 w-3 text-blue-600 dark:text-blue-400" />
+                    <span className="text-xs font-medium text-gray-600 dark:text-gray-400">
+                      {game.listedCards} listed
+                    </span>
                   </div>
-                </>
-              ) : (
-                // List View
-                <div className="flex items-center justify-between">
-                  <div className="space-y-1">
-                    <div className="flex items-center space-x-4 text-sm">
-                      <span><strong>{game.totalCards}</strong> cards</span>
-                      <span><strong>{game.uniqueCards}</strong> unique</span>
-                      <span><strong>{game.listedCards}</strong> listed</span>
-                    </div>
-                    {game.topCard && (
-                      <p className="text-xs text-gray-500">
-                        Top: {game.topCard.name} (${game.topCard.value.toFixed(2)})
+                )}
+                {game.lowStockCards > 0 && (
+                  <div className="flex items-center space-x-1">
+                    <Clock className="h-3 w-3 text-orange-500" />
+                    <span className="text-xs font-medium text-orange-600 dark:text-orange-400">
+                      {game.lowStockCards} low stock
+                    </span>
+                  </div>
+                )}
+                {game.totalValue > 1000 && (
+                  <div className="flex items-center space-x-1">
+                    <Star className="h-3 w-3 text-yellow-500" />
+                    <span className="text-xs font-medium text-yellow-600 dark:text-yellow-400">
+                      Premium
+                    </span>
+                  </div>
+                )}
+              </div>
+
+              {/* Top Card Highlight */}
+              {game.topCard && (
+                <div className="bg-gradient-to-r from-blue-50 to-indigo-50 dark:from-blue-950 dark:to-indigo-950 rounded-xl p-3 mb-4">
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <p className="text-xs font-medium text-gray-600 dark:text-gray-400 mb-1">Top Card</p>
+                      <p className="text-sm font-semibold text-gray-900 dark:text-white truncate">
+                        {game.topCard.name}
                       </p>
-                    )}
-                  </div>
-                  <div className="text-right">
-                    <p className="text-lg font-bold text-green-600">${game.totalValue.toFixed(2)}</p>
-                    <p className="text-xs text-gray-500">Total Value</p>
+                    </div>
+                    <p className="text-lg font-bold text-blue-600 dark:text-blue-400">
+                      ${game.topCard.value.toFixed(0)}
+                    </p>
                   </div>
                 </div>
               )}
 
-              {/* View Collection Button */}
-              <Button variant="outline" size="sm" className="w-full group-hover:bg-blue-50 group-hover:border-blue-200">
-                <Eye className="h-4 w-4 mr-2" />
-                View Collection
-              </Button>
+              {/* Progress Indicator */}
+              <div className="flex items-center justify-between">
+                <span className="text-xs text-gray-500 dark:text-gray-400">
+                  Collection Status
+                </span>
+                <div className="flex items-center space-x-2">
+                  {game.listedCards > 0 && (
+                    <div className="w-2 h-2 bg-blue-500 rounded-full"></div>
+                  )}
+                  {game.totalValue > 500 && (
+                    <div className="w-2 h-2 bg-green-500 rounded-full"></div>
+                  )}
+                  {game.lowStockCards > 0 && (
+                    <div className="w-2 h-2 bg-orange-500 rounded-full"></div>
+                  )}
+                </div>
+              </div>
             </CardContent>
           </Card>
         </Link>
