@@ -961,32 +961,18 @@ export default function ProductDetails() {
                     </div>
                   </div>
 
-                  <div className="space-y-3">
-                    {[
-                      { stars: 5, count: 89, percentage: 70 },
-                      { stars: 4, count: 28, percentage: 22 },
-                      { stars: 3, count: 7, percentage: 6 },
-                      { stars: 2, count: 2, percentage: 1 },
-                      { stars: 1, count: 1, percentage: 1 }
-                    ].map((rating) => (
-                      <div key={rating.stars} className="flex items-center space-x-3">
-                        <div className="flex text-yellow-400">
-                          {[...Array(rating.stars)].map((_, i) => (
-                            <Star key={i} className="h-3 w-3 fill-current" />
-                          ))}
+                  {/* Only show rating distribution if there are reviews */}
+                  {reviewData?.rating?.totalReviews > 0 && (
+                    <>
+                      <div className="space-y-3">
+                        {/* Rating distribution will be calculated from actual reviews */}
+                        <div className="text-sm text-gray-500 text-center">
+                          Rating distribution will be calculated from customer reviews
                         </div>
-                        <div className="flex-1 bg-gray-200 rounded-full h-2">
-                          <div 
-                            className="bg-yellow-400 h-2 rounded-full" 
-                            style={{width: `${rating.percentage}%`}}
-                          ></div>
-                        </div>
-                        <div className="text-sm text-gray-600 w-8">{rating.count}</div>
                       </div>
-                    ))}
-                  </div>
-
-                  <Separator />
+                      <Separator />
+                    </>
+                  )}
 
                   {/* Add Review Button */}
                   <div className="flex justify-center">
