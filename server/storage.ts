@@ -34,6 +34,7 @@ export interface IStorage {
   addUserCard(card: InsertUserCard): Promise<UserCard>;
   updateUserCard(id: number, updates: Partial<InsertUserCard>): Promise<UserCard>;
   deleteUserCard(id: number, userId: string): Promise<boolean>;
+  getCardImage(cardId: number): Promise<string | null>;
   
   // Category operations
   getCategories(): Promise<Category[]>;
@@ -102,34 +103,16 @@ export class DatabaseStorage implements IStorage {
   // Card inventory operations
   async getUserCards(userId: string): Promise<UserCard[]> {
     const cards = await db
-      .select({
-        id: userCards.id,
-        userId: userCards.userId,
-        collectionId: userCards.collectionId,
-        analysisId: userCards.analysisId,
-        cardName: userCards.cardName,
-        cardSetId: userCards.cardSetId,
-        cardNumber: userCards.cardNumber,
-        condition: userCards.condition,
-        quantity: userCards.quantity,
-        description: userCards.description,
-        personalNotes: userCards.personalNotes,
-        acquiredDate: userCards.acquiredDate,
-        estimatedValue: userCards.estimatedValue,
-        salePrice: userCards.salePrice,
-        forTrade: userCards.forTrade,
-        forSale: userCards.forSale,
-        cardImage: sql<string | null>`CASE WHEN ${userCards.cardImage} IS NOT NULL THEN 'has_image' ELSE NULL END`.as('cardImage'),
-        game: userCards.game,
-        setName: userCards.setName,
-        rarity: userCards.rarity,
-        createdAt: userCards.createdAt,
-        updatedAt: userCards.updatedAt,
-      })
+      .select()
       .from(userCards)
       .where(eq(userCards.userId, userId))
       .orderBy(desc(userCards.createdAt));
-    return cards;
+    
+    // Transform cards to indicate image presence without including large Base64 data
+    return cards.map(card => ({
+      ...card,
+      cardImage: card.cardImage ? 'has_image' : null
+    }));
   }
 
   async addUserCard(card: InsertUserCard): Promise<UserCard> {
@@ -154,6 +137,15 @@ export class DatabaseStorage implements IStorage {
       .delete(userCards)
       .where(and(eq(userCards.id, id), eq(userCards.userId, userId)));
     return (result.rowCount || 0) > 0;
+  }
+
+  async getCardImage(cardId: number): Promise<string | null> {
+    const [card] = await db
+      .select({ cardImage: userCards.cardImage })
+      .from(userCards)
+      .where(eq(userCards.id, cardId))
+      .limit(1);
+    return card?.cardImage || null;
   }
 
   // Category operations
