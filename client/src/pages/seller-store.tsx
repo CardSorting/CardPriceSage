@@ -70,7 +70,7 @@ export default function SellerStore() {
   const [searchQuery, setSearchQuery] = useState('');
   const [sortBy, setSortBy] = useState('newest');
   const [filterGame, setFilterGame] = useState('all');
-  const [filterCondition, setFilterCondition] = useState('all');
+
   const [priceRange, setPriceRange] = useState('all');
   const [selectedCategory, setSelectedCategory] = useState('all');
   const [isFollowing, setIsFollowing] = useState(false);
@@ -122,7 +122,6 @@ export default function SellerStore() {
                          card.setName?.toLowerCase().includes(searchQuery.toLowerCase()) ||
                          card.game.toLowerCase().includes(searchQuery.toLowerCase());
     const matchesGame = filterGame === 'all' || card.game === filterGame;
-    const matchesCondition = filterCondition === 'all' || card.condition === filterCondition;
     const matchesCategory = selectedCategory === 'all' || card.game === selectedCategory;
     
     let matchesPrice = true;
@@ -136,7 +135,7 @@ export default function SellerStore() {
       }
     }
     
-    return matchesSearch && matchesGame && matchesCondition && matchesCategory && matchesPrice;
+    return matchesSearch && matchesGame && matchesCategory && matchesPrice;
   }).sort((a, b) => {
     switch (sortBy) {
       case 'price-low': return (a.salePrice || a.estimatedValue / 100) - (b.salePrice || b.estimatedValue / 100);
@@ -150,7 +149,6 @@ export default function SellerStore() {
   const clearAllFilters = () => {
     setSearchQuery('');
     setFilterGame('all');
-    setFilterCondition('all');
     setPriceRange('all');
     setSelectedCategory('all');
   };
@@ -558,21 +556,7 @@ export default function SellerStore() {
                     </Select>
                   </div>
 
-                  <div>
-                    <label className="text-sm font-semibold mb-3 block text-gray-900 dark:text-white">Condition</label>
-                    <Select value={filterCondition} onValueChange={setFilterCondition}>
-                      <SelectTrigger className="h-12 rounded-xl">
-                        <SelectValue placeholder="All Conditions" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="all">✨ All Conditions</SelectItem>
-                        <SelectItem value="Near Mint">💎 Near Mint</SelectItem>
-                        <SelectItem value="Lightly Played">⭐ Lightly Played</SelectItem>
-                        <SelectItem value="Moderately Played">📋 Moderately Played</SelectItem>
-                        <SelectItem value="Heavily Played">🔧 Heavily Played</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </div>
+
                   
                   <div>
                     <label className="text-sm font-semibold mb-3 block text-gray-900 dark:text-white">Price Range</label>
@@ -590,7 +574,7 @@ export default function SellerStore() {
                     </Select>
                   </div>
 
-                  {(selectedCategory !== 'all' || filterCondition !== 'all' || priceRange !== 'all' || searchQuery) && (
+                  {(selectedCategory !== 'all' || priceRange !== 'all' || searchQuery) && (
                     <div className="pt-4 border-t border-gray-200 dark:border-gray-700">
                       <Button 
                         variant="outline" 
@@ -623,7 +607,7 @@ export default function SellerStore() {
             <div className="bg-white dark:bg-gray-800 rounded-2xl p-6 border border-gray-200 dark:border-gray-700 shadow-sm sticky top-8">
               <div className="flex items-center justify-between mb-6">
                 <h2 className="text-lg font-semibold text-gray-900 dark:text-white">Filters</h2>
-                {(searchQuery || filterGame !== 'all' || filterCondition !== 'all' || priceRange !== 'all' || selectedCategory !== 'all') && (
+                {(searchQuery || filterGame !== 'all' || priceRange !== 'all' || selectedCategory !== 'all') && (
                   <Button variant="ghost" size="sm" onClick={clearAllFilters}>
                     Clear All
                   </Button>
@@ -662,21 +646,7 @@ export default function SellerStore() {
                   </Select>
                 </div>
 
-                <div>
-                  <label className="text-sm font-medium text-gray-900 dark:text-white mb-3 block">Condition</label>
-                  <Select value={filterCondition} onValueChange={setFilterCondition}>
-                    <SelectTrigger>
-                      <SelectValue placeholder="All Conditions" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="all">All Conditions</SelectItem>
-                      <SelectItem value="Near Mint">Near Mint</SelectItem>
-                      <SelectItem value="Lightly Played">Lightly Played</SelectItem>
-                      <SelectItem value="Moderately Played">Moderately Played</SelectItem>
-                      <SelectItem value="Heavily Played">Heavily Played</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
+
 
                 <div>
                   <label className="text-sm font-medium text-gray-900 dark:text-white mb-3 block">Price Range</label>
@@ -768,7 +738,7 @@ export default function SellerStore() {
                         Showing {filteredCards.length} of {sellerCards.length} items
                         {searchQuery && ` for "${searchQuery}"`}
                       </p>
-                      {(searchQuery || filterGame !== 'all' || filterCondition !== 'all' || priceRange !== 'all' || selectedCategory !== 'all') && (
+                      {(searchQuery || filterGame !== 'all' || priceRange !== 'all' || selectedCategory !== 'all') && (
                         <Button 
                           variant="ghost" 
                           size="sm"
@@ -937,7 +907,7 @@ export default function SellerStore() {
                     Showing {filteredCards.length} of {sellerCards.length} items
                     {searchQuery && ` for "${searchQuery}"`}
                   </p>
-                  {(searchQuery || filterCondition !== 'all' || priceRange !== 'all' || selectedCategory !== 'all') && (
+                  {(searchQuery || priceRange !== 'all' || selectedCategory !== 'all') && (
                     <Button 
                       variant="ghost" 
                       size="sm"
