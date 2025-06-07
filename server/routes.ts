@@ -143,10 +143,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
         condition: cardData.condition,
         game: cardData.game,
         language: cardData.language,
-        currentPrice: priceData.current,
+        currentPrice: Math.round(priceData.current * 100), // Convert to cents
         priceRange: {
-          low: priceData.range.low,
-          high: priceData.range.high
+          low: Math.round(priceData.range.low * 100),
+          high: Math.round(priceData.range.high * 100)
         },
         confidence: priceData.confidence,
         priceSources: priceData.sources,
@@ -171,8 +171,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
           // Update existing card quantity
           await storage.updateUserCard(existingCard.id, {
             quantity: existingCard.quantity + 1,
-            estimatedValue: priceData.current,
-            salePrice: priceData.current,
+            estimatedValue: Math.round(priceData.current * 100), // Convert to cents
+            salePrice: Math.round(priceData.current * 100), // Convert to cents
           });
         } else {
           // Create new card entry
@@ -182,10 +182,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
             cardNumber: cardData.number,
             condition: cardData.condition,
             quantity: 1,
-            estimatedValue: priceData.current,
+            estimatedValue: Math.round(priceData.current * 100), // Convert to cents
             forTrade: false,
             forSale: false,
-            salePrice: priceData.current,
+            salePrice: Math.round(priceData.current * 100), // Convert to cents
             cardImage: base64Image,
             description: `${cardData.set} - ${cardData.rarity}`,
             personalNotes: `Scanned and added on ${new Date().toLocaleDateString()}`,
