@@ -1,14 +1,8 @@
-import { useState } from "react";
-import { useMutation, useQuery } from "@tanstack/react-query";
 import { Link } from "wouter";
-import { FileUpload } from "@/components/file-upload";
-import { CardAnalysis } from "@/components/card-analysis";
-import { PriceAnalysis } from "@/components/price-analysis";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { 
-  Search, 
   Package, 
   LogOut, 
   User, 
@@ -22,91 +16,12 @@ import {
   ArrowRight,
   Zap,
   Target,
-  Shield,
-  HelpCircle,
-  Settings
+  Shield
 } from "lucide-react";
-import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/hooks/useAuth";
-import { analyzeCard, getRecentAnalyses } from "@/lib/anthropic";
-import { type AnalysisResponse } from "@shared/schema";
-
-type AnalysisStage = 'idle' | 'uploading' | 'identifying' | 'pricing' | 'complete';
 
 export default function Home() {
-  const [selectedFile, setSelectedFile] = useState<File | null>(null);
-  const [analysisStage, setAnalysisStage] = useState<AnalysisStage>('idle');
-  const [analysisResult, setAnalysisResult] = useState<AnalysisResponse | null>(null);
-  const { toast } = useToast();
   const { user } = useAuth();
-
-  // Get recent analyses
-  const { data: recentAnalyses } = useQuery({
-    queryKey: ['/api/analyses/recent'],
-    enabled: false // Only fetch when needed
-  });
-
-  // Card analysis mutation
-  const analysisMutation = useMutation({
-    mutationFn: (file: File) => analyzeCard(file),
-    onSuccess: (data) => {
-      setAnalysisResult(data);
-      setAnalysisStage('complete');
-      toast({
-        title: "Card Added to Inventory",
-        description: `${data.card.name} scanned and listed for sale at $${data.pricing.current.toFixed(2)}`,
-      });
-    },
-    onError: (error) => {
-      setAnalysisStage('idle');
-      toast({
-        title: "Analysis Failed",
-        description: error.message,
-        variant: "destructive",
-      });
-    }
-  });
-
-  const handleFileSelect = (file: File) => {
-    setSelectedFile(file);
-    setAnalysisResult(null);
-  };
-
-  const handleFileRemove = () => {
-    setSelectedFile(null);
-    setAnalysisResult(null);
-    setAnalysisStage('idle');
-  };
-
-  const handleAnalyze = async () => {
-    if (!selectedFile) return;
-
-    setAnalysisStage('uploading');
-    
-    // Simulate progress through stages
-    setTimeout(() => setAnalysisStage('identifying'), 500);
-    setTimeout(() => setAnalysisStage('pricing'), 2000);
-    
-    analysisMutation.mutate(selectedFile);
-  };
-
-  const handleAddToInventory = () => {
-    if (!analysisResult) return;
-    
-    toast({
-      title: "Card Added to Inventory",
-      description: `${analysisResult.card.name} added to your store inventory`,
-    });
-    
-    // Reset for next card
-    handleReset();
-  };
-
-  const handleReset = () => {
-    setSelectedFile(null);
-    setAnalysisResult(null);
-    setAnalysisStage('idle');
-  };
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-50 to-blue-50 pb-20 md:pb-0">
@@ -169,10 +84,12 @@ export default function Home() {
             Instantly identify, price, and list thousands of trading cards. Built for card shops, dealers, and serious collectors who need professional-grade inventory management.
           </p>
           <div className="flex flex-col sm:flex-row gap-4 justify-center items-center">
-            <Button size="lg" className="bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 px-8 py-4 text-lg">
-              <Plus className="mr-2" size={20} />
-              Start Adding Inventory
-            </Button>
+            <Link href="/scanner">
+              <Button size="lg" className="bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 px-8 py-4 text-lg">
+                <Camera className="mr-2" size={20} />
+                Start Scanning Cards
+              </Button>
+            </Link>
             <Link href="/manage">
               <Button variant="outline" size="lg" className="px-8 py-4 text-lg">
                 <BarChart3 className="mr-2" size={20} />
@@ -230,66 +147,42 @@ export default function Home() {
         {/* Quick Action Section */}
         <div className="bg-white rounded-2xl shadow-xl border-0 p-8 mb-16">
           <div className="text-center mb-8">
-            <h2 className="text-3xl font-bold text-gray-900 mb-4">Add Cards to Your Inventory</h2>
-            <p className="text-gray-600 text-lg">Scan individual cards or bulk upload your collection</p>
+            <h2 className="text-3xl font-bold text-gray-900 mb-4">Ready to Get Started?</h2>
+            <p className="text-gray-600 text-lg">Choose how you want to begin managing your card inventory</p>
           </div>
 
-          <div className="grid lg:grid-cols-2 gap-8">
-            {/* Upload Section */}
-            <div className="space-y-6">
-              <FileUpload
-                onFileSelect={handleFileSelect}
-                onFileRemove={handleFileRemove}
-                selectedFile={selectedFile}
-                isUploading={analysisMutation.isPending}
-                uploadProgress={analysisStage === 'uploading' ? 25 : analysisStage === 'identifying' ? 50 : analysisStage === 'pricing' ? 75 : 100}
-              />
-
-              {selectedFile && !analysisMutation.isPending && analysisStage !== 'complete' && (
-                <Button
-                  onClick={handleAnalyze}
-                  className="w-full bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 py-4 text-lg"
-                  disabled={analysisMutation.isPending}
-                >
-                  <Camera className="mr-2" size={20} />
-                  Scan & Add to Inventory
-                </Button>
-              )}
-            </div>
-
-            {/* Results Section */}
-            <div className="space-y-6">
-              <CardAnalysis
-                card={analysisResult?.card}
-                isAnalyzing={analysisMutation.isPending}
-                analysisStage={analysisStage}
-              />
-
-              {analysisResult && (
-                <div className="space-y-4">
-                  <PriceAnalysis
-                    pricing={analysisResult.pricing}
-                    onReset={handleReset}
-                  />
-                  <div className="flex gap-3">
-                    <Button 
-                      onClick={handleAddToInventory}
-                      className="flex-1 bg-green-600 hover:bg-green-700"
-                    >
-                      <Plus className="mr-2" size={16} />
-                      Add to Inventory
-                    </Button>
-                    <Button 
-                      variant="outline" 
-                      onClick={handleReset}
-                      className="flex-1"
-                    >
-                      Scan Another
-                    </Button>
+          <div className="grid md:grid-cols-2 gap-6 max-w-4xl mx-auto">
+            <Card className="hover:shadow-lg transition-shadow cursor-pointer">
+              <Link href="/scanner">
+                <CardContent className="p-6 text-center">
+                  <div className="w-16 h-16 bg-gradient-to-r from-blue-500 to-purple-600 rounded-2xl flex items-center justify-center mx-auto mb-4">
+                    <Camera className="text-white" size={32} />
                   </div>
-                </div>
-              )}
-            </div>
+                  <h3 className="text-xl font-semibold text-gray-900 mb-2">Scan Individual Cards</h3>
+                  <p className="text-gray-600 mb-4">Upload photos to identify and price single cards with AI</p>
+                  <Button className="w-full bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700">
+                    Start Scanning
+                    <ArrowRight className="ml-2" size={16} />
+                  </Button>
+                </CardContent>
+              </Link>
+            </Card>
+
+            <Card className="hover:shadow-lg transition-shadow cursor-pointer">
+              <Link href="/manage">
+                <CardContent className="p-6 text-center">
+                  <div className="w-16 h-16 bg-gradient-to-r from-green-500 to-emerald-600 rounded-2xl flex items-center justify-center mx-auto mb-4">
+                    <BarChart3 className="text-white" size={32} />
+                  </div>
+                  <h3 className="text-xl font-semibold text-gray-900 mb-2">Manage Inventory</h3>
+                  <p className="text-gray-600 mb-4">View your dashboard, track sales, and manage existing cards</p>
+                  <Button variant="outline" className="w-full">
+                    Go to Dashboard
+                    <ArrowRight className="ml-2" size={16} />
+                  </Button>
+                </CardContent>
+              </Link>
+            </Card>
           </div>
         </div>
 
