@@ -39,9 +39,9 @@ import {
 } from "lucide-react";
 import { SidebarNavigation } from "@/components/seller-dashboard/sidebar-navigation";
 
-// Helper function to format prices from cents to dollars
-const formatPrice = (cents: number) => {
-  return `$${(cents / 100).toFixed(2)}`;
+// Helper function to format prices (values are already in correct format)
+const formatPrice = (price: number) => {
+  return `$${price.toFixed(2)}`;
 };
 
 // Domain Types
@@ -192,13 +192,13 @@ function CollectionManagement() {
     },
   });
 
-  // Calculate metrics (prices already in cents, convert to dollars for display)
+  // Calculate metrics (prices are already in correct format)
   const collectionMetrics: CollectionMetrics = {
     totalCards: userCards.reduce((sum, card) => sum + card.quantity, 0),
-    totalValue: userCards.reduce((sum, card) => sum + (card.estimatedValue || 0) * card.quantity, 0) / 100,
+    totalValue: userCards.reduce((sum, card) => sum + (card.estimatedValue || 0) * card.quantity, 0),
     forSaleCards: userCards.filter(card => card.forSale).reduce((sum, card) => sum + card.quantity, 0),
-    forSaleValue: userCards.filter(card => card.forSale).reduce((sum, card) => sum + (card.salePrice || card.estimatedValue || 0) * card.quantity, 0) / 100,
-    averageValue: userCards.length > 0 ? userCards.reduce((sum, card) => sum + (card.estimatedValue || 0), 0) / userCards.length / 100 : 0,
+    forSaleValue: userCards.filter(card => card.forSale).reduce((sum, card) => sum + (card.salePrice || card.estimatedValue || 0) * card.quantity, 0),
+    averageValue: userCards.length > 0 ? userCards.reduce((sum, card) => sum + (card.estimatedValue || 0), 0) / userCards.length : 0,
     lowStockCards: userCards.filter(card => card.quantity <= 2).length,
     conversionRate: userCards.length > 0 ? (userCards.filter(card => card.forSale).length / userCards.length) * 100 : 0
   };

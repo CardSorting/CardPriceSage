@@ -66,8 +66,8 @@ export default function Marketplace() {
     }
   });
 
-  const formatPrice = (cents: number) => {
-    return `$${(cents / 100).toFixed(2)}`;
+  const formatPrice = (price: number) => {
+    return `$${price.toFixed(2)}`;
   };
 
   const getConditionColor = (condition: string) => {
