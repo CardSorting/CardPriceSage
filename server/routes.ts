@@ -295,7 +295,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const userId = req.user?.id;
       
       // Get all available cards for recommendations
-      const allCards = await storage.getUserCards("all");
+      const allCards = await storage.getAllMarketplaceCards();
       const userCards = userId ? await storage.getUserCards(userId) : [];
       
       // Filter out current product and user's existing cards
@@ -304,6 +304,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
         !userCards.some(userCard => userCard.id === card.id)
       );
 
+      console.log(`Found ${allCards.length} total cards, ${availableCards.length} available for recommendations`);
+
       // Generate recommendations based on different criteria
       const recommendations = {
         forYou: generateForYouRecommendations(availableCards, userCards),
@@ -311,6 +313,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
         similarCollectors: generateSimilarCollectorRecommendations(availableCards, userCards),
         priceAlerts: generatePriceAlertRecommendations(availableCards)
       };
+
+      console.log(`Generated recommendations: forYou=${recommendations.forYou.length}, trending=${recommendations.trending.length}, similar=${recommendations.similarCollectors.length}, alerts=${recommendations.priceAlerts.length}`);
 
       res.json(recommendations);
     } catch (error) {
