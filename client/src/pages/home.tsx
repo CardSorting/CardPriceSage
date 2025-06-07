@@ -81,20 +81,17 @@ export default function Home() {
 
   return (
     <div className="min-h-screen bg-white">
-      {/* Mobile App-Style Navigation */}
+      {/* Navigation Header */}
       <nav className="bg-white sticky top-0 z-50 border-b border-gray-100">
-        <div className="px-4 py-2">
-          {/* Mobile Header */}
+        {/* Mobile Navigation */}
+        <div className="lg:hidden px-4 py-2">
           <div className="flex items-center justify-between h-12">
-            {/* Logo */}
             <div className="flex items-center space-x-2">
               <div className="w-8 h-8 bg-gradient-to-r from-blue-600 to-purple-600 rounded-xl flex items-center justify-center">
                 <Package className="text-white" size={16} />
               </div>
               <span className="text-xl font-bold text-gray-900">CardSync</span>
             </div>
-
-            {/* Mobile Cart & Menu */}
             <div className="flex items-center space-x-1">
               <Button variant="ghost" size="sm" className="p-3 rounded-full">
                 <ShoppingCart className="h-6 w-6" />
@@ -104,8 +101,6 @@ export default function Home() {
               </Button>
             </div>
           </div>
-
-          {/* Mobile Search Bar - Amazon Style */}
           <div className="mt-3 mb-2">
             <div className="relative">
               <Search className="absolute left-4 top-1/2 transform -translate-y-1/2 text-gray-400 h-5 w-5" />
@@ -381,50 +376,54 @@ export default function Home() {
               <div className="space-y-4 lg:grid lg:grid-cols-3 lg:gap-6 lg:space-y-0">
                 {sortedItems.map((item) => (
                   <div key={item.id} className="bg-white rounded-xl border border-gray-200 overflow-hidden shadow-sm hover:shadow-md transition-shadow duration-200">
-                    {/* Mobile Card Layout */}
+                    {/* Mobile Card Layout - Amazon Style */}
                     <div className="lg:hidden">
-                      <div className="flex p-4 space-x-4">
+                      <div className="flex p-4 space-x-3 active:bg-gray-50 transition-colors duration-150 cursor-pointer touch-target group">
                         {/* Product Image */}
-                        <div className="w-24 h-32 bg-gray-100 rounded-lg flex-shrink-0 relative overflow-hidden">
+                        <div className="w-20 h-28 bg-gray-100 rounded-lg flex-shrink-0 relative overflow-hidden shadow-sm">
                           {item.cardImage ? (
                             <img
                               src={item.cardImage}
                               alt={item.cardName}
-                              className="w-full h-full object-cover"
+                              className="w-full h-full object-cover group-active:scale-95 transition-transform duration-150"
                             />
                           ) : (
                             <div className="w-full h-full flex items-center justify-center">
-                              <Package className="h-8 w-8 text-gray-300" />
+                              <Package className="h-6 w-6 text-gray-300" />
                             </div>
                           )}
                           
                           {/* Condition Badge */}
-                          <div className="absolute top-1 left-1">
-                            <div className={`px-1.5 py-0.5 rounded text-xs font-medium ${getConditionColor(item.condition)}`}>
-                              {item.condition.slice(0, 2)}
+                          {item.condition !== 'Near Mint' && (
+                            <div className="absolute top-1 left-1">
+                              <div className={`px-1.5 py-0.5 rounded-md text-xs font-medium ${getConditionColor(item.condition)}`}>
+                                {item.condition.slice(0, 2)}
+                              </div>
                             </div>
-                          </div>
+                          )}
                         </div>
 
                         {/* Product Info */}
-                        <div className="flex-1 min-w-0 space-y-2">
-                          {/* Game Tag */}
-                          <div className="inline-block bg-orange-100 text-orange-800 px-2 py-1 rounded text-xs font-medium">
-                            {item.game}
-                          </div>
-
+                        <div className="flex-1 min-w-0 space-y-1.5">
                           {/* Card Name */}
-                          <h3 className="font-semibold text-gray-900 leading-tight line-clamp-2">
+                          <h3 className="font-medium text-gray-900 leading-tight line-clamp-2 text-base">
                             {item.cardName}
                           </h3>
                           
-                          {/* Set Name */}
-                          <p className="text-sm text-gray-600 line-clamp-1">
-                            {item.setName !== 'Unknown' ? item.setName : 'Unknown Set'}
-                          </p>
+                          {/* Game & Set */}
+                          <div className="flex items-center space-x-2">
+                            <span className="text-xs text-orange-600 font-medium bg-orange-50 px-2 py-0.5 rounded">
+                              {item.game}
+                            </span>
+                            {item.setName !== 'Unknown' && (
+                              <span className="text-xs text-gray-500 truncate">
+                                {item.setName}
+                              </span>
+                            )}
+                          </div>
 
                           {/* Price */}
-                          <div className="space-y-1">
+                          <div className="space-y-0.5">
                             <div className="text-xl font-bold text-gray-900">
                               {formatPrice(item.salePrice || item.estimatedValue)}
                             </div>
@@ -435,29 +434,25 @@ export default function Home() {
                             )}
                           </div>
 
-                          {/* Seller Info */}
-                          <div className="flex items-center text-sm text-gray-500">
-                            <User className="h-3 w-3 mr-1" />
-                            {item.sellerName}
+                          {/* Seller & Stock */}
+                          <div className="flex items-center justify-between">
+                            <div className="flex items-center text-xs text-gray-500">
+                              <User className="h-3 w-3 mr-1" />
+                              <span className="truncate">{item.sellerName}</span>
+                            </div>
                             {item.quantity > 1 && (
-                              <span className="ml-2 text-xs">• {item.quantity} available</span>
+                              <span className="text-xs text-green-600 font-medium">
+                                {item.quantity} available
+                              </span>
                             )}
                           </div>
                         </div>
 
-                        {/* Mobile Action Button */}
-                        <div className="flex flex-col justify-center space-y-2">
-                          <Button 
-                            className="bg-orange-500 hover:bg-orange-600 text-white rounded-lg px-4 py-2 text-sm font-medium touch-target"
-                          >
-                            Add to Cart
-                          </Button>
-                          <Button 
-                            variant="outline" 
-                            className="border-gray-300 text-gray-700 rounded-lg px-4 py-2 text-sm touch-target"
-                          >
-                            Details
-                          </Button>
+                        {/* Chevron Indicator */}
+                        <div className="flex items-center">
+                          <svg className="w-5 h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
+                          </svg>
                         </div>
                       </div>
                     </div>
