@@ -507,15 +507,31 @@ If information is not clearly visible, use "Unknown" rather than guessing, but p
         return res.status(404).json({ error: "Image not found" });
       }
 
-      // Parse Base64 data URL
-      const matches = imageData.match(/^data:([A-Za-z-+\/]+);base64,(.+)$/);
-      if (!matches || matches.length !== 3) {
+      // The database stores raw base64 image data, convert it to buffer
+      try {
+        const buffer = Buffer.from(imageData, 'base64');
+        
+        // Determine MIME type from buffer header
+        let mimeType = 'image/webp'; // Default
+        if (buffer.length > 4) {
+          const header = buffer.toString('hex', 0, 4);
+          if (header === '89504e47') mimeType = 'image/png';
+          else if (header === 'ffd8ffe0' || header === 'ffd8ffe1') mimeType = 'image/jpeg';
+          else if (buffer.toString('ascii', 0, 4) === 'RIFF') mimeType = 'image/webp';
+        }
+
+        res.set({
+          'Content-Type': mimeType,
+          'Content-Length': buffer.length,
+          'Cache-Control': 'public, max-age=31536000'
+        });
+
+        res.send(buffer);
+        return;
+      } catch (error) {
+        console.error('Failed to process image data:', error);
         return res.status(400).json({ error: "Invalid image data" });
       }
-
-      const mimeType = matches[1];
-      const base64Data = matches[2];
-      const buffer = Buffer.from(base64Data, 'base64');
 
       res.set({
         'Content-Type': mimeType,
