@@ -369,21 +369,29 @@ export async function registerRoutes(app: Express): Promise<Server> {
         allCards.find(card => card.id?.toString() === currentProductId?.toString())
         : null;
 
-      // Filter out current product, user's existing cards, and only show cards from same game
-      const availableCards = allCards.filter(card => {
+      // Filter out current product and user's existing cards
+      let availableCards = allCards.filter(card => {
         // Exclude current product
         if (card.id?.toString() === currentProductId?.toString()) return false;
         
         // Exclude user's existing cards
         if (userCards.some(userCard => userCard.id === card.id)) return false;
         
-        // Only include cards from same game if current product exists
-        if (currentProduct && currentProduct.game && card.game) {
-          return card.game.toLowerCase() === currentProduct.game.toLowerCase();
-        }
-        
         return true;
       });
+
+      // Prioritize cards from same game, but show others if not enough same-game cards
+      if (currentProduct && currentProduct.game) {
+        const sameGameCards = availableCards.filter(card => 
+          card.game && card.game.toLowerCase() === currentProduct.game.toLowerCase()
+        );
+        
+        // If we have at least 2 cards from the same game, use only those
+        // Otherwise, show all available cards
+        if (sameGameCards.length >= 2) {
+          availableCards = sameGameCards;
+        }
+      }
 
       console.log(`Found ${allCards.length} total cards, ${availableCards.length} available for recommendations from game: ${currentProduct?.game || 'any'}`);
 
