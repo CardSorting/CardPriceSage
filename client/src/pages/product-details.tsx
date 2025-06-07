@@ -988,28 +988,153 @@ export default function ProductDetails() {
 
                   <Separator />
 
-                  <div className="space-y-4">
-                    <h4 className="font-semibold text-gray-900">Recent Reviews</h4>
-                    {[
-                      { name: "Alex M.", rating: 5, comment: "Perfect condition, exactly as described. Fast shipping!", date: "2 days ago" },
-                      { name: "Sarah K.", rating: 5, comment: "Great card for my collection. Seller was very responsive.", date: "1 week ago" },
-                      { name: "Mike T.", rating: 4, comment: "Good quality card, minor corner wear but overall satisfied.", date: "2 weeks ago" }
-                    ].map((review, index) => (
-                      <div key={index} className="border-l-2 border-blue-200 pl-4">
-                        <div className="flex items-center justify-between mb-2">
-                          <div className="flex items-center space-x-2">
-                            <span className="font-semibold text-gray-900">{review.name}</span>
-                            <div className="flex text-yellow-400">
-                              {[...Array(review.rating)].map((_, i) => (
-                                <Star key={i} className="h-3 w-3 fill-current" />
+                  {/* Add Review Button */}
+                  <div className="flex justify-center">
+                    <Button
+                      onClick={() => setShowReviewForm(true)}
+                      className="bg-blue-600 hover:bg-blue-700 text-white px-8 py-3 rounded-xl font-semibold"
+                    >
+                      Write a Review
+                    </Button>
+                  </div>
+
+                  {/* Review Form */}
+                  {showReviewForm && (
+                    <div className="bg-gray-50 rounded-xl p-6">
+                      <h4 className="text-lg font-semibold mb-4">Write Your Review</h4>
+                      <Form {...reviewForm}>
+                        <form onSubmit={reviewForm.handleSubmit((data) => createReviewMutation.mutate(data))} className="space-y-4">
+                          {/* Rating Selection */}
+                          <div>
+                            <FormLabel>Rating</FormLabel>
+                            <div className="flex items-center space-x-1 mt-2">
+                              {[1, 2, 3, 4, 5].map((star) => (
+                                <button
+                                  key={star}
+                                  type="button"
+                                  onClick={() => {
+                                    setReviewRating(star);
+                                    reviewForm.setValue('rating', star);
+                                  }}
+                                  className="p-1"
+                                >
+                                  <Star
+                                    className={`h-8 w-8 ${
+                                      star <= reviewRating
+                                        ? 'text-yellow-400 fill-current'
+                                        : 'text-gray-300'
+                                    }`}
+                                  />
+                                </button>
                               ))}
                             </div>
                           </div>
-                          <span className="text-xs text-gray-500">{review.date}</span>
+
+                          <FormField
+                            control={reviewForm.control}
+                            name="title"
+                            render={({ field }) => (
+                              <FormItem>
+                                <FormLabel>Review Title</FormLabel>
+                                <FormControl>
+                                  <Input placeholder="Great card, fast shipping..." {...field} />
+                                </FormControl>
+                                <FormMessage />
+                              </FormItem>
+                            )}
+                          />
+
+                          <FormField
+                            control={reviewForm.control}
+                            name="comment"
+                            render={({ field }) => (
+                              <FormItem>
+                                <FormLabel>Review</FormLabel>
+                                <FormControl>
+                                  <Textarea
+                                    placeholder="Share your experience with this card and seller..."
+                                    className="min-h-[120px]"
+                                    {...field}
+                                  />
+                                </FormControl>
+                                <FormMessage />
+                              </FormItem>
+                            )}
+                          />
+
+                          <div className="flex space-x-3">
+                            <Button
+                              type="submit"
+                              disabled={createReviewMutation.isPending}
+                              className="bg-blue-600 hover:bg-blue-700 text-white"
+                            >
+                              {createReviewMutation.isPending ? 'Submitting...' : 'Submit Review'}
+                            </Button>
+                            <Button
+                              type="button"
+                              variant="outline"
+                              onClick={() => {
+                                setShowReviewForm(false);
+                                setReviewRating(0);
+                                reviewForm.reset();
+                              }}
+                            >
+                              Cancel
+                            </Button>
+                          </div>
+                        </form>
+                      </Form>
+                    </div>
+                  )}
+
+                  <Separator />
+
+                  {/* Real Reviews Display */}
+                  <div className="space-y-4">
+                    <h4 className="font-semibold text-gray-900">
+                      {reviewData?.reviews?.length ? 'Customer Reviews' : 'No Reviews Yet'}
+                    </h4>
+                    
+                    {reviewsLoading ? (
+                      <div className="text-center text-gray-500">Loading reviews...</div>
+                    ) : reviewData?.reviews?.length ? (
+                      reviewData.reviews.map((review) => (
+                        <div key={review.id} className="border-l-2 border-blue-200 pl-4">
+                          <div className="flex items-center justify-between mb-2">
+                            <div className="flex items-center space-x-2">
+                              <span className="font-semibold text-gray-900">
+                                {review.reviewerFirstName} {review.reviewerLastName?.charAt(0)}.
+                              </span>
+                              <div className="flex text-yellow-400">
+                                {[...Array(review.rating)].map((_, i) => (
+                                  <Star key={i} className="h-3 w-3 fill-current" />
+                                ))}
+                              </div>
+                              {review.purchaseVerified && (
+                                <Badge className="bg-green-100 text-green-800 text-xs">
+                                  Verified Purchase
+                                </Badge>
+                              )}
+                            </div>
+                            <span className="text-sm text-gray-500">
+                              {new Date(review.createdAt).toLocaleDateString()}
+                            </span>
+                          </div>
+                          <h5 className="font-medium text-gray-900 mb-1">{review.title}</h5>
+                          <p className="text-gray-700">{review.comment}</p>
+                          {review.helpful > 0 && (
+                            <div className="mt-2 text-sm text-gray-500">
+                              {review.helpful} people found this helpful
+                            </div>
+                          )}
                         </div>
-                        <p className="text-gray-700 text-sm">{review.comment}</p>
+                      ))
+                    ) : (
+                      <div className="text-center text-gray-500 py-8">
+                        <MessageCircle className="h-12 w-12 mx-auto text-gray-300 mb-3" />
+                        <p>Be the first to review this card!</p>
                       </div>
-                    ))}
+                    )}
                   </div>
                 </div>
               </div>
