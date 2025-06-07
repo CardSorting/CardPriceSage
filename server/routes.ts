@@ -166,7 +166,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       // Get marketplace items from available user cards
       const sampleUserId = "20999260"; // Use authenticated user's cards for marketplace
-      const userCards = await storage.getUserCardsWithImages(sampleUserId);
+      const userCards = await storage.getUserCards(sampleUserId);
       const forSaleCards = userCards.filter(card => card.forSale && card.quantity > 0);
       
       const marketplaceItems = forSaleCards.map(card => ({
@@ -178,7 +178,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         quantity: card.quantity,
         salePrice: card.salePrice,
         estimatedValue: card.estimatedValue,
-        cardImage: card.cardImage ? `data:image/webp;base64,${Buffer.from(card.cardImage).toString('base64')}` : null,
+        cardImage: card.cardImage === 'has_image' ? `/api/images/card/${card.id}` : null,
         sellerName: 'CardSync Seller',
         sellerId: sampleUserId,
         createdAt: card.createdAt
