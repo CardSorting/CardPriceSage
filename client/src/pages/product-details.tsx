@@ -39,6 +39,7 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Separator } from '@/components/ui/separator';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { RecommendationSidebar } from '@/components/recommendation-sidebar';
+import { RecommendationSection } from '@/components/recommendation-section';
 
 interface ProductDetailsData {
   id: number;
@@ -752,28 +753,8 @@ export default function ProductDetails() {
           </div>
         </div>
 
-        {/* Recommendation Quick Access Card */}
-        <div className="mt-8 lg:mt-10">
-          <div className="bg-gradient-to-r from-blue-50 to-purple-50 rounded-2xl p-6 border border-blue-100">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center space-x-3">
-                <div className="w-10 h-10 bg-blue-100 rounded-full flex items-center justify-center">
-                  <Sparkles className="h-5 w-5 text-blue-600" />
-                </div>
-                <div>
-                  <h3 className="font-semibold text-gray-900">Discover Similar Cards</h3>
-                  <p className="text-sm text-gray-600">Get personalized recommendations based on your collection</p>
-                </div>
-              </div>
-              <Button 
-                onClick={() => setShowRecommendations(true)}
-                className="bg-blue-600 hover:bg-blue-700 text-white rounded-xl px-6 py-2 font-medium"
-              >
-                View Recommendations
-              </Button>
-            </div>
-          </div>
-        </div>
+        {/* Personalized Recommendations Section */}
+        <RecommendationSection currentProductId={product.id} />
 
         {/* Enhanced Product Details Tabs with Native Mobile Design */}
         <div className="mt-8 lg:mt-12">

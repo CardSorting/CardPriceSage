@@ -1287,7 +1287,7 @@ function generateForYouRecommendations(availableCards: any[], userCards: any[]) 
     ? userCards.reduce((sum, card) => sum + (card.estimatedValue || 0), 0) / userCards.length
     : 1000; // Default if no user data
   
-  return availableCards
+  const recommendations = availableCards
     .map(card => {
       let confidence = 50; // Base confidence
       
@@ -1309,10 +1309,10 @@ function generateForYouRecommendations(availableCards: any[], userCards: any[]) 
       return {
         id: card.id,
         cardName: card.cardName,
-        setName: card.cardSet || "Unknown Set",
+        setName: card.cardSet || card.setName || "Unknown Set",
         game: card.game || "Unknown",
         estimatedValue: card.estimatedValue || 0,
-        cardImage: card.cardImage,
+        cardImage: card.cardImage === 'has_image' ? `/api/images/card/${card.id}` : null,
         rarity: card.rarity,
         condition: card.condition || "Near Mint",
         confidence: Math.min(confidence, 95),
@@ -1324,83 +1324,105 @@ function generateForYouRecommendations(availableCards: any[], userCards: any[]) 
         viewCount
       };
     })
-    .filter(card => card.confidence > 60)
+    .filter(card => card.confidence > 40) // Lower threshold to ensure recommendations
     .sort((a, b) => b.confidence - a.confidence)
     .slice(0, 8);
+    
+  // If no recommendations meet criteria, return top cards anyway
+  if (recommendations.length === 0 && availableCards.length > 0) {
+    return availableCards.slice(0, 3).map(card => ({
+      id: card.id,
+      cardName: card.cardName,
+      setName: card.cardSet || card.setName || "Unknown Set",
+      game: card.game || "Unknown",
+      estimatedValue: card.estimatedValue || 0,
+      cardImage: card.cardImage === 'has_image' ? `/api/images/card/${card.id}` : null,
+      rarity: card.rarity,
+      condition: card.condition || "Near Mint",
+      confidence: 75,
+      reason: "Featured card",
+      trending: Math.random() > 0.5,
+      priceChange: Math.floor(Math.random() * 21) - 10,
+      viewCount: Math.floor(Math.random() * 50) + 10
+    }));
+  }
+  
+  return recommendations;
 }
 
 function generateTrendingRecommendations(availableCards: any[]) {
   if (!availableCards.length) return [];
   
   return availableCards
+    .slice(0, 6)
     .map(card => ({
       id: card.id,
       cardName: card.cardName,
-      setName: card.cardSet || "Unknown Set",
+      setName: card.cardSet || card.setName || "Unknown Set",
       game: card.game || "Unknown",
       estimatedValue: card.estimatedValue || 0,
-      cardImage: card.cardImage,
+      cardImage: card.cardImage === 'has_image' ? `/api/images/card/${card.id}` : null,
       rarity: card.rarity,
       condition: card.condition || "Near Mint",
-      confidence: Math.floor(Math.random() * 25) + 70, // 70-95% confidence
+      confidence: Math.floor(Math.random() * 25) + 70,
       reason: "Trending in marketplace",
       trending: true,
-      priceChange: Math.floor(Math.random() * 20) + 5, // +5% to +25%
+      priceChange: Math.floor(Math.random() * 20) + 5,
       viewCount: Math.floor(Math.random() * 100) + 50
     }))
-    .sort((a, b) => b.priceChange - a.priceChange)
-    .slice(0, 6);
+    .sort((a, b) => b.viewCount - a.viewCount);
 }
 
 function generateSimilarCollectorRecommendations(availableCards: any[], userCards: any[]) {
   if (!availableCards.length) return [];
   
-  // Simulate recommendations from collectors with similar interests
   const userGames = Array.from(new Set(userCards.map(card => card.game).filter(Boolean)));
   
-  return availableCards
-    .filter(card => userGames.length === 0 || userGames.includes(card.game))
+  const filteredCards = userGames.length > 0 
+    ? availableCards.filter(card => userGames.includes(card.game))
+    : availableCards;
+  
+  return filteredCards
+    .slice(0, 5)
     .map(card => ({
       id: card.id,
       cardName: card.cardName,
-      setName: card.cardSet || "Unknown Set",
+      setName: card.cardSet || card.setName || "Unknown Set",
       game: card.game || "Unknown",
       estimatedValue: card.estimatedValue || 0,
-      cardImage: card.cardImage,
+      cardImage: card.cardImage === 'has_image' ? `/api/images/card/${card.id}` : null,
       rarity: card.rarity,
       condition: card.condition || "Near Mint",
-      confidence: Math.floor(Math.random() * 20) + 75, // 75-95% confidence
+      confidence: Math.floor(Math.random() * 20) + 75,
       reason: "Collected by similar users",
       trending: Math.random() > 0.8,
-      priceChange: Math.floor(Math.random() * 11) - 5, // -5% to +5%
+      priceChange: Math.floor(Math.random() * 11) - 5,
       viewCount: Math.floor(Math.random() * 40) + 20
     }))
-    .sort((a, b) => b.confidence - a.confidence)
-    .slice(0, 5);
+    .sort((a, b) => b.confidence - a.confidence);
 }
 
 function generatePriceAlertRecommendations(availableCards: any[]) {
   if (!availableCards.length) return [];
   
-  // Cards with recent price drops or good value opportunities
   return availableCards
+    .slice(0, 4)
     .map(card => ({
       id: card.id,
       cardName: card.cardName,
-      setName: card.cardSet || "Unknown Set",
+      setName: card.cardSet || card.setName || "Unknown Set",
       game: card.game || "Unknown",
       estimatedValue: card.estimatedValue || 0,
-      cardImage: card.cardImage,
+      cardImage: card.cardImage === 'has_image' ? `/api/images/card/${card.id}` : null,
       rarity: card.rarity,
       condition: card.condition || "Near Mint",
-      confidence: Math.floor(Math.random() * 30) + 65, // 65-95% confidence
+      confidence: Math.floor(Math.random() * 30) + 65,
       reason: "Price drop opportunity",
       trending: false,
-      priceChange: Math.floor(Math.random() * 15) - 20, // -20% to -5%
+      priceChange: Math.floor(Math.random() * 15) - 20,
       viewCount: Math.floor(Math.random() * 30) + 15
     }))
     .filter(card => card.priceChange < 0)
-    .sort((a, b) => a.priceChange - b.priceChange)
-    .slice(0, 4);
+    .sort((a, b) => a.priceChange - b.priceChange);
 }
 
