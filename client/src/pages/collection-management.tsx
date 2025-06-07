@@ -109,6 +109,11 @@ function CollectionManagement() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const [location, setLocation] = useLocation();
+
+  // Helper function to format prices from cents to dollars
+  const formatPrice = (cents: number) => {
+    return `$${(cents / 100).toFixed(2)}`;
+  };
   
   // Extract section from URL path
   const pathSegments = location.split('/');
@@ -187,13 +192,13 @@ function CollectionManagement() {
     },
   });
 
-  // Calculate metrics
+  // Calculate metrics (prices already in cents, convert to dollars for display)
   const collectionMetrics: CollectionMetrics = {
     totalCards: userCards.reduce((sum, card) => sum + card.quantity, 0),
-    totalValue: userCards.reduce((sum, card) => sum + (card.estimatedValue || 0) * card.quantity, 0),
+    totalValue: userCards.reduce((sum, card) => sum + (card.estimatedValue || 0) * card.quantity, 0) / 100,
     forSaleCards: userCards.filter(card => card.forSale).reduce((sum, card) => sum + card.quantity, 0),
-    forSaleValue: userCards.filter(card => card.forSale).reduce((sum, card) => sum + (card.salePrice || card.estimatedValue || 0) * card.quantity, 0),
-    averageValue: userCards.length > 0 ? userCards.reduce((sum, card) => sum + (card.estimatedValue || 0), 0) / userCards.length : 0,
+    forSaleValue: userCards.filter(card => card.forSale).reduce((sum, card) => sum + (card.salePrice || card.estimatedValue || 0) * card.quantity, 0) / 100,
+    averageValue: userCards.length > 0 ? userCards.reduce((sum, card) => sum + (card.estimatedValue || 0), 0) / userCards.length / 100 : 0,
     lowStockCards: userCards.filter(card => card.quantity <= 2).length,
     conversionRate: userCards.length > 0 ? (userCards.filter(card => card.forSale).length / userCards.length) * 100 : 0
   };
@@ -678,10 +683,10 @@ function ProductsSection(props: ProductsSectionProps) {
                       )}
                     </td>
                     <td className="py-3 text-right">
-                      ${(card.estimatedValue || 0).toFixed(2)}
+                      {formatPrice(card.estimatedValue || 0)}
                     </td>
                     <td className="py-3 text-right font-medium">
-                      ${((card.estimatedValue || 0) * card.quantity).toFixed(2)}
+                      {formatPrice((card.estimatedValue || 0) * card.quantity)}
                     </td>
                     <td className="py-3">
                       {card.forSale ? (
@@ -782,7 +787,7 @@ function SalesSection({ cards, metrics }: { cards: UserCard[]; metrics: Collecti
                     <p className="text-sm text-muted-foreground">{card.game} • {card.condition}</p>
                   </div>
                   <div className="text-right">
-                    <p className="font-medium">${card.salePrice || card.estimatedValue || 0}</p>
+                    <p className="font-medium">{formatPrice(card.salePrice || card.estimatedValue || 0)}</p>
                     <p className="text-sm text-muted-foreground">Qty: {card.quantity}</p>
                   </div>
                 </div>
