@@ -5,7 +5,6 @@ import {
   ArrowLeft, 
   Star, 
   Store, 
-  MapPin, 
   Calendar, 
   Badge as BadgeIcon,
   Truck,
@@ -13,7 +12,6 @@ import {
   Users,
   Package,
   Heart,
-  Filter,
   Grid3X3,
   List,
   Search,
@@ -22,15 +20,10 @@ import {
   Clock,
   Award,
   MessageCircle,
-  ChevronDown,
   Share2,
   MoreHorizontal,
-  Phone,
-  Mail,
-  Globe,
   CheckCircle,
-  ThumbsUp,
-  Eye
+  ThumbsUp
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -76,10 +69,7 @@ export default function SellerStore() {
   const [filterGame, setFilterGame] = useState('all');
   const [filterCondition, setFilterCondition] = useState('all');
   const [priceRange, setPriceRange] = useState('all');
-  const [showFilters, setShowFilters] = useState(false);
   const [isFollowing, setIsFollowing] = useState(false);
-  const [activeTab, setActiveTab] = useState('items');
-  const [showQuickView, setShowQuickView] = useState<number | null>(null);
 
   const { data: seller, isLoading: sellerLoading } = useQuery<SellerData>({
     queryKey: [`/api/sellers/${sellerId}`],
@@ -96,7 +86,7 @@ export default function SellerStore() {
       <div className="min-h-screen bg-gray-50 flex items-center justify-center">
         <div className="text-center">
           <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto"></div>
-          <p className="text-gray-600 mt-4">Loading seller store...</p>
+          <p className="text-gray-600 mt-4">Loading seller information...</p>
         </div>
       </div>
     );
@@ -108,9 +98,9 @@ export default function SellerStore() {
         <div className="text-center">
           <Store className="h-16 w-16 text-gray-300 mx-auto mb-4" />
           <h2 className="text-2xl font-bold text-gray-900 mb-2">Seller Not Found</h2>
-          <p className="text-gray-600 mb-4">The seller you're looking for doesn't exist.</p>
+          <p className="text-gray-600 mb-6">The seller you're looking for doesn't exist.</p>
           <Link href="/">
-            <Button>Back to Home</Button>
+            <Button>Return Home</Button>
           </Link>
         </div>
       </div>
@@ -156,7 +146,6 @@ export default function SellerStore() {
       {/* Premium Mobile Header */}
       <div className="lg:hidden sticky top-0 z-50 bg-white/90 dark:bg-gray-900/90 backdrop-blur-xl border-b border-gray-200 dark:border-gray-700">
         <div className="px-4 py-3">
-          {/* Header Row */}
           <div className="flex items-center justify-between mb-3">
             <div className="flex items-center space-x-3">
               <Link href="/">
@@ -190,7 +179,6 @@ export default function SellerStore() {
             </div>
           </div>
           
-          {/* Search Bar with Voice */}
           <div className="relative">
             <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
             <Input
@@ -199,9 +187,6 @@ export default function SellerStore() {
               onChange={(e) => setSearchQuery(e.target.value)}
               className="pl-10 pr-12 py-3 bg-gray-100 dark:bg-gray-800 border-none rounded-2xl text-sm focus:ring-2 focus:ring-blue-500"
             />
-            <Button variant="ghost" size="sm" className="absolute right-1 top-1/2 transform -translate-y-1/2 p-2">
-              <Filter className="h-4 w-4 text-gray-400" />
-            </Button>
           </div>
         </div>
       </div>
@@ -210,21 +195,19 @@ export default function SellerStore() {
         {/* Desktop Back Button */}
         <div className="hidden lg:block mb-6">
           <Link href="/">
-            <Button variant="ghost" className="hover:bg-gray-100">
+            <Button variant="ghost" className="mb-4">
               <ArrowLeft className="h-4 w-4 mr-2" />
-              Back to Home
+              Back to Marketplace
             </Button>
           </Link>
         </div>
 
         {/* Premium Desktop Seller Profile */}
         <div className="hidden lg:block bg-white dark:bg-gray-800 rounded-3xl shadow-xl border border-gray-100 dark:border-gray-700 mb-8 overflow-hidden">
-          {/* Enhanced Cover Photo with Parallax Effect */}
           <div className="h-48 bg-gradient-to-br from-indigo-600 via-purple-600 to-pink-600 relative overflow-hidden">
             <div className="absolute inset-0 bg-gradient-to-t from-black/40 to-transparent"></div>
             <div className="absolute inset-0 opacity-20 bg-white/10"></div>
             
-            {/* Cover Actions */}
             <div className="absolute top-6 right-6 flex space-x-3">
               <Button 
                 variant="secondary" 
@@ -241,7 +224,6 @@ export default function SellerStore() {
               </Button>
             </div>
 
-            {/* Store Stats Overlay */}
             <div className="absolute bottom-6 left-6 text-white">
               <div className="flex items-center space-x-4">
                 <div className="text-center">
@@ -261,7 +243,6 @@ export default function SellerStore() {
           </div>
 
           <div className="p-8">
-            {/* Enhanced Profile Section */}
             <div className="flex items-start justify-between -mt-20 relative z-10 mb-8">
               <div className="flex items-end space-x-6">
                 <Avatar className="w-32 h-32 border-4 border-white dark:border-gray-800 shadow-2xl">
@@ -276,7 +257,6 @@ export default function SellerStore() {
                   </h1>
                   <p className="text-gray-600 dark:text-gray-400 text-lg mb-3">Professional Card Dealer</p>
                   
-                  {/* Enhanced Rating Display */}
                   <div className="flex items-center space-x-4">
                     <div className="flex items-center space-x-2">
                       <div className="flex text-yellow-400">
@@ -302,7 +282,6 @@ export default function SellerStore() {
                 </div>
               </div>
 
-              {/* Action Buttons */}
               <div className="flex space-x-3 pt-16">
                 <Button className="bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 text-white px-6">
                   <MessageCircle className="h-5 w-5 mr-2" />
@@ -315,7 +294,6 @@ export default function SellerStore() {
               </div>
             </div>
 
-            {/* Trust & Performance Metrics */}
             <div className="grid grid-cols-5 gap-6 mb-8 p-6 bg-gray-50 dark:bg-gray-700/50 rounded-2xl">
               <div className="text-center">
                 <div className="text-3xl font-bold text-green-600 mb-1">{positiveRating}%</div>
@@ -344,7 +322,6 @@ export default function SellerStore() {
               </div>
             </div>
 
-            {/* Professional Certifications */}
             <div className="flex flex-wrap gap-3">
               <Badge className="bg-gradient-to-r from-green-100 to-emerald-100 text-green-800 px-4 py-2 text-sm font-medium">
                 <CheckCircle className="h-4 w-4 mr-2" />
@@ -370,9 +347,8 @@ export default function SellerStore() {
           </div>
         </div>
 
-        {/* Premium Mobile Store Navigation */}
+        {/* Mobile Quick Stats */}
         <div className="lg:hidden mb-6">
-          {/* Mobile Quick Stats */}
           <div className="bg-white dark:bg-gray-800 rounded-2xl p-4 mb-4 shadow-sm border border-gray-200 dark:border-gray-700">
             <div className="grid grid-cols-3 gap-4">
               <div className="text-center">
@@ -475,9 +451,8 @@ export default function SellerStore() {
           </div>
         </div>
 
-        {/* Premium Desktop Navigation */}
-        <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
-          {/* Desktop Tab Header with Advanced Controls */}
+        {/* Desktop Navigation */}
+        <Tabs defaultValue="items" className="space-y-6">
           <div className="hidden lg:block bg-white dark:bg-gray-800 rounded-2xl p-6 border border-gray-200 dark:border-gray-700 shadow-sm">
             <div className="flex items-center justify-between">
               <TabsList className="grid w-full max-w-md grid-cols-3 h-12 bg-gray-100 dark:bg-gray-700 rounded-xl">
@@ -493,7 +468,6 @@ export default function SellerStore() {
                 <TabsTrigger value="about" className="font-medium rounded-lg">About Store</TabsTrigger>
               </TabsList>
 
-              {/* Desktop Search and Controls */}
               <div className="hidden lg:flex items-center space-x-3">
                 <div className="relative">
                   <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
@@ -518,67 +492,6 @@ export default function SellerStore() {
                   </SelectContent>
                 </Select>
 
-                <Sheet>
-                  <SheetTrigger asChild>
-                    <Button variant="outline" size="sm">
-                      <SlidersHorizontal className="h-4 w-4 mr-2" />
-                      Filters
-                    </Button>
-                  </SheetTrigger>
-                  <SheetContent className="w-80">
-                    <SheetHeader>
-                      <SheetTitle>Filter Items</SheetTitle>
-                    </SheetHeader>
-                    <div className="space-y-6 mt-6">
-                      <div>
-                        <label className="text-sm font-medium mb-2 block">Game</label>
-                        <Select value={filterGame} onValueChange={setFilterGame}>
-                          <SelectTrigger>
-                            <SelectValue placeholder="All Games" />
-                          </SelectTrigger>
-                          <SelectContent>
-                            <SelectItem value="all">All Games</SelectItem>
-                            {uniqueGames.map(game => (
-                              <SelectItem key={game} value={game}>{game}</SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
-                      </div>
-                      
-                      <div>
-                        <label className="text-sm font-medium mb-2 block">Condition</label>
-                        <Select value={filterCondition} onValueChange={setFilterCondition}>
-                          <SelectTrigger>
-                            <SelectValue placeholder="All Conditions" />
-                          </SelectTrigger>
-                          <SelectContent>
-                            <SelectItem value="all">All Conditions</SelectItem>
-                            {uniqueConditions.map(condition => (
-                              <SelectItem key={condition} value={condition}>{condition}</SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
-                      </div>
-                      
-                      <div>
-                        <label className="text-sm font-medium mb-2 block">Price Range</label>
-                        <Select value={priceRange} onValueChange={setPriceRange}>
-                          <SelectTrigger>
-                            <SelectValue placeholder="All Prices" />
-                          </SelectTrigger>
-                          <SelectContent>
-                            <SelectItem value="all">All Prices</SelectItem>
-                            <SelectItem value="under-25">Under $25</SelectItem>
-                            <SelectItem value="25-100">$25 - $100</SelectItem>
-                            <SelectItem value="100-500">$100 - $500</SelectItem>
-                            <SelectItem value="over-500">Over $500</SelectItem>
-                          </SelectContent>
-                        </Select>
-                      </div>
-                    </div>
-                  </SheetContent>
-                </Sheet>
-
                 <div className="flex items-center space-x-1 border rounded-lg p-1">
                   <Button
                     variant={viewMode === 'grid' ? 'default' : 'ghost'}
@@ -599,7 +512,6 @@ export default function SellerStore() {
                 </div>
               </div>
             </div>
-
           </div>
 
           <TabsContent value="items">
@@ -610,7 +522,6 @@ export default function SellerStore() {
               </div>
             ) : filteredCards.length > 0 ? (
               <>
-                {/* Results Summary */}
                 <div className="flex items-center justify-between mb-6 px-1">
                   <p className="text-sm text-gray-600">
                     Showing {filteredCards.length} of {sellerCards.length} items
@@ -632,7 +543,6 @@ export default function SellerStore() {
                   )}
                 </div>
 
-                {/* Premium Product Grid */}
                 <div className={`grid gap-4 ${
                   viewMode === 'grid' 
                     ? 'grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5' 
@@ -656,14 +566,6 @@ export default function SellerStore() {
                             </div>
                           )}
                           
-                          {/* Quick Action Overlay */}
-                          <div className="absolute inset-0 bg-black/0 group-hover:bg-black/10 transition-colors duration-300 flex items-center justify-center opacity-0 group-hover:opacity-100">
-                            <div className="bg-white/90 backdrop-blur-sm rounded-full p-2 transform scale-75 group-hover:scale-100 transition-transform duration-300">
-                              <Search className="h-4 w-4 text-gray-700" />
-                            </div>
-                          </div>
-                          
-                          {/* Trending Badge */}
                           <div className="absolute top-2 left-2">
                             <Badge className="bg-green-500 text-white text-xs px-2 py-1">
                               <TrendingUp className="h-3 w-3 mr-1" />
@@ -722,7 +624,6 @@ export default function SellerStore() {
                             </div>
                           </div>
                           
-                          {/* Additional info for list view */}
                           {viewMode === 'list' && (
                             <div className="flex items-center justify-between mt-3 pt-3 border-t border-gray-100">
                               <div className="flex items-center space-x-4 text-xs text-gray-500">
