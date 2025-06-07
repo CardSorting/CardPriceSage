@@ -466,7 +466,10 @@ export default function Home() {
                     </div>
 
                     {/* Desktop Card Layout */}
-                    <div className="hidden lg:block">
+                    <div 
+                      className="hidden lg:block cursor-pointer"
+                      onClick={() => handleProductClick(item.id)}
+                    >
                       {/* Product Image */}
                       <div className="aspect-[4/5] bg-gray-100 relative overflow-hidden">
                         {item.cardImage ? (
@@ -523,6 +526,10 @@ export default function Home() {
                         <div>
                           <Button 
                             className="w-full bg-orange-500 hover:bg-orange-600 text-white rounded-lg py-3 font-medium"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              // Add to cart functionality here
+                            }}
                           >
                             <ShoppingCart className="h-4 w-4 mr-2" />
                             Add to Cart
