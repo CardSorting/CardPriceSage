@@ -1,37 +1,30 @@
-// Presentation Layer - Express controller following Clean Architecture
-import { Request, Response } from 'express';
-import { AnalyzeCardHandler } from '../../application/handlers/AnalyzeCardHandler';
-import { AnalyzeCardCommand } from '../../application/commands/AnalyzeCardCommand';
+// Presentation Layer - Card Analysis Controller
+// Handles HTTP requests and responses for card analysis operations
+
+import { Request, Response } from "express";
+import { CardAnalysisService } from "../../application/services/CardAnalysisService";
+import { AnalysisResponse } from "@shared/schema";
 
 export class CardAnalysisController {
-  constructor(private readonly analyzeCardHandler: AnalyzeCardHandler) {}
+  constructor(private readonly cardAnalysisService: CardAnalysisService) {}
 
-  async analyzeCard(req: Request & { file?: any, userId?: string }, res: Response): Promise<void> {
+  async analyzeCard(req: any, res: Response): Promise<void> {
     try {
-      if (!req.file) {
-        res.status(400).json({ error: "No image file provided" });
-        return;
-      }
-
       const { buffer, originalname, mimetype } = req.file;
-      const message = req.body.message || "Identify this trading card";
-      const userId = req.userId;
+      const userId = req.user.claims.sub;
 
-      const command: AnalyzeCardCommand = {
+      console.log(`=== CARD ANALYSIS START ===`);
+      console.log(`User: ${userId}`);
+      console.log(`File: ${originalname} (${mimetype}, ${buffer.length} bytes)`);
+
+      const result = await this.cardAnalysisService.analyzeCard({
+        fileName: originalname,
         imageBuffer: buffer,
         mimeType: mimetype,
-        fileName: originalname,
-        message
-      };
-
-      const result = await this.analyzeCardHandler.handle(command, userId);
-
-      res.json({
-        card: result.card,
-        pricing: result.pricing,
-        analysisId: result.analysisId
+        userId: userId
       });
 
+      res.json(result);
     } catch (error: any) {
       console.error("Card analysis error:", error);
       res.status(500).json({ 
