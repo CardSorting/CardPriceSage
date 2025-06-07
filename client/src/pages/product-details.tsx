@@ -28,6 +28,7 @@ import {
   Globe,
   CreditCard,
   Lock,
+  Sparkles,
   Smartphone,
   Store,
   BadgeCheck

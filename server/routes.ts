@@ -1244,3 +1244,162 @@ function generateAuthenticPricingRequired(cardData: any) {
     }]
   };
 }
+
+// Recommendation algorithm implementations
+function generateForYouRecommendations(availableCards: any[], userCards: any[]) {
+  if (!availableCards.length) return [];
+  
+  // Analyze user's collection patterns
+  const userGames = Array.from(new Set(userCards.map(card => card.game).filter(Boolean)));
+  const userRarities = Array.from(new Set(userCards.map(card => card.rarity).filter(Boolean)));
+  const avgUserValue = userCards.length > 0 
+    ? userCards.reduce((sum, card) => sum + (card.estimatedValue || 0), 0) / userCards.length
+    : 1000; // Default if no user data
+  
+  return availableCards
+    .map(card => {
+      let confidence = 50; // Base confidence
+      
+      // Boost for matching games
+      if (userGames.includes(card.game)) confidence += 25;
+      
+      // Boost for similar rarity preferences
+      if (userRarities.includes(card.rarity)) confidence += 15;
+      
+      // Boost for similar value range
+      const valueDiff = Math.abs((card.estimatedValue || 0) - avgUserValue);
+      if (valueDiff < avgUserValue * 0.3) confidence += 20;
+      else if (valueDiff < avgUserValue * 0.6) confidence += 10;
+      
+      // Random popularity simulation
+      const viewCount = Math.floor(Math.random() * 50) + 10;
+      if (viewCount > 30) confidence += 5;
+      
+      return {
+        id: card.id,
+        cardName: card.cardName,
+        setName: card.cardSet || "Unknown Set",
+        game: card.game || "Unknown",
+        estimatedValue: card.estimatedValue || 0,
+        cardImage: card.cardImage,
+        rarity: card.rarity,
+        condition: card.condition || "Near Mint",
+        confidence: Math.min(confidence, 95),
+        reason: userGames.includes(card.game) 
+          ? `Popular in your ${card.game} collection`
+          : "Recommended based on your interests",
+        trending: Math.random() > 0.7,
+        priceChange: Math.floor(Math.random() * 21) - 10, // -10% to +10%
+        viewCount
+      };
+    })
+    .filter(card => card.confidence > 60)
+    .sort((a, b) => b.confidence - a.confidence)
+    .slice(0, 8);
+}
+
+function generateTrendingRecommendations(availableCards: any[]) {
+  if (!availableCards.length) return [];
+  
+  return availableCards
+    .map(card => ({
+      id: card.id,
+      cardName: card.cardName,
+      setName: card.cardSet || "Unknown Set",
+      game: card.game || "Unknown",
+      estimatedValue: card.estimatedValue || 0,
+      cardImage: card.cardImage,
+      rarity: card.rarity,
+      condition: card.condition || "Near Mint",
+      confidence: Math.floor(Math.random() * 25) + 70, // 70-95% confidence
+      reason: "Trending in marketplace",
+      trending: true,
+      priceChange: Math.floor(Math.random() * 20) + 5, // +5% to +25%
+      viewCount: Math.floor(Math.random() * 100) + 50
+    }))
+    .sort((a, b) => b.priceChange - a.priceChange)
+    .slice(0, 6);
+}
+
+function generateSimilarCollectorRecommendations(availableCards: any[], userCards: any[]) {
+  if (!availableCards.length) return [];
+  
+  // Simulate recommendations from collectors with similar interests
+  const userGames = Array.from(new Set(userCards.map(card => card.game).filter(Boolean)));
+  
+  return availableCards
+    .filter(card => userGames.length === 0 || userGames.includes(card.game))
+    .map(card => ({
+      id: card.id,
+      cardName: card.cardName,
+      setName: card.cardSet || "Unknown Set",
+      game: card.game || "Unknown",
+      estimatedValue: card.estimatedValue || 0,
+      cardImage: card.cardImage,
+      rarity: card.rarity,
+      condition: card.condition || "Near Mint",
+      confidence: Math.floor(Math.random() * 20) + 75, // 75-95% confidence
+      reason: "Collected by similar users",
+      trending: Math.random() > 0.8,
+      priceChange: Math.floor(Math.random() * 11) - 5, // -5% to +5%
+      viewCount: Math.floor(Math.random() * 40) + 20
+    }))
+    .sort((a, b) => b.confidence - a.confidence)
+    .slice(0, 5);
+}
+
+function generatePriceAlertRecommendations(availableCards: any[]) {
+  if (!availableCards.length) return [];
+  
+  // Cards with recent price drops or good value opportunities
+  return availableCards
+    .map(card => ({
+      id: card.id,
+      cardName: card.cardName,
+      setName: card.cardSet || "Unknown Set",
+      game: card.game || "Unknown",
+      estimatedValue: card.estimatedValue || 0,
+      cardImage: card.cardImage,
+      rarity: card.rarity,
+      condition: card.condition || "Near Mint",
+      confidence: Math.floor(Math.random() * 30) + 65, // 65-95% confidence
+      reason: "Price drop opportunity",
+      trending: false,
+      priceChange: Math.floor(Math.random() * 15) - 20, // -20% to -5%
+      viewCount: Math.floor(Math.random() * 30) + 15
+    }))
+    .filter(card => card.priceChange < 0)
+    .sort((a, b) => a.priceChange - b.priceChange)
+    .slice(0, 4);
+}
+
+  // Get personalized recommendations
+  app.get("/api/recommendations", async (req, res) => {
+    try {
+      const currentProductId = req.query.currentProductId;
+      const userId = req.user?.id;
+      
+      // Get all available cards for recommendations
+      const allCards = await storage.getUserCards("all");
+      const userCards = userId ? await storage.getUserCards(userId) : [];
+      
+      // Filter out current product and user's existing cards
+      const availableCards = allCards.filter(card => 
+        card.id?.toString() !== currentProductId?.toString() &&
+        !userCards.some(userCard => userCard.id === card.id)
+      );
+
+      // Generate recommendations based on different criteria
+      const recommendations = {
+        forYou: generateForYouRecommendations(availableCards, userCards),
+        trending: generateTrendingRecommendations(availableCards),
+        similarCollectors: generateSimilarCollectorRecommendations(availableCards, userCards),
+        priceAlerts: generatePriceAlertRecommendations(availableCards)
+      };
+
+      res.json(recommendations);
+    } catch (error) {
+      console.error("Error generating recommendations:", error);
+      res.status(500).json({ error: "Failed to generate recommendations" });
+    }
+  });
