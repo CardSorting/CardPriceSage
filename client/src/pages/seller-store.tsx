@@ -623,7 +623,7 @@ export default function SellerStore() {
                       {filteredCards.map((card) => (
                         <Link key={card.id} href={`/product/${card.id}`}>
                           <Card className={`group hover:shadow-xl transition-all duration-300 hover:scale-[1.02] cursor-pointer border-0 shadow-md ${
-                            viewMode === 'list' ? 'flex-row flex overflow-hidden' : ''
+                            viewMode === 'list' ? 'flex-row flex overflow-hidden' : 'h-full flex flex-col'
                           }`}>
                             <div className={`${viewMode === 'list' ? 'w-32 h-32 flex-shrink-0' : 'aspect-[3/4]'} bg-gray-100 rounded-lg overflow-hidden relative`}>
                               {card.cardImage ? (
@@ -649,21 +649,21 @@ export default function SellerStore() {
                               </div>
                             </div>
                             
-                            <CardContent className={`${viewMode === 'list' ? 'flex-1 p-4' : 'p-3'}`}>
-                              <div className={`${viewMode === 'list' ? 'flex items-center justify-between h-full' : 'space-y-2'}`}>
+                            <CardContent className={`${viewMode === 'list' ? 'flex-1 p-4' : 'p-3 flex-1 flex flex-col justify-between'}`}>
+                              <div className={`${viewMode === 'list' ? 'flex items-center justify-between h-full' : 'flex-1'}`}>
                                 <div className={`${viewMode === 'list' ? 'flex-1' : ''}`}>
                                   <h3 className={`font-semibold text-gray-900 group-hover:text-blue-600 transition-colors line-clamp-2 ${
-                                    viewMode === 'list' ? 'text-lg mb-1' : 'text-sm mb-1'
+                                    viewMode === 'list' ? 'text-lg mb-1' : 'text-sm mb-1 h-10'
                                   }`}>
                                     {card.cardName}
                                   </h3>
                                   
-                                  <div className="flex items-center space-x-2 mb-2">
+                                  <div className={`flex items-center space-x-2 ${viewMode === 'list' ? 'mb-2' : 'mb-3 h-6'}`}>
                                     <Badge variant="outline" className="text-xs">
                                       {card.game}
                                     </Badge>
                                     <span className="text-xs text-gray-500">•</span>
-                                    <span className="text-xs text-gray-500">{card.setName}</span>
+                                    <span className="text-xs text-gray-500 truncate">{card.setName || 'Unknown'}</span>
                                   </div>
                                   
                                   {viewMode === 'list' && (
@@ -673,7 +673,7 @@ export default function SellerStore() {
                                   )}
                                 </div>
                                 
-                                <div className={`${viewMode === 'list' ? 'text-right ml-4' : 'flex items-center justify-between'}`}>
+                                <div className={`${viewMode === 'list' ? 'text-right ml-4' : 'flex items-center justify-between mt-auto'}`}>
                                   <div className={`${viewMode === 'list' ? 'mb-2' : ''}`}>
                                     <span className={`font-bold text-gray-900 ${viewMode === 'list' ? 'text-xl' : 'text-lg'}`}>
                                       ${(card.salePrice || card.estimatedValue / 100).toFixed(2)}
@@ -795,7 +795,7 @@ export default function SellerStore() {
                   {filteredCards.map((card) => (
                     <Link key={card.id} href={`/product/${card.id}`}>
                       <Card className={`group hover:shadow-xl transition-all duration-300 hover:scale-[1.02] cursor-pointer border-0 shadow-md ${
-                        viewMode === 'list' ? 'flex-row flex overflow-hidden' : ''
+                        viewMode === 'list' ? 'flex-row flex overflow-hidden' : 'h-full flex flex-col'
                       }`}>
                         <div className={`${viewMode === 'list' ? 'w-32 h-32 flex-shrink-0' : 'aspect-[3/4]'} bg-gray-100 rounded-lg overflow-hidden relative`}>
                           {card.cardImage ? (
@@ -821,21 +821,21 @@ export default function SellerStore() {
                           </div>
                         </div>
                         
-                        <CardContent className={`${viewMode === 'list' ? 'flex-1 p-4' : 'p-3'}`}>
-                          <div className={`${viewMode === 'list' ? 'flex items-center justify-between h-full' : 'space-y-2'}`}>
+                        <CardContent className={`${viewMode === 'list' ? 'flex-1 p-4' : 'p-3 flex-1 flex flex-col justify-between'}`}>
+                          <div className={`${viewMode === 'list' ? 'flex items-center justify-between h-full' : 'flex-1'}`}>
                             <div className={`${viewMode === 'list' ? 'flex-1' : ''}`}>
                               <h3 className={`font-semibold text-gray-900 group-hover:text-blue-600 transition-colors line-clamp-2 ${
-                                viewMode === 'list' ? 'text-lg mb-1' : 'text-sm mb-1'
+                                viewMode === 'list' ? 'text-lg mb-1' : 'text-sm mb-1 h-10'
                               }`}>
                                 {card.cardName}
                               </h3>
                               
-                              <div className="flex items-center space-x-2 mb-2">
+                              <div className={`flex items-center space-x-2 ${viewMode === 'list' ? 'mb-2' : 'mb-3 h-6'}`}>
                                 <Badge variant="outline" className="text-xs">
                                   {card.game}
                                 </Badge>
                                 <span className="text-xs text-gray-500">•</span>
-                                <span className="text-xs text-gray-500">{card.setName}</span>
+                                <span className="text-xs text-gray-500 truncate">{card.setName || 'Unknown'}</span>
                               </div>
                               
                               {viewMode === 'list' && (
@@ -845,7 +845,7 @@ export default function SellerStore() {
                               )}
                             </div>
                             
-                            <div className={`${viewMode === 'list' ? 'text-right ml-4' : 'flex items-center justify-between'}`}>
+                            <div className={`${viewMode === 'list' ? 'text-right ml-4' : 'flex items-center justify-between mt-auto'}`}>
                               <div className={`${viewMode === 'list' ? 'mb-2' : ''}`}>
                                 <span className={`font-bold text-gray-900 ${viewMode === 'list' ? 'text-xl' : 'text-lg'}`}>
                                   ${(card.salePrice || card.estimatedValue / 100).toFixed(2)}
