@@ -81,32 +81,55 @@ export default function Home() {
 
   return (
     <div className="min-h-screen bg-white">
-      {/* Navigation Header - Mobile First */}
-      <nav className="bg-white/95 backdrop-blur-md border-b border-gray-100 sticky top-0 z-50 shadow-sm">
-        <div className="max-w-7xl mx-auto px-3 sm:px-4 lg:px-8">
+      {/* Mobile App-Style Navigation */}
+      <nav className="bg-white sticky top-0 z-50 border-b border-gray-100">
+        <div className="px-4 py-2">
           {/* Mobile Header */}
-          <div className="flex items-center justify-between h-14 md:h-16">
+          <div className="flex items-center justify-between h-12">
             {/* Logo */}
             <div className="flex items-center space-x-2">
-              <div className="w-7 h-7 md:w-8 md:h-8 bg-gradient-to-r from-blue-600 to-purple-600 rounded-xl flex items-center justify-center shadow-sm">
-                <Package className="text-white" size={14} />
+              <div className="w-8 h-8 bg-gradient-to-r from-blue-600 to-purple-600 rounded-xl flex items-center justify-center">
+                <Package className="text-white" size={16} />
               </div>
-              <span className="text-lg md:text-xl font-semibold text-gray-900">CardSync</span>
+              <span className="text-xl font-bold text-gray-900">CardSync</span>
             </div>
 
-            {/* Mobile Actions */}
-            <div className="flex items-center space-x-2 md:hidden">
-              <Button variant="ghost" size="sm" className="p-2">
-                <Search className="h-5 w-5" />
+            {/* Mobile Cart & Menu */}
+            <div className="flex items-center space-x-1">
+              <Button variant="ghost" size="sm" className="p-3 rounded-full">
+                <ShoppingCart className="h-6 w-6" />
               </Button>
-              <Button variant="ghost" size="sm" className="p-2">
-                <Filter className="h-5 w-5" />
+              <Button variant="ghost" size="sm" className="p-3 rounded-full">
+                <User className="h-6 w-6" />
               </Button>
             </div>
+          </div>
 
-            {/* Desktop Navigation */}
-            <div className="hidden md:flex items-center space-x-8 flex-1 justify-center">
-              {/* Category Pills */}
+          {/* Mobile Search Bar - Amazon Style */}
+          <div className="mt-3 mb-2">
+            <div className="relative">
+              <Search className="absolute left-4 top-1/2 transform -translate-y-1/2 text-gray-400 h-5 w-5" />
+              <Input
+                placeholder="Search for cards, sets, or games..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                className="pl-12 pr-4 py-3 w-full bg-gray-100 border-0 rounded-2xl text-lg placeholder:text-gray-500 focus:bg-white focus:ring-2 focus:ring-blue-500"
+              />
+            </div>
+          </div>
+        </div>
+
+        {/* Desktop Navigation */}
+        <div className="hidden lg:block">
+          <div className="max-w-7xl mx-auto px-8 py-4">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center space-x-2">
+                <div className="w-10 h-10 bg-gradient-to-r from-blue-600 to-purple-600 rounded-xl flex items-center justify-center">
+                  <Package className="text-white" size={20} />
+                </div>
+                <span className="text-2xl font-bold text-gray-900">CardSync</span>
+              </div>
+
               <div className="flex items-center space-x-2 bg-gray-50 rounded-full p-1">
                 {[
                   { key: 'all', label: 'All' },
@@ -117,7 +140,7 @@ export default function Home() {
                   <button
                     key={key}
                     onClick={() => setSelectedGame(key)}
-                    className={`px-4 py-2 text-sm font-medium rounded-full transition-all duration-200 ${
+                    className={`px-6 py-3 text-sm font-medium rounded-full transition-all duration-200 ${
                       selectedGame === key
                         ? 'bg-white text-blue-600 shadow-sm'
                         : 'text-gray-600 hover:text-gray-900 hover:bg-white/50'
@@ -127,99 +150,80 @@ export default function Home() {
                   </button>
                 ))}
               </div>
-            </div>
 
-            {/* Desktop Search & Actions */}
-            <div className="hidden md:flex items-center space-x-4">
-              <div className="relative">
-                <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-4 w-4" />
-                <Input
-                  placeholder="Search cards..."
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  className="pl-10 w-64 bg-gray-50 border-0 focus:bg-white focus:shadow-sm transition-all"
-                />
+              <div className="flex items-center space-x-4">
+                <div className="relative">
+                  <Search className="absolute left-4 top-1/2 transform -translate-y-1/2 text-gray-400 h-5 w-5" />
+                  <Input
+                    placeholder="Search cards..."
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    className="pl-12 pr-4 py-3 w-80 bg-gray-100 border-0 rounded-2xl focus:bg-white focus:ring-2 focus:ring-blue-500"
+                  />
+                </div>
+                <Link href="/scanner">
+                  <Button variant="outline" className="rounded-full px-6 py-3">
+                    <Camera className="h-4 w-4 mr-2" />
+                    Sell
+                  </Button>
+                </Link>
+                <Link href="/manage">
+                  <Button className="rounded-full bg-blue-600 hover:bg-blue-700 px-6 py-3">
+                    Dashboard
+                  </Button>
+                </Link>
               </div>
-              <Link href="/scanner">
-                <Button variant="outline" size="sm" className="rounded-full">
-                  <Camera className="h-4 w-4 mr-2" />
-                  Sell
-                </Button>
-              </Link>
-              <Link href="/manage">
-                <Button size="sm" className="rounded-full bg-blue-600 hover:bg-blue-700">
-                  Dashboard
-                </Button>
-              </Link>
-            </div>
-          </div>
-
-          {/* Mobile Search Bar */}
-          <div className="md:hidden pb-3">
-            <div className="relative">
-              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-4 w-4" />
-              <Input
-                placeholder="Search for any card..."
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                className="pl-10 w-full bg-gray-50 border-0 rounded-xl h-10"
-              />
             </div>
           </div>
         </div>
       </nav>
 
-      {/* Hero Section - Apple Style */}
-      <div className="bg-gradient-to-br from-blue-600 via-blue-700 to-purple-800 text-white relative overflow-hidden">
-        {/* Background Pattern */}
-        <div className="absolute inset-0 bg-[radial-gradient(circle_at_1px_1px,_rgba(255,255,255,0.1)_1px,_transparent_0)] bg-[length:20px_20px] opacity-30"></div>
-        
-        <div className="relative max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-12 md:py-20">
-          <div className="text-center space-y-6 md:space-y-8">
-            <h1 className="text-3xl sm:text-4xl md:text-6xl font-system font-bold tracking-tight leading-tight">
-              <span className="block">Trade cards.</span>
-              <span className="block text-blue-200">With confidence.</span>
+      {/* Hero Section - Amazon Mobile Style */}
+      <div className="lg:hidden">
+        <div className="bg-gradient-to-r from-blue-600 to-purple-600 px-4 py-6">
+          <div className="text-center text-white space-y-4">
+            <h1 className="text-2xl font-bold">
+              Trade Cards with Confidence
             </h1>
-            
-            <p className="text-lg md:text-xl text-blue-100 max-w-2xl mx-auto leading-relaxed font-light">
-              AI-verified pricing meets trusted marketplace. 
-              <span className="block mt-2">Discover, buy, and sell with complete confidence.</span>
+            <p className="text-blue-100 text-base">
+              AI-verified pricing • Trusted marketplace
             </p>
+            
+            <div className="flex gap-3 pt-2">
+              <Link href="/scanner" className="flex-1">
+                <Button className="w-full bg-white text-blue-600 hover:bg-gray-100 rounded-xl py-4 font-semibold text-lg">
+                  <Camera className="mr-2" size={20} />
+                  Sell Cards
+                </Button>
+              </Link>
+              <Button variant="outline" className="px-6 border-white text-white hover:bg-white/10 rounded-xl py-4">
+                Browse
+              </Button>
+            </div>
+          </div>
+        </div>
+      </div>
 
-            {/* CTA Buttons - Apple Style */}
-            <div className="flex flex-col sm:flex-row gap-3 sm:gap-4 justify-center pt-4">
+      {/* Desktop Hero */}
+      <div className="hidden lg:block bg-gradient-to-r from-blue-600 to-purple-600 text-white">
+        <div className="max-w-7xl mx-auto px-8 py-16">
+          <div className="text-center space-y-8">
+            <h1 className="text-5xl font-bold">
+              Trade Cards with Confidence
+            </h1>
+            <p className="text-xl text-blue-100 max-w-2xl mx-auto">
+              AI-verified pricing meets trusted marketplace. Buy and sell with complete confidence.
+            </p>
+            <div className="flex gap-4 justify-center">
               <Link href="/scanner">
-                <Button 
-                  size="lg" 
-                  className="w-full sm:w-auto px-8 py-3 bg-white text-blue-600 hover:bg-blue-50 rounded-full font-medium shadow-lg hover:shadow-xl transition-all duration-300 transform hover:-translate-y-0.5"
-                >
-                  <Camera className="mr-2" size={18} />
+                <Button size="lg" className="bg-white text-blue-600 hover:bg-gray-100 rounded-full px-8 py-4">
+                  <Camera className="mr-2" size={20} />
                   Start Selling
                 </Button>
               </Link>
-              <Button 
-                size="lg" 
-                variant="outline" 
-                className="w-full sm:w-auto px-8 py-3 border-2 border-white/30 text-white hover:bg-white/10 hover:border-white/50 rounded-full font-medium backdrop-blur-sm transition-all duration-300"
-              >
+              <Button size="lg" variant="outline" className="border-white text-white hover:bg-white/10 rounded-full px-8 py-4">
                 Browse Marketplace
               </Button>
-            </div>
-
-            {/* Trust Indicators */}
-            <div className="flex flex-col sm:flex-row items-center justify-center gap-6 pt-8 text-sm text-blue-200">
-              <div className="flex items-center gap-2">
-                <div className="w-2 h-2 bg-green-400 rounded-full animate-pulse"></div>
-                <span>AI-Verified Pricing</span>
-              </div>
-              <div className="flex items-center gap-2">
-                <div className="w-2 h-2 bg-blue-400 rounded-full animate-pulse"></div>
-                <span>Secure Transactions</span>
-              </div>
-              <div className="flex items-center gap-2">
-                <div className="w-2 h-2 bg-purple-400 rounded-full animate-pulse"></div>
-                <span>Trusted Community</span>
-              </div>
             </div>
           </div>
         </div>
@@ -227,9 +231,9 @@ export default function Home() {
 
       {/* Main Content - Mobile First Design */}
       <div className="max-w-7xl mx-auto px-3 sm:px-4 lg:px-8 py-6 lg:py-8">
-        {/* Mobile Category Filters */}
-        <div className="lg:hidden mb-6">
-          <div className="flex overflow-x-auto pb-2 gap-2 scrollbar-hide">
+        {/* Mobile Category Filters - Amazon Style */}
+        <div className="lg:hidden mb-4">
+          <div className="flex overflow-x-auto pb-3 gap-2 scrollbar-hide px-4 -mx-4">
             {[
               { key: 'all', label: 'All' },
               { key: 'Pokemon', label: 'Pokémon' },
@@ -242,15 +246,32 @@ export default function Home() {
               <button
                 key={key}
                 onClick={() => setSelectedGame(key)}
-                className={`flex-shrink-0 px-4 py-2 text-sm font-medium rounded-full transition-all duration-200 ${
+                className={`flex-shrink-0 px-6 py-3 text-sm font-medium rounded-full transition-all duration-200 touch-target ${
                   selectedGame === key
-                    ? 'bg-blue-600 text-white shadow-sm'
-                    : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+                    ? 'bg-orange-500 text-white shadow-md'
+                    : 'bg-white text-gray-700 border border-gray-200 hover:border-gray-300'
                 }`}
               >
                 {label}
               </button>
             ))}
+          </div>
+          
+          {/* Mobile Results Count */}
+          <div className="flex items-center justify-between px-4 py-2 bg-gray-50 rounded-lg mx-4">
+            <span className="text-sm text-gray-600">
+              {sortedItems.length} results
+            </span>
+            <Select value={sortBy} onValueChange={setSortBy}>
+              <SelectTrigger className="w-auto border-0 bg-transparent text-sm">
+                <SelectValue placeholder="Sort" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="newest">Newest</SelectItem>
+                <SelectItem value="price-low">Price: Low to High</SelectItem>
+                <SelectItem value="price-high">Price: High to Low</SelectItem>
+              </SelectContent>
+            </Select>
           </div>
         </div>
 
@@ -355,106 +376,161 @@ export default function Home() {
               </div>
             )}
 
-            {/* Product Grid - Apple Design */}
+            {/* Product Grid - Amazon Mobile Style */}
             {!isLoading && sortedItems.length > 0 && (
-              <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4 sm:gap-6">
+              <div className="space-y-4 lg:grid lg:grid-cols-3 lg:gap-6 lg:space-y-0">
                 {sortedItems.map((item) => (
-                  <div key={item.id} className="group bg-white rounded-2xl border border-gray-100 hover:border-gray-200 hover:shadow-xl transition-all duration-500 overflow-hidden transform hover:-translate-y-1">
-                    {/* Product Image */}
-                    <div className="aspect-[4/5] bg-gradient-to-br from-gray-50 to-gray-100 relative overflow-hidden">
-                      {item.cardImage ? (
-                        <img
-                          src={item.cardImage}
-                          alt={item.cardName}
-                          className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700 ease-out"
-                        />
-                      ) : (
-                        <div className="w-full h-full flex items-center justify-center">
-                          <Package className="h-20 w-20 text-gray-300" />
-                        </div>
-                      )}
-                      
-                      {/* Floating Badges */}
-                      <div className="absolute top-4 left-4">
-                        <div className={`px-3 py-1.5 rounded-full text-xs font-medium backdrop-blur-md ${getConditionColor(item.condition)}`}>
-                          {item.condition}
-                        </div>
-                      </div>
-                      
-                      {item.quantity > 1 && (
-                        <div className="absolute top-4 right-4">
-                          <div className="bg-black/70 backdrop-blur-md text-white px-3 py-1.5 rounded-full text-xs font-medium">
-                            {item.quantity} available
+                  <div key={item.id} className="bg-white rounded-xl border border-gray-200 overflow-hidden shadow-sm hover:shadow-md transition-shadow duration-200">
+                    {/* Mobile Card Layout */}
+                    <div className="lg:hidden">
+                      <div className="flex p-4 space-x-4">
+                        {/* Product Image */}
+                        <div className="w-24 h-32 bg-gray-100 rounded-lg flex-shrink-0 relative overflow-hidden">
+                          {item.cardImage ? (
+                            <img
+                              src={item.cardImage}
+                              alt={item.cardName}
+                              className="w-full h-full object-cover"
+                            />
+                          ) : (
+                            <div className="w-full h-full flex items-center justify-center">
+                              <Package className="h-8 w-8 text-gray-300" />
+                            </div>
+                          )}
+                          
+                          {/* Condition Badge */}
+                          <div className="absolute top-1 left-1">
+                            <div className={`px-1.5 py-0.5 rounded text-xs font-medium ${getConditionColor(item.condition)}`}>
+                              {item.condition.slice(0, 2)}
+                            </div>
                           </div>
                         </div>
-                      )}
 
-                      {/* Interactive Overlay */}
-                      <div className="absolute inset-0 bg-gradient-to-t from-black/20 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-all duration-300">
-                        <div className="absolute bottom-4 left-4 right-4">
+                        {/* Product Info */}
+                        <div className="flex-1 min-w-0 space-y-2">
+                          {/* Game Tag */}
+                          <div className="inline-block bg-orange-100 text-orange-800 px-2 py-1 rounded text-xs font-medium">
+                            {item.game}
+                          </div>
+
+                          {/* Card Name */}
+                          <h3 className="font-semibold text-gray-900 leading-tight line-clamp-2">
+                            {item.cardName}
+                          </h3>
+                          
+                          {/* Set Name */}
+                          <p className="text-sm text-gray-600 line-clamp-1">
+                            {item.setName !== 'Unknown' ? item.setName : 'Unknown Set'}
+                          </p>
+
+                          {/* Price */}
+                          <div className="space-y-1">
+                            <div className="text-xl font-bold text-gray-900">
+                              {formatPrice(item.salePrice || item.estimatedValue)}
+                            </div>
+                            {item.salePrice && item.estimatedValue && item.salePrice !== item.estimatedValue && (
+                              <div className="text-sm text-gray-500 line-through">
+                                {formatPrice(item.estimatedValue)}
+                              </div>
+                            )}
+                          </div>
+
+                          {/* Seller Info */}
+                          <div className="flex items-center text-sm text-gray-500">
+                            <User className="h-3 w-3 mr-1" />
+                            {item.sellerName}
+                            {item.quantity > 1 && (
+                              <span className="ml-2 text-xs">• {item.quantity} available</span>
+                            )}
+                          </div>
+                        </div>
+
+                        {/* Mobile Action Button */}
+                        <div className="flex flex-col justify-center space-y-2">
                           <Button 
-                            variant="secondary" 
-                            size="sm" 
-                            className="w-full bg-white/90 backdrop-blur-md hover:bg-white text-gray-900 rounded-xl shadow-lg"
+                            className="bg-orange-500 hover:bg-orange-600 text-white rounded-lg px-4 py-2 text-sm font-medium touch-target"
                           >
-                            Quick View
+                            Add to Cart
+                          </Button>
+                          <Button 
+                            variant="outline" 
+                            className="border-gray-300 text-gray-700 rounded-lg px-4 py-2 text-sm touch-target"
+                          >
+                            Details
                           </Button>
                         </div>
                       </div>
                     </div>
 
-                    {/* Product Info */}
-                    <div className="p-5 space-y-4">
-                      {/* Game & Metadata */}
-                      <div className="flex items-center justify-between">
-                        <div className="bg-blue-50 text-blue-700 px-2.5 py-1 rounded-lg text-xs font-medium">
-                          {item.game}
+                    {/* Desktop Card Layout */}
+                    <div className="hidden lg:block">
+                      {/* Product Image */}
+                      <div className="aspect-[4/5] bg-gray-100 relative overflow-hidden">
+                        {item.cardImage ? (
+                          <img
+                            src={item.cardImage}
+                            alt={item.cardName}
+                            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                          />
+                        ) : (
+                          <div className="w-full h-full flex items-center justify-center">
+                            <Package className="h-16 w-16 text-gray-300" />
+                          </div>
+                        )}
+                        
+                        {/* Desktop Badges */}
+                        <div className="absolute top-3 left-3">
+                          <div className={`px-2 py-1 rounded-lg text-xs font-medium ${getConditionColor(item.condition)}`}>
+                            {item.condition}
+                          </div>
                         </div>
-                        <div className="flex items-center text-xs text-gray-500">
-                          <User className="h-3 w-3 mr-1" />
-                          {item.sellerName}
-                        </div>
+                        
+                        {item.quantity > 1 && (
+                          <div className="absolute top-3 right-3">
+                            <div className="bg-black/70 text-white px-2 py-1 rounded-lg text-xs font-medium">
+                              {item.quantity} available
+                            </div>
+                          </div>
+                        )}
                       </div>
 
-                      {/* Card Details */}
-                      <div className="space-y-2">
-                        <h3 className="font-semibold text-gray-900 text-lg leading-tight line-clamp-2">
+                      {/* Desktop Product Info */}
+                      <div className="p-4 space-y-3">
+                        <div className="bg-orange-100 text-orange-800 px-2 py-1 rounded text-xs font-medium inline-block">
+                          {item.game}
+                        </div>
+
+                        <h3 className="font-semibold text-gray-900 leading-tight line-clamp-2">
                           {item.cardName}
                         </h3>
                         
                         <p className="text-sm text-gray-600">
                           {item.setName !== 'Unknown' ? item.setName : 'Unknown Set'}
                         </p>
-                      </div>
 
-                      {/* Pricing */}
-                      <div className="space-y-1">
-                        <div className="text-2xl font-bold text-gray-900">
+                        <div className="text-xl font-bold text-gray-900">
                           {formatPrice(item.salePrice || item.estimatedValue)}
                         </div>
-                        {item.salePrice && item.estimatedValue && item.salePrice !== item.estimatedValue && (
-                          <div className="text-sm text-gray-500 line-through">
-                            {formatPrice(item.estimatedValue)}
-                          </div>
-                        )}
-                      </div>
 
-                      {/* Action Buttons */}
-                      <div className="space-y-3 pt-2">
-                        <Button 
-                          className="w-full bg-blue-600 hover:bg-blue-700 rounded-xl h-11 font-medium shadow-sm hover:shadow-md transition-all duration-200" 
-                          size="lg"
-                        >
-                          <ShoppingCart className="h-4 w-4 mr-2" />
-                          Add to Cart
-                        </Button>
-                        <Button 
-                          variant="outline" 
-                          className="w-full rounded-xl h-11 font-medium border-gray-200 hover:bg-gray-50 transition-all duration-200" 
-                          size="lg"
-                        >
-                          Contact Seller
-                        </Button>
+                        <div className="flex items-center text-sm text-gray-500">
+                          <User className="h-3 w-3 mr-1" />
+                          {item.sellerName}
+                        </div>
+
+                        <div className="space-y-2">
+                          <Button 
+                            className="w-full bg-orange-500 hover:bg-orange-600 text-white rounded-lg py-3 font-medium"
+                          >
+                            <ShoppingCart className="h-4 w-4 mr-2" />
+                            Add to Cart
+                          </Button>
+                          <Button 
+                            variant="outline" 
+                            className="w-full border-gray-300 text-gray-700 rounded-lg py-3 font-medium"
+                          >
+                            Contact Seller
+                          </Button>
+                        </div>
                       </div>
                     </div>
                   </div>
@@ -462,15 +538,24 @@ export default function Home() {
               </div>
             )}
 
-            {/* Results Summary and Load More */}
+            {/* Mobile Load More */}
             {sortedItems.length > 0 && (
-              <div className="mt-12 space-y-6">
-                <div className="text-center">
-                  <p className="text-gray-600 mb-6">
+              <div className="mt-8 lg:mt-12">
+                <div className="text-center space-y-4">
+                  <p className="text-gray-600 text-sm lg:text-base">
                     Showing {sortedItems.length} of {marketplaceItems.length} items
                   </p>
-                  {/* Future: Load More Button */}
-                  <Button variant="outline" size="lg" className="px-8">
+                  <Button 
+                    variant="outline" 
+                    className="lg:hidden w-full bg-white border-gray-300 text-gray-700 rounded-xl py-4 font-medium touch-target"
+                  >
+                    Load More Items
+                  </Button>
+                  <Button 
+                    variant="outline" 
+                    size="lg" 
+                    className="hidden lg:inline-flex px-8 rounded-full"
+                  >
                     Load More Items
                   </Button>
                 </div>
