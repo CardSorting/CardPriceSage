@@ -210,24 +210,38 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Public marketplace endpoint - no authentication required
   app.get('/api/marketplace', async (req, res) => {
     try {
-      // Get marketplace items from available user cards
-      const sampleUserId = "20999260"; // Use authenticated user's cards for marketplace
-      const userCards = await storage.getUserCards(sampleUserId);
-      const forSaleCards = userCards.filter(card => card.forSale && card.quantity > 0);
+      // Get marketplace items from all users' cards that are for sale
+      const allMarketplaceCards = await storage.getAllMarketplaceCards();
+      const forSaleCards = allMarketplaceCards.filter(card => card.forSale && card.quantity > 0);
       
-      const marketplaceItems = forSaleCards.map(card => ({
-        id: card.id,
-        cardName: card.cardName,
-        setName: card.setName,
-        game: card.game,
-        condition: card.condition,
-        quantity: card.quantity,
-        salePrice: card.salePrice,
-        estimatedValue: card.estimatedValue,
-        cardImage: card.cardImage === 'has_image' ? `/api/images/card/${card.id}` : null,
-        sellerName: 'CardSync Seller',
-        sellerId: sampleUserId,
-        createdAt: card.createdAt
+      // Get seller information for each unique seller
+      const sellerCache = new Map();
+      
+      const marketplaceItems = await Promise.all(forSaleCards.map(async (card) => {
+        let seller;
+        if (sellerCache.has(card.userId)) {
+          seller = sellerCache.get(card.userId);
+        } else {
+          seller = await storage.getUser(card.userId);
+          sellerCache.set(card.userId, seller);
+        }
+        
+        const sellerDisplayName = seller?.firstName || seller?.email?.split('@')[0] || 'Anonymous Seller';
+        
+        return {
+          id: card.id,
+          cardName: card.cardName,
+          setName: card.setName,
+          game: card.game,
+          condition: card.condition,
+          quantity: card.quantity,
+          salePrice: card.salePrice,
+          estimatedValue: card.estimatedValue,
+          cardImage: card.cardImage === 'has_image' ? `/api/images/card/${card.id}` : null,
+          sellerName: sellerDisplayName,
+          sellerId: card.userId,
+          createdAt: card.createdAt
+        };
       }));
       
       // Sort by most recently listed
