@@ -188,12 +188,25 @@ export class DatabaseStorage implements IStorage {
   }
 
   async getCardImage(cardId: number): Promise<string | null> {
-    const [card] = await db
+    // First check userCards table
+    const [userCard] = await db
       .select({ cardImage: userCards.cardImage })
       .from(userCards)
       .where(eq(userCards.id, cardId))
       .limit(1);
-    return card?.cardImage || null;
+    
+    if (userCard?.cardImage) {
+      return userCard.cardImage;
+    }
+    
+    // If no image in userCards, check cardAnalyses table for original image
+    const [analysis] = await db
+      .select({ originalImage: cardAnalyses.originalImage })
+      .from(cardAnalyses)
+      .where(eq(cardAnalyses.id, cardId))
+      .limit(1);
+    
+    return analysis?.originalImage || null;
   }
 
   // Category operations
