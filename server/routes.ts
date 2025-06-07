@@ -275,16 +275,28 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const sellerId = req.params.id;
       const sellerCards = await storage.getSellerCards(sellerId);
       
-      const cards = sellerCards.map(card => ({
-        id: card.id,
-        cardName: card.cardName,
-        setName: card.setName,
-        game: card.game,
-        condition: card.condition,
-        estimatedValue: card.estimatedValue,
-        salePrice: card.salePrice,
-        cardImage: card.cardImage === 'has_image' ? `/api/images/card/${card.id}` : null,
-        createdAt: card.createdAt
+      // Check if images exist for each card
+      const cards = await Promise.all(sellerCards.map(async (card) => {
+        let hasImage = false;
+        try {
+          const imageData = await storage.getCardImage(card.id);
+          hasImage = !!imageData;
+        } catch (error) {
+          // Image doesn't exist
+          hasImage = false;
+        }
+        
+        return {
+          id: card.id,
+          cardName: card.cardName,
+          setName: card.setName,
+          game: card.game,
+          condition: card.condition,
+          estimatedValue: card.estimatedValue,
+          salePrice: card.salePrice,
+          cardImage: hasImage ? `/api/images/card/${card.id}` : null,
+          createdAt: card.createdAt
+        };
       }));
 
       res.json(cards);
