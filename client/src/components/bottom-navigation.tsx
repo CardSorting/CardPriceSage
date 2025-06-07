@@ -7,11 +7,7 @@ export function BottomNavigation() {
   const [location] = useLocation();
   const { isAuthenticated } = useAuth();
 
-  if (!isAuthenticated) {
-    return null; // Don't show navigation for unauthenticated users
-  }
-
-  const navItems = [
+  const navItems = isAuthenticated ? [
     {
       href: "/",
       icon: Home,
@@ -25,16 +21,44 @@ export function BottomNavigation() {
       active: location === "/scanner",
     },
     {
+      href: "/collection",
+      icon: Package,
+      label: "Collection",
+      active: location === "/collection",
+    },
+    {
       href: "/manage",
       icon: ShoppingCart,
       label: "Seller",
       active: location.startsWith("/manage"),
     },
+  ] : [
+    {
+      href: "/",
+      icon: Home,
+      label: "Home",
+      active: location === "/",
+    },
+    {
+      href: "/games",
+      icon: Package,
+      label: "Games",
+      active: location === "/games" || location.startsWith("/game/"),
+    },
+    {
+      href: "/api/login",
+      icon: User,
+      label: "Sign In",
+      active: false,
+    },
   ];
 
   return (
     <nav className="md:hidden fixed bottom-0 left-0 right-0 bg-white border-t border-gray-200 z-50">
-      <div className="grid grid-cols-3 h-16">
+      <div className={cn(
+        "grid h-16",
+        isAuthenticated ? "grid-cols-4" : "grid-cols-3"
+      )}>
         {navItems.map((item) => (
           <Link key={item.href} href={item.href}>
             <div

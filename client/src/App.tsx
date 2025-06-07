@@ -31,25 +31,32 @@ function Router() {
 
   return (
     <Switch>
-      {!isAuthenticated ? (
+      {/* Public routes - accessible without authentication */}
+      <Route path="/" component={Home} />
+      <Route path="/product/:id" component={ProductDetails} />
+      <Route path="/seller/:id" component={SellerStore} />
+      <Route path="/games" component={GamesOverview} />
+      <Route path="/game/:game" component={GameCollection} />
+      
+      {/* Protected routes - require authentication */}
+      {isAuthenticated ? (
         <>
-          <Route path="/" component={Landing} />
-          <Route path="*" component={Landing} />
-        </>
-      ) : (
-        <>
-          <Route path="/" component={Home} />
           <Route path="/scanner" component={Scanner} />
           <Route path="/collection" component={Collection} />
-          <Route path="/product/:id" component={ProductDetails} />
-          <Route path="/seller/:id" component={SellerStore} />
           <Route path="/manage/product/:id" component={ProductDetails} />
           <Route path="/manage" component={SellerDashboard} />
           <Route path="/manage/:section" component={SellerDashboard} />
-          <Route path="/games" component={GamesOverview} />
-          <Route path="/game/:game" component={GameCollection} />
+        </>
+      ) : (
+        <>
+          {/* Redirect to login for protected routes */}
+          <Route path="/scanner" component={Landing} />
+          <Route path="/collection" component={Landing} />
+          <Route path="/manage*" component={Landing} />
         </>
       )}
+      
+      <Route path="*" component={NotFound} />
     </Switch>
   );
 }
