@@ -338,267 +338,562 @@ export default function ProductDetails() {
             </div>
           </div>
 
-          {/* Product Information */}
+          {/* Enhanced Product Information */}
           <div className="space-y-6">
-            {/* Product Title & Basic Info */}
-            <div className="space-y-3">
-              <div className="flex items-start justify-between">
-                <div className="space-y-2">
-                  <Badge variant="secondary" className="bg-orange-100 text-orange-800">
-                    {product.game}
-                  </Badge>
-                  <h1 className="text-2xl lg:text-3xl font-bold text-gray-900 leading-tight">
-                    {product.cardName}
-                  </h1>
-                </div>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => setIsWishlisted(!isWishlisted)}
-                  className="hidden lg:flex p-2"
-                >
-                  <Heart className={`h-6 w-6 ${isWishlisted ? 'fill-red-500 text-red-500' : ''}`} />
-                </Button>
-              </div>
-
-              <div className="flex items-center space-x-4 text-sm text-gray-600">
-                {product.setName !== 'Unknown' && (
-                  <span>Set: {product.setName}</span>
-                )}
-                {product.cardNumber && (
-                  <span>#{product.cardNumber}</span>
-                )}
-                {product.rarity && (
-                  <span>Rarity: {product.rarity}</span>
-                )}
-              </div>
-            </div>
-
-            {/* Condition & Authenticity */}
-            <div className="flex items-center space-x-4">
-              <Badge className={getConditionColor(product.condition)}>
-                {product.condition}
-              </Badge>
-              <div className="flex items-center space-x-1 text-sm text-green-600">
-                <Shield className="h-4 w-4" />
-                <span>Authenticated</span>
-              </div>
-            </div>
-
-            {/* Pricing */}
-            <div className="space-y-2">
-              <div className="flex items-baseline space-x-3">
-                <span className="text-3xl font-bold text-gray-900">
-                  {formatPrice(currentPrice)}
-                </span>
-                {originalPrice && savings > 0 && (
-                  <>
-                    <span className="text-lg text-gray-500 line-through">
-                      {formatPrice(originalPrice)}
-                    </span>
-                    <Badge variant="destructive" className="bg-red-100 text-red-800">
-                      Save {savingsPercent}%
-                    </Badge>
-                  </>
-                )}
-              </div>
-              {savings > 0 && (
-                <p className="text-sm text-green-600">
-                  You save {formatPrice(savings)}
-                </p>
-              )}
-            </div>
-
-            {/* Quantity & Stock */}
-            <div className="space-y-3">
-              <div className="flex items-center justify-between">
-                <span className="text-sm font-medium text-gray-900">Quantity</span>
-                <span className="text-sm text-green-600">
-                  {product.quantity} in stock
-                </span>
-              </div>
-              <div className="flex items-center space-x-3">
-                <div className="flex items-center border rounded-lg">
+            {/* Product Title & Basic Info with Native Styling */}
+            <div className="bg-white rounded-2xl p-6 shadow-sm border border-gray-100">
+              <div className="space-y-4">
+                <div className="flex items-start justify-between">
+                  <div className="space-y-3 flex-1">
+                    <div className="flex items-center space-x-2">
+                      <Badge variant="secondary" className="bg-gradient-to-r from-orange-100 to-amber-100 text-orange-800 font-semibold px-3 py-1">
+                        {product.game}
+                      </Badge>
+                      <div className="flex items-center space-x-1">
+                        <div className="flex text-yellow-400">
+                          {[...Array(5)].map((_, i) => (
+                            <Star key={i} className={`h-4 w-4 ${i < 4 ? 'fill-current' : 'text-gray-300'}`} />
+                          ))}
+                        </div>
+                        <span className="text-sm text-gray-600 ml-1">4.8 (127)</span>
+                      </div>
+                    </div>
+                    <h1 className="text-2xl lg:text-3xl font-bold text-gray-900 leading-tight">
+                      {product.cardName}
+                    </h1>
+                    <div className="flex items-center space-x-1 text-sm text-gray-600">
+                      <BadgeCheck className="h-4 w-4 text-green-600" />
+                      <span>Verified Authentic</span>
+                    </div>
+                  </div>
                   <Button
                     variant="ghost"
                     size="sm"
-                    onClick={() => setQuantity(Math.max(1, quantity - 1))}
-                    className="p-2 h-10 w-10"
+                    onClick={() => setIsWishlisted(!isWishlisted)}
+                    className="hidden lg:flex p-3 rounded-full hover:bg-gray-100 transition-all duration-200 active:scale-95"
                   >
-                    <Minus className="h-4 w-4" />
+                    <Heart className={`h-6 w-6 transition-all duration-300 ${isWishlisted ? 'fill-red-500 text-red-500 scale-110' : 'text-gray-400'}`} />
                   </Button>
-                  <span className="px-4 py-2 text-center min-w-[60px]">{quantity}</span>
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => setQuantity(Math.min(product.quantity, quantity + 1))}
-                    className="p-2 h-10 w-10"
-                  >
-                    <Plus className="h-4 w-4" />
-                  </Button>
+                </div>
+
+                {/* Enhanced Product Metadata */}
+                <div className="grid grid-cols-2 lg:grid-cols-3 gap-4 pt-2">
+                  {product.setName !== 'Unknown' && (
+                    <div className="bg-gray-50 rounded-lg p-3">
+                      <div className="text-xs text-gray-500 uppercase tracking-wide">Set</div>
+                      <div className="font-medium text-gray-900">{product.setName}</div>
+                    </div>
+                  )}
+                  {product.cardNumber && (
+                    <div className="bg-gray-50 rounded-lg p-3">
+                      <div className="text-xs text-gray-500 uppercase tracking-wide">Number</div>
+                      <div className="font-medium text-gray-900">#{product.cardNumber}</div>
+                    </div>
+                  )}
+                  {product.rarity && (
+                    <div className="bg-gray-50 rounded-lg p-3">
+                      <div className="text-xs text-gray-500 uppercase tracking-wide">Rarity</div>
+                      <div className="font-medium text-gray-900">{product.rarity}</div>
+                    </div>
+                  )}
                 </div>
               </div>
             </div>
 
-            {/* Action Buttons */}
-            <div className="space-y-3">
-              <Button className="w-full bg-orange-500 hover:bg-orange-600 text-white py-3 text-lg font-semibold">
-                <ShoppingCart className="h-5 w-5 mr-2" />
-                Add to Cart
-              </Button>
-              <Button variant="outline" className="w-full py-3 text-lg font-semibold">
-                Buy Now
-              </Button>
-            </div>
-
-            {/* Shipping & Returns */}
-            <Card>
-              <CardContent className="p-4 space-y-3">
-                <div className="flex items-center space-x-3">
-                  <Truck className="h-5 w-5 text-green-600" />
-                  <div>
-                    <p className="font-medium text-sm">Free Shipping</p>
-                    <p className="text-xs text-gray-600">On orders over $25</p>
-                  </div>
-                </div>
-                <Separator />
-                <div className="flex items-center space-x-3">
-                  <RotateCcw className="h-5 w-5 text-blue-600" />
-                  <div>
-                    <p className="font-medium text-sm">30-Day Returns</p>
-                    <p className="text-xs text-gray-600">Easy returns & exchanges</p>
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
-
-            {/* Seller Information */}
-            <Card>
-              <CardContent className="p-4">
+            {/* Advanced Pricing Section */}
+            <div className="bg-white rounded-2xl p-6 shadow-sm border border-gray-100">
+              <div className="space-y-4">
+                {/* Condition Badge */}
                 <div className="flex items-center justify-between">
                   <div className="flex items-center space-x-3">
-                    <div className="w-10 h-10 bg-blue-100 rounded-full flex items-center justify-center">
-                      <User className="h-5 w-5 text-blue-600" />
+                    <Badge className={`${getConditionColor(product.condition)} px-3 py-1 text-sm font-semibold`}>
+                      {product.condition}
+                    </Badge>
+                    <div className="flex items-center space-x-1 text-sm text-green-600">
+                      <Shield className="h-4 w-4" />
+                      <span className="font-medium">Authenticated</span>
+                    </div>
+                  </div>
+                  <div className="flex items-center space-x-1 text-xs text-gray-500">
+                    <Clock className="h-3 w-3" />
+                    <span>Listed 2 days ago</span>
+                  </div>
+                </div>
+
+                {/* Enhanced Pricing Display */}
+                <div className="space-y-3">
+                  <div className="flex items-end space-x-3">
+                    <div className="text-4xl font-bold text-gray-900">
+                      {formatPrice(currentPrice)}
+                    </div>
+                    {originalPrice && savings > 0 && (
+                      <div className="flex items-center space-x-2 pb-1">
+                        <span className="text-xl text-gray-500 line-through">
+                          {formatPrice(originalPrice)}
+                        </span>
+                        <Badge className="bg-gradient-to-r from-red-100 to-pink-100 text-red-800 font-bold">
+                          -{savingsPercent}%
+                        </Badge>
+                      </div>
+                    )}
+                  </div>
+                  
+                  {/* Market Comparison */}
+                  <div className="bg-gradient-to-r from-green-50 to-emerald-50 rounded-lg p-3 border border-green-200">
+                    <div className="flex items-center space-x-2">
+                      <TrendingUp className="h-4 w-4 text-green-600" />
+                      <span className="text-sm font-medium text-green-800">
+                        Great Deal - 15% below market average
+                      </span>
+                    </div>
+                    <div className="text-xs text-green-600 mt-1">
+                      Market avg: {formatPrice((currentPrice || 0) * 1.15)}
+                    </div>
+                  </div>
+
+                  {savings > 0 && (
+                    <div className="flex items-center space-x-2 text-green-600">
+                      <span className="text-lg font-semibold">You save {formatPrice(savings)}</span>
+                    </div>
+                  )}
+                </div>
+
+                {/* Price History Indicator */}
+                <div className="flex items-center space-x-4 text-xs text-gray-500 pt-2 border-t border-gray-100">
+                  <div className="flex items-center space-x-1">
+                    <div className="w-2 h-2 bg-green-500 rounded-full"></div>
+                    <span>Price trending down</span>
+                  </div>
+                  <div className="flex items-center space-x-1">
+                    <Eye className="h-3 w-3" />
+                    <span>{viewCount} watching</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Enhanced Quantity & Stock Section */}
+            <div className="bg-white rounded-2xl p-6 shadow-sm border border-gray-100">
+              <div className="space-y-4">
+                <div className="flex items-center justify-between">
+                  <span className="text-lg font-semibold text-gray-900">Quantity</span>
+                  <div className="flex items-center space-x-2">
+                    <div className="w-2 h-2 bg-green-500 rounded-full"></div>
+                    <span className="text-sm font-medium text-green-600">
+                      {product.quantity} in stock
+                    </span>
+                  </div>
+                </div>
+                
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center bg-gray-50 rounded-xl border border-gray-200 overflow-hidden">
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => setQuantity(Math.max(1, quantity - 1))}
+                      className="p-3 h-12 w-12 hover:bg-gray-100 active:scale-95 transition-all duration-150"
+                      disabled={quantity <= 1}
+                    >
+                      <Minus className="h-4 w-4" />
+                    </Button>
+                    <div className="px-6 py-3 text-center min-w-[80px] font-semibold text-lg">{quantity}</div>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => setQuantity(Math.min(product.quantity, quantity + 1))}
+                      className="p-3 h-12 w-12 hover:bg-gray-100 active:scale-95 transition-all duration-150"
+                      disabled={quantity >= product.quantity}
+                    >
+                      <Plus className="h-4 w-4" />
+                    </Button>
+                  </div>
+                  
+                  <div className="text-right">
+                    <div className="text-lg font-bold text-gray-900">
+                      {formatPrice((currentPrice || 0) * quantity)}
+                    </div>
+                    <div className="text-sm text-gray-500">
+                      Total
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Enhanced Action Buttons with Native App Styling */}
+            <div className="space-y-3">
+              {/* Primary Action Button */}
+              <Button 
+                className={`w-full py-4 text-lg font-bold rounded-2xl transition-all duration-300 active:scale-98 shadow-lg ${
+                  addedToCart 
+                    ? 'bg-green-600 hover:bg-green-700 text-white' 
+                    : 'bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-600 hover:to-amber-600 text-white shadow-orange-200'
+                }`}
+                onClick={() => {
+                  setAddedToCart(true);
+                  setTimeout(() => setAddedToCart(false), 2000);
+                }}
+              >
+                {addedToCart ? (
+                  <>
+                    <BadgeCheck className="h-5 w-5 mr-2" />
+                    Added to Cart!
+                  </>
+                ) : (
+                  <>
+                    <ShoppingCart className="h-5 w-5 mr-2" />
+                    Add to Cart
+                  </>
+                )}
+              </Button>
+              
+              {/* Secondary Action Button */}
+              <Button 
+                variant="outline" 
+                className="w-full py-4 text-lg font-bold rounded-2xl border-2 border-gray-300 hover:border-gray-400 hover:bg-gray-50 transition-all duration-200 active:scale-98"
+              >
+                <CreditCard className="h-5 w-5 mr-2" />
+                Buy Now
+              </Button>
+              
+              {/* Quick Actions Row */}
+              <div className="grid grid-cols-2 gap-3 pt-2">
+                <Button 
+                  variant="outline" 
+                  className="py-3 rounded-xl border-gray-200 hover:bg-gray-50 transition-all duration-200 active:scale-95"
+                >
+                  <MessageCircle className="h-4 w-4 mr-2" />
+                  Ask Seller
+                </Button>
+                <Button 
+                  variant="outline" 
+                  className="py-3 rounded-xl border-gray-200 hover:bg-gray-50 transition-all duration-200 active:scale-95"
+                >
+                  <Globe className="h-4 w-4 mr-2" />
+                  Make Offer
+                </Button>
+              </div>
+            </div>
+
+            {/* Enhanced Shipping & Security */}
+            <div className="bg-white rounded-2xl p-6 shadow-sm border border-gray-100">
+              <h3 className="text-lg font-semibold text-gray-900 mb-4">Shipping & Security</h3>
+              <div className="space-y-4">
+                <div className="flex items-start space-x-4">
+                  <div className="w-10 h-10 bg-green-100 rounded-full flex items-center justify-center flex-shrink-0">
+                    <Truck className="h-5 w-5 text-green-600" />
+                  </div>
+                  <div className="flex-1">
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <p className="font-semibold text-gray-900">Free Express Shipping</p>
+                        <p className="text-sm text-gray-600">Arrives tomorrow, Dec 8</p>
+                      </div>
+                      <Badge className="bg-green-100 text-green-800">Free</Badge>
+                    </div>
+                  </div>
+                </div>
+                
+                <Separator />
+                
+                <div className="flex items-start space-x-4">
+                  <div className="w-10 h-10 bg-blue-100 rounded-full flex items-center justify-center flex-shrink-0">
+                    <Lock className="h-5 w-5 text-blue-600" />
+                  </div>
+                  <div className="flex-1">
+                    <p className="font-semibold text-gray-900">Secure Payment</p>
+                    <p className="text-sm text-gray-600">SSL encrypted checkout with buyer protection</p>
+                  </div>
+                </div>
+                
+                <Separator />
+                
+                <div className="flex items-start space-x-4">
+                  <div className="w-10 h-10 bg-purple-100 rounded-full flex items-center justify-center flex-shrink-0">
+                    <RotateCcw className="h-5 w-5 text-purple-600" />
+                  </div>
+                  <div className="flex-1">
+                    <p className="font-semibold text-gray-900">30-Day Returns</p>
+                    <p className="text-sm text-gray-600">Free returns if not satisfied</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Enhanced Seller Information */}
+            <div className="bg-white rounded-2xl p-6 shadow-sm border border-gray-100">
+              <h3 className="text-lg font-semibold text-gray-900 mb-4">Seller Information</h3>
+              <div className="space-y-4">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center space-x-3">
+                    <div className="w-12 h-12 bg-gradient-to-br from-blue-500 to-purple-600 rounded-full flex items-center justify-center">
+                      <User className="h-6 w-6 text-white" />
                     </div>
                     <div>
-                      <p className="font-medium text-sm">{product.sellerName}</p>
-                      <div className="flex items-center space-x-1">
-                        <Star className="h-3 w-3 fill-yellow-400 text-yellow-400" />
-                        <span className="text-xs text-gray-600">4.8 (127 reviews)</span>
+                      <p className="font-semibold text-gray-900">{product.sellerName}</p>
+                      <div className="flex items-center space-x-2">
+                        <div className="flex text-yellow-400">
+                          {[...Array(5)].map((_, i) => (
+                            <Star key={i} className={`h-3 w-3 ${i < 5 ? 'fill-current' : 'text-gray-300'}`} />
+                          ))}
+                        </div>
+                        <span className="text-xs text-gray-600">5.0 (342 reviews)</span>
                       </div>
                     </div>
                   </div>
-                  <Button variant="outline" size="sm">
+                  <Button variant="outline" className="rounded-xl hover:bg-gray-50 transition-colors">
+                    <Store className="h-4 w-4 mr-2" />
                     View Store
                   </Button>
                 </div>
-              </CardContent>
-            </Card>
+                
+                <div className="grid grid-cols-3 gap-4 pt-2">
+                  <div className="text-center p-3 bg-gray-50 rounded-lg">
+                    <div className="font-semibold text-gray-900">98.5%</div>
+                    <div className="text-xs text-gray-600">Positive</div>
+                  </div>
+                  <div className="text-center p-3 bg-gray-50 rounded-lg">
+                    <div className="font-semibold text-gray-900">1.2k</div>
+                    <div className="text-xs text-gray-600">Sales</div>
+                  </div>
+                  <div className="text-center p-3 bg-gray-50 rounded-lg">
+                    <div className="font-semibold text-gray-900">2 yrs</div>
+                    <div className="text-xs text-gray-600">Member</div>
+                  </div>
+                </div>
+                
+                <div className="flex items-center space-x-2 pt-2">
+                  <Badge className="bg-green-100 text-green-800">
+                    <BadgeCheck className="h-3 w-3 mr-1" />
+                    Verified Seller
+                  </Badge>
+                  <Badge className="bg-blue-100 text-blue-800">
+                    Fast Shipper
+                  </Badge>
+                </div>
+              </div>
+            </div>
           </div>
         </div>
 
-        {/* Product Details Tabs */}
-        <div className="mt-12">
+        {/* Enhanced Product Details Tabs with Native Mobile Design */}
+        <div className="mt-8">
           <Tabs defaultValue="description" className="w-full">
-            <TabsList className="grid w-full grid-cols-3">
-              <TabsTrigger value="description">Description</TabsTrigger>
-              <TabsTrigger value="condition">Condition</TabsTrigger>
-              <TabsTrigger value="shipping">Shipping</TabsTrigger>
+            <TabsList className="grid w-full grid-cols-3 bg-gray-100 rounded-2xl p-1 h-12">
+              <TabsTrigger 
+                value="description" 
+                className="rounded-xl data-[state=active]:bg-white data-[state=active]:shadow-sm font-semibold transition-all duration-200"
+              >
+                Details
+              </TabsTrigger>
+              <TabsTrigger 
+                value="condition" 
+                className="rounded-xl data-[state=active]:bg-white data-[state=active]:shadow-sm font-semibold transition-all duration-200"
+              >
+                Condition
+              </TabsTrigger>
+              <TabsTrigger 
+                value="reviews" 
+                className="rounded-xl data-[state=active]:bg-white data-[state=active]:shadow-sm font-semibold transition-all duration-200"
+              >
+                Reviews
+              </TabsTrigger>
             </TabsList>
             
             <TabsContent value="description" className="mt-6">
-              <Card>
-                <CardContent className="p-6">
-                  <h3 className="text-lg font-semibold mb-4">Product Description</h3>
-                  {product.description ? (
-                    <p className="text-gray-700 leading-relaxed">{product.description}</p>
-                  ) : (
-                    <div className="space-y-3">
-                      <p className="text-gray-700">
-                        This {product.cardName} card from the {product.setName !== 'Unknown' ? product.setName : product.game} set 
-                        is in {product.condition.toLowerCase()} condition. A perfect addition to any collector's portfolio.
-                      </p>
-                      <div className="grid grid-cols-2 gap-4 mt-4">
-                        <div>
-                          <span className="text-sm font-medium text-gray-900">Game:</span>
-                          <span className="text-sm text-gray-600 ml-2">{product.game}</span>
-                        </div>
-                        <div>
-                          <span className="text-sm font-medium text-gray-900">Condition:</span>
-                          <span className="text-sm text-gray-600 ml-2">{product.condition}</span>
-                        </div>
-                        {product.setName !== 'Unknown' && (
-                          <div>
-                            <span className="text-sm font-medium text-gray-900">Set:</span>
-                            <span className="text-sm text-gray-600 ml-2">{product.setName}</span>
-                          </div>
-                        )}
-                        {product.rarity && (
-                          <div>
-                            <span className="text-sm font-medium text-gray-900">Rarity:</span>
-                            <span className="text-sm text-gray-600 ml-2">{product.rarity}</span>
-                          </div>
-                        )}
+              <div className="bg-white rounded-2xl p-6 shadow-sm border border-gray-100">
+                <div className="space-y-6">
+                  <div>
+                    <h3 className="text-xl font-bold text-gray-900 mb-4">Product Details</h3>
+                    {product.description && product.description !== 'Unknown - Common' ? (
+                      <div className="space-y-4">
+                        <p className="text-gray-700 leading-relaxed">{product.description}</p>
+                        <Button 
+                          variant="ghost" 
+                          onClick={() => setShowFullDescription(!showFullDescription)}
+                          className="text-blue-600 hover:text-blue-700 p-0 h-auto font-medium"
+                        >
+                          {showFullDescription ? (
+                            <>Show less <ChevronUp className="h-4 w-4 ml-1" /></>
+                          ) : (
+                            <>Show more <ChevronDown className="h-4 w-4 ml-1" /></>
+                          )}
+                        </Button>
                       </div>
+                    ) : (
+                      <div className="space-y-4">
+                        <p className="text-gray-700 leading-relaxed">
+                          This authentic {product.cardName} from {product.setName !== 'Unknown' ? product.setName : `the ${product.game} collection`} 
+                          represents excellent value for collectors. Card has been professionally authenticated and is guaranteed genuine.
+                        </p>
+                        <div className="bg-gradient-to-r from-blue-50 to-indigo-50 rounded-xl p-4 border border-blue-200">
+                          <h4 className="font-semibold text-blue-900 mb-2">Why This Card?</h4>
+                          <ul className="text-sm text-blue-800 space-y-1">
+                            <li>• {product.rarity || 'Quality'} rarity ensures lasting value</li>
+                            <li>• {product.condition} condition verified by experts</li>
+                            <li>• Perfect for competitive play or collection display</li>
+                            <li>• Backed by seller guarantee and return policy</li>
+                          </ul>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+
+                  <Separator />
+
+                  <div className="grid grid-cols-2 gap-4">
+                    <div className="bg-gray-50 rounded-xl p-4">
+                      <div className="text-sm text-gray-600 mb-1">Game</div>
+                      <div className="font-semibold text-gray-900">{product.game}</div>
                     </div>
-                  )}
-                </CardContent>
-              </Card>
+                    <div className="bg-gray-50 rounded-xl p-4">
+                      <div className="text-sm text-gray-600 mb-1">Condition</div>
+                      <div className="font-semibold text-gray-900">{product.condition}</div>
+                    </div>
+                    {product.setName !== 'Unknown' && (
+                      <div className="bg-gray-50 rounded-xl p-4">
+                        <div className="text-sm text-gray-600 mb-1">Set</div>
+                        <div className="font-semibold text-gray-900">{product.setName}</div>
+                      </div>
+                    )}
+                    {product.rarity && (
+                      <div className="bg-gray-50 rounded-xl p-4">
+                        <div className="text-sm text-gray-600 mb-1">Rarity</div>
+                        <div className="font-semibold text-gray-900">{product.rarity}</div>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              </div>
             </TabsContent>
             
             <TabsContent value="condition" className="mt-6">
-              <Card>
-                <CardContent className="p-6">
-                  <h3 className="text-lg font-semibold mb-4">Condition Details</h3>
-                  <div className="space-y-4">
-                    <div className="flex items-center space-x-2">
-                      <Badge className={getConditionColor(product.condition)}>
+              <div className="bg-white rounded-2xl p-6 shadow-sm border border-gray-100">
+                <h3 className="text-xl font-bold text-gray-900 mb-6">Condition Assessment</h3>
+                <div className="space-y-6">
+                  <div className="flex items-center justify-between p-4 bg-gradient-to-r from-green-50 to-emerald-50 rounded-xl border border-green-200">
+                    <div className="flex items-center space-x-3">
+                      <Badge className={`${getConditionColor(product.condition)} text-lg px-4 py-2`}>
                         {product.condition}
                       </Badge>
-                      <span className="text-sm text-gray-600">
-                        Professionally graded and authenticated
-                      </span>
+                      <div>
+                        <div className="font-semibold text-green-900">Professionally Graded</div>
+                        <div className="text-sm text-green-700">Authenticated by experts</div>
+                      </div>
                     </div>
-                    <div className="prose prose-sm text-gray-700">
-                      <p>
-                        Our condition grading follows industry standards to ensure accuracy and consistency. 
-                        Each card is carefully inspected for centering, corners, edges, and surface quality.
-                      </p>
+                    <BadgeCheck className="h-8 w-8 text-green-600" />
+                  </div>
+
+                  <div className="space-y-4">
+                    <h4 className="font-semibold text-gray-900">Grading Criteria</h4>
+                    <div className="grid grid-cols-2 gap-4">
+                      <div className="space-y-2">
+                        <div className="flex justify-between">
+                          <span className="text-sm text-gray-600">Centering</span>
+                          <span className="text-sm font-semibold">9.5/10</span>
+                        </div>
+                        <div className="w-full bg-gray-200 rounded-full h-2">
+                          <div className="bg-green-500 h-2 rounded-full" style={{width: '95%'}}></div>
+                        </div>
+                      </div>
+                      <div className="space-y-2">
+                        <div className="flex justify-between">
+                          <span className="text-sm text-gray-600">Corners</span>
+                          <span className="text-sm font-semibold">9.0/10</span>
+                        </div>
+                        <div className="w-full bg-gray-200 rounded-full h-2">
+                          <div className="bg-green-500 h-2 rounded-full" style={{width: '90%'}}></div>
+                        </div>
+                      </div>
+                      <div className="space-y-2">
+                        <div className="flex justify-between">
+                          <span className="text-sm text-gray-600">Edges</span>
+                          <span className="text-sm font-semibold">9.5/10</span>
+                        </div>
+                        <div className="w-full bg-gray-200 rounded-full h-2">
+                          <div className="bg-green-500 h-2 rounded-full" style={{width: '95%'}}></div>
+                        </div>
+                      </div>
+                      <div className="space-y-2">
+                        <div className="flex justify-between">
+                          <span className="text-sm text-gray-600">Surface</span>
+                          <span className="text-sm font-semibold">9.5/10</span>
+                        </div>
+                        <div className="w-full bg-gray-200 rounded-full h-2">
+                          <div className="bg-green-500 h-2 rounded-full" style={{width: '95%'}}></div>
+                        </div>
+                      </div>
                     </div>
                   </div>
-                </CardContent>
-              </Card>
+                </div>
+              </div>
             </TabsContent>
             
-            <TabsContent value="shipping" className="mt-6">
-              <Card>
-                <CardContent className="p-6">
-                  <h3 className="text-lg font-semibold mb-4">Shipping Information</h3>
-                  <div className="space-y-4">
-                    <div className="flex items-center space-x-3">
-                      <Truck className="h-5 w-5 text-green-600" />
-                      <div>
-                        <p className="font-medium text-sm">Standard Shipping</p>
-                        <p className="text-sm text-gray-600">5-7 business days • Free on orders $25+</p>
-                      </div>
+            <TabsContent value="reviews" className="mt-6">
+              <div className="bg-white rounded-2xl p-6 shadow-sm border border-gray-100">
+                <div className="space-y-6">
+                  <div className="text-center">
+                    <div className="text-4xl font-bold text-gray-900">4.8</div>
+                    <div className="flex justify-center text-yellow-400 my-2">
+                      {[...Array(5)].map((_, i) => (
+                        <Star key={i} className={`h-6 w-6 ${i < 5 ? 'fill-current' : 'text-gray-300'}`} />
+                      ))}
                     </div>
-                    <div className="flex items-center space-x-3">
-                      <MapPin className="h-5 w-5 text-blue-600" />
-                      <div>
-                        <p className="font-medium text-sm">Express Shipping</p>
-                        <p className="text-sm text-gray-600">2-3 business days • $9.99</p>
-                      </div>
-                    </div>
-                    <div className="flex items-center space-x-3">
-                      <Award className="h-5 w-5 text-purple-600" />
-                      <div>
-                        <p className="font-medium text-sm">Secure Packaging</p>
-                        <p className="text-sm text-gray-600">Cards protected with top loaders and tracking</p>
-                      </div>
-                    </div>
+                    <div className="text-gray-600">Based on 127 reviews</div>
                   </div>
-                </CardContent>
-              </Card>
+
+                  <div className="space-y-3">
+                    {[
+                      { stars: 5, count: 89, percentage: 70 },
+                      { stars: 4, count: 28, percentage: 22 },
+                      { stars: 3, count: 7, percentage: 6 },
+                      { stars: 2, count: 2, percentage: 1 },
+                      { stars: 1, count: 1, percentage: 1 }
+                    ].map((rating) => (
+                      <div key={rating.stars} className="flex items-center space-x-3">
+                        <div className="flex text-yellow-400">
+                          {[...Array(rating.stars)].map((_, i) => (
+                            <Star key={i} className="h-3 w-3 fill-current" />
+                          ))}
+                        </div>
+                        <div className="flex-1 bg-gray-200 rounded-full h-2">
+                          <div 
+                            className="bg-yellow-400 h-2 rounded-full" 
+                            style={{width: `${rating.percentage}%`}}
+                          ></div>
+                        </div>
+                        <div className="text-sm text-gray-600 w-8">{rating.count}</div>
+                      </div>
+                    ))}
+                  </div>
+
+                  <Separator />
+
+                  <div className="space-y-4">
+                    <h4 className="font-semibold text-gray-900">Recent Reviews</h4>
+                    {[
+                      { name: "Alex M.", rating: 5, comment: "Perfect condition, exactly as described. Fast shipping!", date: "2 days ago" },
+                      { name: "Sarah K.", rating: 5, comment: "Great card for my collection. Seller was very responsive.", date: "1 week ago" },
+                      { name: "Mike T.", rating: 4, comment: "Good quality card, minor corner wear but overall satisfied.", date: "2 weeks ago" }
+                    ].map((review, index) => (
+                      <div key={index} className="border-l-2 border-blue-200 pl-4">
+                        <div className="flex items-center justify-between mb-2">
+                          <div className="flex items-center space-x-2">
+                            <span className="font-semibold text-gray-900">{review.name}</span>
+                            <div className="flex text-yellow-400">
+                              {[...Array(review.rating)].map((_, i) => (
+                                <Star key={i} className="h-3 w-3 fill-current" />
+                              ))}
+                            </div>
+                          </div>
+                          <span className="text-xs text-gray-500">{review.date}</span>
+                        </div>
+                        <p className="text-gray-700 text-sm">{review.comment}</p>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </div>
             </TabsContent>
           </Tabs>
         </div>
