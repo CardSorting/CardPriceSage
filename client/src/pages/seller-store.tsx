@@ -72,6 +72,8 @@ export default function SellerStore() {
   const [filterGame, setFilterGame] = useState('all');
   const [filterCondition, setFilterCondition] = useState('all');
   const [priceRange, setPriceRange] = useState('all');
+  const [selectedCategory, setSelectedCategory] = useState('all');
+  const [showAdvancedFilters, setShowAdvancedFilters] = useState(false);
   const [isFollowing, setIsFollowing] = useState(false);
 
   const { data: user } = useQuery({ queryKey: ['/api/auth/user'] });
@@ -115,11 +117,14 @@ export default function SellerStore() {
   const memberSince = new Date(seller.createdAt).getFullYear();
   const positiveRating = seller.reviewCount > 0 ? ((seller.rating / 5) * 100).toFixed(1) : 0;
 
-  // Filter and sort cards
+  // Enhanced filtering and sorting system
   const filteredCards = sellerCards.filter(card => {
-    const matchesSearch = card.cardName.toLowerCase().includes(searchQuery.toLowerCase());
+    const matchesSearch = card.cardName.toLowerCase().includes(searchQuery.toLowerCase()) ||
+                         card.setName?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+                         card.game.toLowerCase().includes(searchQuery.toLowerCase());
     const matchesGame = filterGame === 'all' || card.game === filterGame;
     const matchesCondition = filterCondition === 'all' || card.condition === filterCondition;
+    const matchesCategory = selectedCategory === 'all' || card.game === selectedCategory;
     
     let matchesPrice = true;
     if (priceRange !== 'all') {
@@ -132,7 +137,7 @@ export default function SellerStore() {
       }
     }
     
-    return matchesSearch && matchesGame && matchesCondition && matchesPrice;
+    return matchesSearch && matchesGame && matchesCondition && matchesCategory && matchesPrice;
   }).sort((a, b) => {
     switch (sortBy) {
       case 'price-low': return (a.salePrice || a.estimatedValue / 100) - (b.salePrice || b.estimatedValue / 100);
@@ -142,6 +147,14 @@ export default function SellerStore() {
       default: return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(); // newest
     }
   });
+
+  const clearAllFilters = () => {
+    setSearchQuery('');
+    setFilterGame('all');
+    setFilterCondition('all');
+    setPriceRange('all');
+    setSelectedCategory('all');
+  };
 
   const uniqueGames = Array.from(new Set(sellerCards.map(card => card.game)));
   const uniqueConditions = Array.from(new Set(sellerCards.map(card => card.condition)));
@@ -469,6 +482,35 @@ export default function SellerStore() {
               </div>
             </div>
           </div>
+
+          {/* Mobile Category Filters - Amazon Style */}
+          <div className="mb-4">
+            <div className="flex overflow-x-auto pb-3 gap-2 scrollbar-hide px-4 -mx-4">
+              {[
+                { key: 'all', label: 'All Games' },
+                { key: 'Pokemon', label: 'Pokémon' },
+                { key: 'Magic: The Gathering', label: 'Magic' },
+                { key: 'Yu-Gi-Oh!', label: 'Yu-Gi-Oh' },
+                { key: 'Flesh and Blood', label: 'FAB' },
+                { key: 'Disney Lorcana', label: 'Lorcana' },
+                { key: 'One Piece', label: 'One Piece' },
+                ...uniqueGames.filter(game => !['Pokemon', 'Magic: The Gathering', 'Yu-Gi-Oh!', 'Flesh and Blood', 'Disney Lorcana', 'One Piece'].includes(game))
+                  .map(game => ({ key: game, label: game }))
+              ].map(({ key, label }) => (
+                <button
+                  key={key}
+                  onClick={() => setSelectedCategory(key)}
+                  className={`flex-shrink-0 px-6 py-3 text-sm font-medium rounded-full transition-all duration-200 touch-target ${
+                    selectedCategory === key
+                      ? 'bg-blue-600 text-white shadow-lg'
+                      : 'bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-300 border border-gray-200 dark:border-gray-600 hover:border-blue-300 dark:hover:border-blue-500'
+                  }`}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+          </div>
           
           {/* Mobile Filter Bar */}
           <div className="flex items-center space-x-2 mb-4">
@@ -492,11 +534,33 @@ export default function SellerStore() {
               </SheetTrigger>
               <SheetContent className="w-full max-w-md">
                 <SheetHeader>
-                  <SheetTitle className="text-xl font-bold">Filter Items</SheetTitle>
+                  <SheetTitle className="text-xl font-bold">Advanced Filters</SheetTitle>
                 </SheetHeader>
                 <div className="space-y-8 mt-8">
                   <div>
-                    <label className="text-sm font-semibold mb-3 block text-gray-900 dark:text-white">Game Type</label>
+                    <label className="text-sm font-semibold mb-3 block text-gray-900 dark:text-white">Category</label>
+                    <Select value={selectedCategory} onValueChange={setSelectedCategory}>
+                      <SelectTrigger className="h-12 rounded-xl">
+                        <SelectValue placeholder="All Categories" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="all">🎮 All Games</SelectItem>
+                        <SelectItem value="Pokemon">🎯 Pokémon</SelectItem>
+                        <SelectItem value="Magic: The Gathering">🪄 Magic: The Gathering</SelectItem>
+                        <SelectItem value="Yu-Gi-Oh!">⚔️ Yu-Gi-Oh!</SelectItem>
+                        <SelectItem value="Flesh and Blood">🩸 Flesh and Blood</SelectItem>
+                        <SelectItem value="Disney Lorcana">✨ Disney Lorcana</SelectItem>
+                        <SelectItem value="One Piece">🏴‍☠️ One Piece</SelectItem>
+                        {uniqueGames.filter(game => !['Pokemon', 'Magic: The Gathering', 'Yu-Gi-Oh!', 'Flesh and Blood', 'Disney Lorcana', 'One Piece'].includes(game))
+                          .map(game => (
+                            <SelectItem key={game} value={game}>{game}</SelectItem>
+                          ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+
+                  <div>
+                    <label className="text-sm font-semibold mb-3 block text-gray-900 dark:text-white">Specific Game</label>
                     <Select value={filterGame} onValueChange={setFilterGame}>
                       <SelectTrigger className="h-12 rounded-xl">
                         <SelectValue placeholder="All Games" />
@@ -518,9 +582,14 @@ export default function SellerStore() {
                       </SelectTrigger>
                       <SelectContent>
                         <SelectItem value="all">✨ All Conditions</SelectItem>
-                        {uniqueConditions.map(condition => (
-                          <SelectItem key={condition} value={condition}>{condition}</SelectItem>
-                        ))}
+                        <SelectItem value="Near Mint">💎 Near Mint</SelectItem>
+                        <SelectItem value="Lightly Played">⭐ Lightly Played</SelectItem>
+                        <SelectItem value="Moderately Played">📋 Moderately Played</SelectItem>
+                        <SelectItem value="Heavily Played">🔧 Heavily Played</SelectItem>
+                        {uniqueConditions.filter(condition => !['Near Mint', 'Lightly Played', 'Moderately Played', 'Heavily Played'].includes(condition))
+                          .map(condition => (
+                            <SelectItem key={condition} value={condition}>{condition}</SelectItem>
+                          ))}
                       </SelectContent>
                     </Select>
                   </div>
@@ -540,6 +609,19 @@ export default function SellerStore() {
                       </SelectContent>
                     </Select>
                   </div>
+
+                  {/* Clear Filters Button */}
+                  {(selectedCategory !== 'all' || filterGame !== 'all' || filterCondition !== 'all' || priceRange !== 'all' || searchQuery) && (
+                    <div className="pt-4 border-t border-gray-200 dark:border-gray-700">
+                      <Button 
+                        variant="outline" 
+                        onClick={clearAllFilters}
+                        className="w-full h-12 rounded-xl"
+                      >
+                        🧹 Clear All Filters
+                      </Button>
+                    </div>
+                  )}
                 </div>
               </SheetContent>
             </Sheet>
@@ -631,16 +713,11 @@ export default function SellerStore() {
                     Showing {filteredCards.length} of {sellerCards.length} items
                     {searchQuery && ` for "${searchQuery}"`}
                   </p>
-                  {(searchQuery || filterGame !== 'all' || filterCondition !== 'all' || priceRange !== 'all') && (
+                  {(searchQuery || filterGame !== 'all' || filterCondition !== 'all' || priceRange !== 'all' || selectedCategory !== 'all') && (
                     <Button 
                       variant="ghost" 
                       size="sm"
-                      onClick={() => {
-                        setSearchQuery('');
-                        setFilterGame('all');
-                        setFilterCondition('all');
-                        setPriceRange('all');
-                      }}
+                      onClick={clearAllFilters}
                     >
                       Clear Filters
                     </Button>
