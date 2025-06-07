@@ -10,6 +10,7 @@ import Scanner from "@/pages/scanner";
 import Collection from "@/pages/collection";
 import SellerDashboard from "@/pages/seller-dashboard";
 import ProductDetails from "@/pages/product-details";
+import SellerStore from "@/pages/seller-store";
 import GamesOverview from "@/pages/games-overview";
 import GameCollection from "@/pages/game-collection";
 import Landing from "@/pages/landing";
@@ -41,6 +42,7 @@ function Router() {
           <Route path="/scanner" component={Scanner} />
           <Route path="/collection" component={Collection} />
           <Route path="/product/:id" component={ProductDetails} />
+          <Route path="/seller/:id" component={SellerStore} />
           <Route path="/manage/product/:id" component={ProductDetails} />
           <Route path="/manage" component={SellerDashboard} />
           <Route path="/manage/:section" component={SellerDashboard} />

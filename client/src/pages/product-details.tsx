@@ -819,10 +819,12 @@ export default function ProductDetails() {
                       </div>
                     </div>
                   </div>
-                  <Button variant="outline" className="rounded-xl hover:bg-gray-50 transition-colors">
-                    <Store className="h-4 w-4 mr-2" />
-                    View Store
-                  </Button>
+                  <Link href={`/seller/${product.sellerId}`}>
+                    <Button variant="outline" className="rounded-xl hover:bg-gray-50 transition-colors">
+                      <Store className="h-4 w-4 mr-2" />
+                      View Store
+                    </Button>
+                  </Link>
                 </div>
                 
                 <div className="grid grid-cols-3 gap-4 pt-2">

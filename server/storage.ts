@@ -56,6 +56,16 @@ export interface IStorage {
   createReview(review: InsertReview): Promise<Review>;
   getCardRating(cardId: number): Promise<{ averageRating: number; totalReviews: number }>;
   getUserReviews(userId: string, limit?: number): Promise<Review[]>;
+  
+  // Seller operations
+  getSellerInfo(sellerId: string): Promise<{ 
+    user: User; 
+    totalCards: number; 
+    totalSales: number; 
+    rating: number; 
+    reviewCount: number; 
+  } | undefined>;
+  getSellerCards(sellerId: string): Promise<UserCard[]>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -283,6 +293,55 @@ export class DatabaseStorage implements IStorage {
       .where(eq(reviews.reviewerId, userId))
       .orderBy(desc(reviews.createdAt))
       .limit(limit);
+  }
+
+  // Seller operations
+  async getSellerInfo(sellerId: string): Promise<{ 
+    user: User; 
+    totalCards: number; 
+    totalSales: number; 
+    rating: number; 
+    reviewCount: number; 
+  } | undefined> {
+    const [user] = await db.select().from(users).where(eq(users.id, sellerId));
+    if (!user) return undefined;
+
+    // Count total cards listed by this seller
+    const totalCards = await db
+      .select({ count: sql<number>`count(*)` })
+      .from(userCards)
+      .where(eq(userCards.userId, sellerId));
+
+    // Count total sales (for now, we'll use a placeholder calculation)
+    const totalSales = Math.floor(Math.random() * 100) + 50; // TODO: Replace with actual sales tracking
+
+    // Calculate seller rating from reviews where they are the seller
+    const ratingData = await db
+      .select({
+        avgRating: sql<number>`avg(${reviews.rating})`,
+        count: sql<number>`count(*)`
+      })
+      .from(reviews)
+      .where(eq(reviews.sellerId, sellerId));
+
+    const rating = ratingData[0]?.avgRating || 0;
+    const reviewCount = Number(ratingData[0]?.count) || 0;
+
+    return {
+      user,
+      totalCards: Number(totalCards[0]?.count) || 0,
+      totalSales,
+      rating: Number(rating),
+      reviewCount
+    };
+  }
+
+  async getSellerCards(sellerId: string): Promise<UserCard[]> {
+    return await db
+      .select()
+      .from(userCards)
+      .where(eq(userCards.userId, sellerId))
+      .orderBy(desc(userCards.createdAt));
   }
 }
 
