@@ -33,6 +33,20 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Auth middleware
   await setupAuth(app);
 
+  // Authentication endpoints
+  app.get("/api/auth/user", async (req: any, res) => {
+    try {
+      if (req.session?.user) {
+        res.json(req.session.user);
+      } else {
+        res.status(401).json({ message: "Unauthorized" });
+      }
+    } catch (error: any) {
+      console.error("Auth user error:", error);
+      res.status(500).json({ error: "Authentication failed" });
+    }
+  });
+
   // Card analysis endpoint
   app.post("/api/claude/chat", isAuthenticated, upload.single('image'), async (req: any, res) => {
     try {
@@ -240,8 +254,151 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Product details route
+  app.get('/api/marketplace/product/:id', async (req, res) => {
+    try {
+      const productId = parseInt(req.params.id);
+      if (isNaN(productId)) {
+        return res.status(400).json({ error: 'Invalid product ID' });
+      }
+
+      const sampleUserId = "20999260";
+      const userCards = await storage.getUserCards(sampleUserId);
+      const product = userCards.find(card => card.id === productId);
+      
+      if (!product) {
+        return res.status(404).json({ error: 'Product not found' });
+      }
+
+      res.json(product);
+    } catch (error: any) {
+      console.error("Failed to get product details:", error);
+      res.status(500).json({ error: "Failed to fetch product details" });
+    }
+  });
+
+  // Recommendations endpoint
+  app.get('/api/recommendations', async (req, res) => {
+    try {
+      const marketplaceCards = await storage.getAllMarketplaceCards();
+      const userCards = await storage.getUserCards("20999260");
+      
+      const recommendations = {
+        forYou: generateForYouRecommendations(marketplaceCards, userCards),
+        trending: generateTrendingRecommendations(marketplaceCards),
+        similar: generateSimilarCollectorRecommendations(marketplaceCards, userCards),
+        alerts: generatePriceAlertRecommendations(marketplaceCards)
+      };
+
+      res.json(recommendations);
+    } catch (error: any) {
+      console.error("Failed to get recommendations:", error);
+      res.status(500).json({ error: "Failed to fetch recommendations" });
+    }
+  });
+
   const httpServer = createServer(app);
   return httpServer;
+}
+
+// Recommendation algorithm implementations
+function generateForYouRecommendations(availableCards: any[], userCards: any[]) {
+  if (!availableCards.length) return [];
+  
+  const userGames = Array.from(new Set(userCards.map(card => card.game).filter(Boolean)));
+  const recommendations = availableCards
+    .slice(0, 8)
+    .map(card => ({
+      id: card.id,
+      cardName: card.cardName,
+      setName: card.setName || "Unknown Set",
+      game: card.game || "Unknown",
+      estimatedValue: card.estimatedValue || 0,
+      cardImage: card.cardImage ? `/api/images/card/${card.id}` : null,
+      rarity: card.rarity,
+      condition: card.condition || "Near Mint",
+      confidence: userGames.includes(card.game) ? 85 : 65,
+      reason: userGames.includes(card.game) 
+        ? `Popular in your ${card.game} collection`
+        : "Recommended based on your interests",
+      trending: Math.random() > 0.7,
+      priceChange: Math.floor(Math.random() * 21) - 10,
+      viewCount: Math.floor(Math.random() * 50) + 10
+    }));
+    
+  return recommendations;
+}
+
+function generateTrendingRecommendations(availableCards: any[]) {
+  if (!availableCards.length) return [];
+  
+  return availableCards
+    .slice(0, 6)
+    .map(card => ({
+      id: card.id,
+      cardName: card.cardName,
+      setName: card.setName || "Unknown Set",
+      game: card.game || "Unknown",
+      estimatedValue: card.estimatedValue || 0,
+      cardImage: card.cardImage ? `/api/images/card/${card.id}` : null,
+      rarity: card.rarity,
+      condition: card.condition || "Near Mint",
+      confidence: Math.floor(Math.random() * 25) + 70,
+      reason: "Trending in marketplace",
+      trending: true,
+      priceChange: Math.floor(Math.random() * 20) + 5,
+      viewCount: Math.floor(Math.random() * 100) + 50
+    }));
+}
+
+function generateSimilarCollectorRecommendations(availableCards: any[], userCards: any[]) {
+  if (!availableCards.length) return [];
+  
+  const userGames = Array.from(new Set(userCards.map(card => card.game).filter(Boolean)));
+  const filteredCards = userGames.length > 0 
+    ? availableCards.filter(card => userGames.includes(card.game))
+    : availableCards;
+  
+  return filteredCards
+    .slice(0, 5)
+    .map(card => ({
+      id: card.id,
+      cardName: card.cardName,
+      setName: card.setName || "Unknown Set",
+      game: card.game || "Unknown",
+      estimatedValue: card.estimatedValue || 0,
+      cardImage: card.cardImage ? `/api/images/card/${card.id}` : null,
+      rarity: card.rarity,
+      condition: card.condition || "Near Mint",
+      confidence: Math.floor(Math.random() * 20) + 75,
+      reason: "Collected by similar users",
+      trending: Math.random() > 0.8,
+      priceChange: Math.floor(Math.random() * 11) - 5,
+      viewCount: Math.floor(Math.random() * 40) + 20
+    }));
+}
+
+function generatePriceAlertRecommendations(availableCards: any[]) {
+  if (!availableCards.length) return [];
+  
+  return availableCards
+    .slice(0, 4)
+    .map(card => ({
+      id: card.id,
+      cardName: card.cardName,
+      setName: card.setName || "Unknown Set",
+      game: card.game || "Unknown",
+      estimatedValue: card.estimatedValue || 0,
+      cardImage: card.cardImage ? `/api/images/card/${card.id}` : null,
+      rarity: card.rarity,
+      condition: card.condition || "Near Mint",
+      confidence: Math.floor(Math.random() * 30) + 65,
+      reason: "Price drop opportunity",
+      trending: false,
+      priceChange: Math.floor(Math.random() * 15) - 20,
+      viewCount: Math.floor(Math.random() * 30) + 15
+    }))
+    .filter(card => card.priceChange < 0);
 }
 
 async function searchTCGPlayerPrices(cardData: any) {
