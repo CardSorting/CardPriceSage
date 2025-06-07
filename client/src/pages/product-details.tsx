@@ -931,8 +931,8 @@ export default function ProductDetails() {
                 size="lg" 
                 className="rounded-2xl border-gray-300 hover:border-gray-400 transition-all duration-200 px-8 py-4 text-lg font-semibold"
                 onClick={() => {
-                  setShowPurchaseSuccess(true);
-                  setTimeout(() => setShowPurchaseSuccess(false), 2000);
+                  setAddedToCart(true);
+                  setTimeout(() => setAddedToCart(false), 2000);
                 }}
               >
                 <ShoppingCart className="h-5 w-5 mr-2" />
@@ -942,8 +942,8 @@ export default function ProductDetails() {
                 size="lg" 
                 className="bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800 text-white rounded-2xl transition-all duration-200 px-12 py-4 text-lg font-semibold shadow-lg"
                 onClick={() => {
-                  setShowPurchaseSuccess(true);
-                  setTimeout(() => setShowPurchaseSuccess(false), 2000);
+                  setAddedToCart(true);
+                  setTimeout(() => setAddedToCart(false), 2000);
                 }}
               >
                 <CreditCard className="h-5 w-5 mr-2" />
@@ -954,40 +954,7 @@ export default function ProductDetails() {
         </div>
       </div>
 
-      {/* Mobile Fixed Bottom Action Bar */}
-      <div className="lg:hidden fixed bottom-0 left-0 right-0 bg-white/95 backdrop-blur-md border-t border-gray-200 p-4 z-50 shadow-2xl">
-        <div className="flex items-center justify-between space-x-4">
-          <div className="flex-1">
-            <div className="text-2xl font-bold text-gray-900">${(product.estimatedValue / 100).toFixed(2)}</div>
-            <div className="text-sm text-gray-500">Free shipping</div>
-          </div>
-          <div className="flex space-x-3">
-            <Button 
-              variant="outline" 
-              size="lg" 
-              className="rounded-2xl border-gray-300 hover:border-gray-400 active:scale-95 transition-all duration-200 px-6"
-              onClick={() => {
-                setShowPurchaseSuccess(true);
-                setTimeout(() => setShowPurchaseSuccess(false), 2000);
-              }}
-            >
-              <ShoppingCart className="h-5 w-5 mr-2" />
-              Add to Cart
-            </Button>
-            <Button 
-              size="lg" 
-              className="bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800 text-white rounded-2xl active:scale-95 transition-all duration-200 px-8 shadow-lg"
-              onClick={() => {
-                setShowPurchaseSuccess(true);
-                setTimeout(() => setShowPurchaseSuccess(false), 2000);
-              }}
-            >
-              <CreditCard className="h-5 w-5 mr-2" />
-              Buy Now
-            </Button>
-          </div>
-        </div>
-      </div>
+
     </div>
   );
 }
