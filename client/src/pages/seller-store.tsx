@@ -256,40 +256,29 @@ export default function SellerStore() {
         </div>
       </nav>
 
-      {/* Seller Store Mobile Header */}
-      <div className="lg:hidden sticky top-16 z-40 bg-white/90 dark:bg-gray-900/90 backdrop-blur-xl border-b border-gray-200 dark:border-gray-700">
-        <div className="px-4 py-3">
-          <div className="flex items-center justify-between mb-3">
+      {/* Minimalist Mobile Header */}
+      <div className="lg:hidden sticky top-16 z-40 bg-white/95 dark:bg-gray-900/95 backdrop-blur-xl border-b border-gray-100 dark:border-gray-800">
+        <div className="px-4 py-4">
+          <div className="flex items-center justify-between mb-4">
             <div className="flex items-center space-x-3">
               <Link href="/">
-                <Button variant="ghost" size="sm" className="p-2 hover:bg-gray-100 dark:hover:bg-gray-800">
+                <Button variant="ghost" size="sm" className="p-2">
                   <ArrowLeft className="h-5 w-5" />
                 </Button>
               </Link>
               <div>
-                <h1 className="text-lg font-bold text-gray-900 dark:text-white">{seller.firstName || 'User'}'s Store</h1>
-                <div className="flex items-center space-x-2">
-                  <p className="text-sm text-gray-500 dark:text-gray-400">{seller.totalCards || 0} items</p>
-                  <span className="text-xs">•</span>
-                  <div className="flex items-center space-x-1">
-                    <Star className="h-3 w-3 fill-yellow-400 text-yellow-400" />
-                    <span className="text-xs text-gray-600 dark:text-gray-400">{seller.rating > 0 ? seller.rating.toFixed(1) : 'New'}</span>
-                  </div>
-                </div>
+                <h1 className="text-lg font-semibold text-gray-900 dark:text-white">{seller.firstName || 'User'}</h1>
+                <p className="text-sm text-gray-500 dark:text-gray-400">{seller.totalCards || 0} items • {seller.totalSales || 0} sold</p>
               </div>
             </div>
-            <div className="flex items-center space-x-1">
-              <Button variant="ghost" size="sm" onClick={() => setIsFollowing(!isFollowing)} className="relative">
-                <Heart className={`h-5 w-5 transition-colors ${isFollowing ? 'fill-red-500 text-red-500' : 'text-gray-400'}`} />
-                {isFollowing && <div className="absolute -top-1 -right-1 w-2 h-2 bg-red-500 rounded-full"></div>}
-              </Button>
-              <Button variant="ghost" size="sm">
-                <Share2 className="h-5 w-5" />
-              </Button>
-              <Button variant="ghost" size="sm">
-                <MoreHorizontal className="h-5 w-5" />
-              </Button>
-            </div>
+            <Button 
+              variant={isFollowing ? "default" : "outline"} 
+              size="sm" 
+              onClick={() => setIsFollowing(!isFollowing)}
+              className="rounded-lg"
+            >
+              {isFollowing ? 'Following' : 'Follow'}
+            </Button>
           </div>
           
           <div className="relative">
@@ -298,7 +287,7 @@ export default function SellerStore() {
               placeholder="Search this store..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="pl-10 pr-12 py-3 bg-gray-100 dark:bg-gray-800 border-none rounded-2xl text-sm focus:ring-2 focus:ring-blue-500"
+              className="pl-10 bg-gray-50 dark:bg-gray-800 border-gray-200 dark:border-gray-700 rounded-xl"
             />
           </div>
         </div>
@@ -315,171 +304,49 @@ export default function SellerStore() {
           </Link>
         </div>
 
-        {/* Premium Desktop Seller Profile */}
-        <div className="hidden lg:block bg-white dark:bg-gray-800 rounded-3xl shadow-xl border border-gray-100 dark:border-gray-700 mb-8 overflow-hidden">
-          <div className="h-48 bg-gradient-to-br from-indigo-600 via-purple-600 to-pink-600 relative overflow-hidden">
-            <div className="absolute inset-0 bg-gradient-to-t from-black/40 to-transparent"></div>
-            <div className="absolute inset-0 opacity-20 bg-white/10"></div>
-            
-            <div className="absolute top-6 right-6 flex space-x-3">
-              <Button 
-                variant="secondary" 
-                size="sm" 
-                onClick={() => setIsFollowing(!isFollowing)}
-                className="bg-white/20 backdrop-blur-md border-white/30 text-white hover:bg-white/30 transition-all duration-300"
-              >
-                <Heart className={`h-4 w-4 mr-2 transition-colors ${isFollowing ? 'fill-red-400 text-red-400' : ''}`} />
-                {isFollowing ? 'Following' : 'Follow'}
-              </Button>
-              <Button variant="secondary" size="sm" className="bg-white/20 backdrop-blur-md border-white/30 text-white hover:bg-white/30">
-                <Share2 className="h-4 w-4 mr-2" />
-                Share
-              </Button>
-            </div>
-
-            <div className="absolute bottom-6 left-6 text-white">
-              <div className="flex items-center space-x-4">
-                <div className="text-center">
-                  <div className="text-2xl font-bold">{seller.totalCards || 0}</div>
-                  <div className="text-xs opacity-80">Items</div>
+        {/* Minimalist Desktop Seller Profile */}
+        <div className="hidden lg:block bg-white dark:bg-gray-900 border-b border-gray-100 dark:border-gray-800 mb-8">
+          <div className="px-8 py-12">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center space-x-6">
+                <div className="w-20 h-20 bg-gray-100 dark:bg-gray-800 rounded-2xl flex items-center justify-center">
+                  <span className="text-2xl font-medium text-gray-700 dark:text-gray-300">
+                    {seller.firstName?.charAt(0) || 'U'}
+                  </span>
                 </div>
-                <div className="text-center">
-                  <div className="text-2xl font-bold">{seller.totalSales || 0}</div>
-                  <div className="text-xs opacity-80">Sold</div>
-                </div>
-                <div className="text-center">
-                  <div className="text-2xl font-bold">{positiveRating}%</div>
-                  <div className="text-xs opacity-80">Positive</div>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <div className="p-8">
-            <div className="flex items-start justify-between -mt-20 relative z-10 mb-8">
-              <div className="flex items-end space-x-6">
-                <Avatar className="w-32 h-32 border-4 border-white dark:border-gray-800 shadow-2xl">
-                  <AvatarFallback className="bg-gradient-to-br from-blue-500 to-purple-600 text-white text-4xl font-bold">
-                    {seller.firstName?.charAt(0) || 'U'}{seller.lastName?.charAt(0) || ''}
-                  </AvatarFallback>
-                </Avatar>
                 
-                <div className="pb-4">
-                  <h1 className="text-4xl font-bold text-gray-900 dark:text-white mb-2">
+                <div>
+                  <h1 className="text-3xl font-semibold text-gray-900 dark:text-white mb-2">
                     {seller.firstName || 'Unknown'} {seller.lastName || 'User'}
                   </h1>
-                  <p className="text-gray-600 dark:text-gray-400 text-lg mb-3">Professional Card Dealer</p>
-                  
-                  <div className="flex items-center space-x-4">
-                    <div className="flex items-center space-x-2">
-                      <div className="flex text-yellow-400">
-                        {[...Array(5)].map((_, i) => (
-                          <Star key={i} className={`h-6 w-6 ${i < Math.floor(seller.rating || 0) ? 'fill-current' : 'text-gray-300'}`} />
-                        ))}
-                      </div>
-                      <span className="text-gray-700 dark:text-gray-300 font-semibold text-lg">
-                        {seller.rating > 0 ? seller.rating.toFixed(1) : 'New'} 
-                      </span>
-                      <span className="text-gray-500 dark:text-gray-400">
-                        ({seller.reviewCount || 0} reviews)
-                      </span>
-                    </div>
-                    
-                    <Separator orientation="vertical" className="h-6" />
-                    
-                    <div className="flex items-center space-x-2 text-gray-600 dark:text-gray-400">
-                      <Calendar className="h-5 w-5" />
-                      <span>Joined {memberSince}</span>
-                    </div>
+                  <div className="flex items-center space-x-6 text-sm text-gray-500 dark:text-gray-400">
+                    <span>{seller.totalCards || 0} items</span>
+                    <span>{seller.totalSales || 0} sold</span>
+                    <span>{seller.reviewCount > 0 ? `${positiveRating}% positive` : 'New seller'}</span>
                   </div>
                 </div>
               </div>
 
-              <div className="flex space-x-3 pt-16">
-                <Button className="bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 text-white px-6">
-                  <MessageCircle className="h-5 w-5 mr-2" />
-                  Contact Seller
+              <div className="flex items-center space-x-3">
+                <Button variant="outline" size="sm" className="rounded-lg border-gray-200 dark:border-gray-700">
+                  <MessageCircle className="w-4 h-4 mr-2" />
+                  Contact
                 </Button>
-                <Button variant="outline" className="border-gray-300 dark:border-gray-600">
-                  <Store className="h-5 w-5 mr-2" />
-                  Store Info
+                <Button 
+                  variant={isFollowing ? "default" : "outline"}
+                  size="sm"
+                  className="rounded-lg"
+                  onClick={() => setIsFollowing(!isFollowing)}
+                >
+                  {isFollowing ? 'Following' : 'Follow'}
                 </Button>
               </div>
-            </div>
-
-            <div className="grid grid-cols-5 gap-6 mb-8 p-6 bg-gray-50 dark:bg-gray-700/50 rounded-2xl">
-              <div className="text-center">
-                <div className="text-3xl font-bold text-green-600 mb-1">{positiveRating}%</div>
-                <div className="text-sm text-gray-600 dark:text-gray-400">Positive Feedback</div>
-                <div className="text-xs text-gray-500 dark:text-gray-500 mt-1">Last 12 months</div>
-              </div>
-              <div className="text-center">
-                <div className="text-3xl font-bold text-blue-600 mb-1">{seller.totalSales || 0}</div>
-                <div className="text-sm text-gray-600 dark:text-gray-400">Items Sold</div>
-                <div className="text-xs text-gray-500 dark:text-gray-500 mt-1">All time</div>
-              </div>
-              <div className="text-center">
-                <div className="text-3xl font-bold text-purple-600 mb-1">{seller.totalCards || 0}</div>
-                <div className="text-sm text-gray-600 dark:text-gray-400">Active Listings</div>
-                <div className="text-xs text-gray-500 dark:text-gray-500 mt-1">Available now</div>
-              </div>
-              <div className="text-center">
-                <div className="text-3xl font-bold text-orange-600 mb-1">24h</div>
-                <div className="text-sm text-gray-600 dark:text-gray-400">Avg Response</div>
-                <div className="text-xs text-gray-500 dark:text-gray-500 mt-1">Typically replies</div>
-              </div>
-              <div className="text-center">
-                <div className="text-3xl font-bold text-red-600 mb-1">99%</div>
-                <div className="text-sm text-gray-600 dark:text-gray-400">Ship Rate</div>
-                <div className="text-xs text-gray-500 dark:text-gray-500 mt-1">On time delivery</div>
-              </div>
-            </div>
-
-            <div className="flex flex-wrap gap-3">
-              <Badge className="bg-gradient-to-r from-green-100 to-emerald-100 text-green-800 px-4 py-2 text-sm font-medium">
-                <CheckCircle className="h-4 w-4 mr-2" />
-                Verified Identity
-              </Badge>
-              <Badge className="bg-gradient-to-r from-blue-100 to-cyan-100 text-blue-800 px-4 py-2 text-sm font-medium">
-                <Truck className="h-4 w-4 mr-2" />
-                Fast & Free Shipping
-              </Badge>
-              <Badge className="bg-gradient-to-r from-purple-100 to-violet-100 text-purple-800 px-4 py-2 text-sm font-medium">
-                <Shield className="h-4 w-4 mr-2" />
-                Top Rated Seller
-              </Badge>
-              <Badge className="bg-gradient-to-r from-orange-100 to-amber-100 text-orange-800 px-4 py-2 text-sm font-medium">
-                <Award className="h-4 w-4 mr-2" />
-                Power Seller Plus
-              </Badge>
-              <Badge className="bg-gradient-to-r from-pink-100 to-rose-100 text-pink-800 px-4 py-2 text-sm font-medium">
-                <ThumbsUp className="h-4 w-4 mr-2" />
-                Customer Choice
-              </Badge>
             </div>
           </div>
         </div>
 
-        {/* Mobile Quick Stats */}
+        {/* Mobile Category Filters */}
         <div className="lg:hidden mb-6">
-          <div className="bg-white dark:bg-gray-800 rounded-2xl p-4 mb-4 shadow-sm border border-gray-200 dark:border-gray-700">
-            <div className="grid grid-cols-3 gap-4">
-              <div className="text-center">
-                <div className="text-2xl font-bold text-blue-600 dark:text-blue-400">{seller.totalCards || 0}</div>
-                <div className="text-xs text-gray-500 dark:text-gray-400">Items</div>
-              </div>
-              <div className="text-center">
-                <div className="text-2xl font-bold text-green-600 dark:text-green-400">{positiveRating}%</div>
-                <div className="text-xs text-gray-500 dark:text-gray-400">Positive</div>
-              </div>
-              <div className="text-center">
-                <div className="text-2xl font-bold text-purple-600 dark:text-purple-400">{seller.totalSales || 0}</div>
-                <div className="text-xs text-gray-500 dark:text-gray-400">Sold</div>
-              </div>
-            </div>
-          </div>
-
-          {/* Mobile Category Filters */}
           <div className="mb-4">
             <div className="flex overflow-x-auto pb-3 gap-2 scrollbar-hide px-4 -mx-4">
               {[
