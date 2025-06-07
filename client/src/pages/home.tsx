@@ -65,8 +65,8 @@ export default function Home() {
     }
   });
 
-  const formatPrice = (price: number) => {
-    return `$${price.toFixed(2)}`;
+  const formatPrice = (cents: number) => {
+    return `$${(cents / 100).toFixed(2)}`;
   };
 
   const handleProductClick = (productId: number) => {
