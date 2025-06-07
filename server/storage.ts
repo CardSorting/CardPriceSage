@@ -32,6 +32,7 @@ export interface IStorage {
   
   // Card inventory operations
   getUserCards(userId: string): Promise<UserCard[]>;
+  getUserCardsWithImages(userId: string): Promise<UserCard[]>;
   addUserCard(card: InsertUserCard): Promise<UserCard>;
   updateUserCard(id: number, updates: Partial<InsertUserCard>): Promise<UserCard>;
   deleteUserCard(id: number, userId: string): Promise<boolean>;
@@ -119,6 +120,16 @@ export class DatabaseStorage implements IStorage {
       ...card,
       cardImage: card.cardImage ? 'has_image' : null
     }));
+  }
+
+  async getUserCardsWithImages(userId: string): Promise<UserCard[]> {
+    const cards = await db
+      .select()
+      .from(userCards)
+      .where(eq(userCards.userId, userId))
+      .orderBy(desc(userCards.createdAt));
+    
+    return cards; // Return full card data including images
   }
 
   async addUserCard(card: InsertUserCard): Promise<UserCard> {
