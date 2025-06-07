@@ -173,6 +173,42 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Card image endpoint - serves images separately to avoid header size limits
+  app.get('/api/cards/:id/image', isAuthenticated, async (req: any, res) => {
+    try {
+      const cardId = parseInt(req.params.id);
+      const userId = req.user.claims.sub;
+      
+      // Get the specific card for this user
+      const userCards = await storage.getUserCards(userId);
+      const card = userCards.find(c => c.id === cardId);
+      
+      if (!card || !card.cardImage) {
+        return res.status(404).json({ error: "Card image not found" });
+      }
+
+      // Extract image format and data from Base64 string
+      const base64Match = card.cardImage.match(/^data:image\/([a-zA-Z]*);base64,(.*)$/);
+      if (!base64Match) {
+        return res.status(400).json({ error: "Invalid image format" });
+      }
+
+      const imageType = base64Match[1];
+      const imageData = base64Match[2];
+      const buffer = Buffer.from(imageData, 'base64');
+
+      // Set appropriate headers
+      res.setHeader('Content-Type', `image/${imageType}`);
+      res.setHeader('Content-Length', buffer.length);
+      res.setHeader('Cache-Control', 'public, max-age=31536000'); // Cache for 1 year
+      
+      res.send(buffer);
+    } catch (error) {
+      console.error("Error serving card image:", error);
+      res.status(500).json({ error: "Failed to serve image" });
+    }
+  });
+
   // Card analysis endpoint with authentication
   app.post("/api/claude/chat", isAuthenticated, upload.single('image'), async (req: any, res) => {
     try {

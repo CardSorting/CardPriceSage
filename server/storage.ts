@@ -102,7 +102,30 @@ export class DatabaseStorage implements IStorage {
   // Card inventory operations
   async getUserCards(userId: string): Promise<UserCard[]> {
     const cards = await db
-      .select()
+      .select({
+        id: userCards.id,
+        userId: userCards.userId,
+        collectionId: userCards.collectionId,
+        analysisId: userCards.analysisId,
+        cardName: userCards.cardName,
+        cardSetId: userCards.cardSetId,
+        cardNumber: userCards.cardNumber,
+        condition: userCards.condition,
+        quantity: userCards.quantity,
+        description: userCards.description,
+        personalNotes: userCards.personalNotes,
+        acquiredDate: userCards.acquiredDate,
+        estimatedValue: userCards.estimatedValue,
+        salePrice: userCards.salePrice,
+        forTrade: userCards.forTrade,
+        forSale: userCards.forSale,
+        cardImage: sql<string | null>`CASE WHEN ${userCards.cardImage} IS NOT NULL THEN 'has_image' ELSE NULL END`.as('cardImage'),
+        game: userCards.game,
+        setName: userCards.setName,
+        rarity: userCards.rarity,
+        createdAt: userCards.createdAt,
+        updatedAt: userCards.updatedAt,
+      })
       .from(userCards)
       .where(eq(userCards.userId, userId))
       .orderBy(desc(userCards.createdAt));

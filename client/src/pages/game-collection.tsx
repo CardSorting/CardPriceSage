@@ -393,7 +393,7 @@ function CardGrid({ cards, viewMode, onToggleListing }: {
                   <div className="aspect-[3/4] bg-gray-100 rounded-lg overflow-hidden">
                     {card.cardImage ? (
                       <img 
-                        src={card.cardImage} 
+                        src={`/api/cards/${card.id}/image`} 
                         alt={card.cardName}
                         className="w-full h-full object-cover"
                         onError={(e) => {
@@ -439,7 +439,7 @@ function CardGrid({ cards, viewMode, onToggleListing }: {
                   <div className="w-12 h-16 bg-gray-200 dark:bg-gray-700 rounded flex-shrink-0 overflow-hidden">
                     {card.cardImage ? (
                       <img 
-                        src={card.cardImage} 
+                        src={`/api/cards/${card.id}/image`} 
                         alt={card.cardName}
                         className="w-full h-full object-cover"
                         onError={(e) => {
