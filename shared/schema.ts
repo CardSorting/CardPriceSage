@@ -127,11 +127,28 @@ export const userCards = pgTable("user_cards", {
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
 });
 
+// Reviews for marketplace cards
+export const reviews = pgTable("reviews", {
+  id: serial("id").primaryKey(),
+  cardId: integer("card_id").notNull().references(() => userCards.id),
+  reviewerId: varchar("reviewer_id").notNull().references(() => users.id),
+  sellerId: varchar("seller_id").notNull().references(() => users.id),
+  rating: integer("rating").notNull(), // 1-5 stars
+  title: varchar("title", { length: 200 }),
+  comment: text("comment"),
+  purchaseVerified: boolean("purchase_verified").default(false),
+  helpful: integer("helpful").default(0), // helpful votes count
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+});
+
 // Define relations between tables
 export const usersRelations = relations(users, ({ many }) => ({
   cardAnalyses: many(cardAnalyses),
   userCards: many(userCards),
   collections: many(collections),
+  reviewsGiven: many(reviews, { relationName: "reviewer" }),
+  reviewsReceived: many(reviews, { relationName: "seller" }),
 }));
 
 export const collectionsRelations = relations(collections, ({ one, many }) => ({
@@ -167,7 +184,7 @@ export const cardAnalysesRelations = relations(cardAnalyses, ({ one, many }) => 
   userCards: many(userCards),
 }));
 
-export const userCardsRelations = relations(userCards, ({ one }) => ({
+export const userCardsRelations = relations(userCards, ({ one, many }) => ({
   user: one(users, {
     fields: [userCards.userId],
     references: [users.id],
@@ -179,6 +196,24 @@ export const userCardsRelations = relations(userCards, ({ one }) => ({
   cardSet: one(cardSets, {
     fields: [userCards.cardSetId],
     references: [cardSets.id],
+  }),
+  reviews: many(reviews),
+}));
+
+export const reviewsRelations = relations(reviews, ({ one }) => ({
+  card: one(userCards, {
+    fields: [reviews.cardId],
+    references: [userCards.id],
+  }),
+  reviewer: one(users, {
+    fields: [reviews.reviewerId],
+    references: [users.id],
+    relationName: "reviewer",
+  }),
+  seller: one(users, {
+    fields: [reviews.sellerId],
+    references: [users.id],
+    relationName: "seller",
   }),
 }));
 
@@ -204,6 +239,12 @@ export const insertCardSetSchema = createInsertSchema(cardSets).omit({
   createdAt: true,
 });
 
+export const insertReviewSchema = createInsertSchema(reviews).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
 // Type definitions
 export type User = typeof users.$inferSelect;
 export type UpsertUser = typeof users.$inferInsert;
@@ -215,6 +256,8 @@ export type CardAnalysis = typeof cardAnalyses.$inferSelect;
 export type InsertCardAnalysis = z.infer<typeof insertCardAnalysisSchema>;
 export type UserCard = typeof userCards.$inferSelect;
 export type InsertUserCard = z.infer<typeof insertUserCardSchema>;
+export type Review = typeof reviews.$inferSelect;
+export type InsertReview = z.infer<typeof insertReviewSchema>;
 
 // API response types
 export const cardIdentificationSchema = z.object({

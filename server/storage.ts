@@ -4,6 +4,7 @@ import {
   userCards, 
   categories, 
   cardSets,
+  reviews,
   type User,
   type UpsertUser,
   type CardAnalysis, 
@@ -13,10 +14,12 @@ import {
   type Category,
   type InsertCategory,
   type CardSet,
-  type InsertCardSet
+  type InsertCardSet,
+  type Review,
+  type InsertReview
 } from "@shared/schema";
 import { db } from "./db";
-import { eq, desc, and } from "drizzle-orm";
+import { eq, desc, and, avg, count } from "drizzle-orm";
 
 export interface IStorage {
   // User operations for Replit Auth
@@ -47,6 +50,12 @@ export interface IStorage {
   // Card set operations
   getCardSets(categoryId?: number): Promise<CardSet[]>;
   findOrCreateCardSet(name: string, game: string, categoryId?: number): Promise<CardSet>;
+  
+  // Review operations
+  getCardReviews(cardId: number): Promise<Review[]>;
+  createReview(review: InsertReview): Promise<Review>;
+  getCardRating(cardId: number): Promise<{ averageRating: number; totalReviews: number }>;
+  getUserReviews(userId: string, limit?: number): Promise<Review[]>;
 }
 
 export class DatabaseStorage implements IStorage {
