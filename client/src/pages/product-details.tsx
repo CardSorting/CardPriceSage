@@ -265,7 +265,7 @@ export default function ProductDetails() {
         </div>
       </div>
 
-      <div className="max-w-7xl mx-auto px-4 py-6 lg:px-8 lg:py-8">
+      <div className="max-w-7xl mx-auto px-6 py-6 lg:px-8 lg:py-8">
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-16">
           {/* Enhanced Product Images */}
           <div className="space-y-4">
@@ -478,7 +478,7 @@ export default function ProductDetails() {
             </div>
 
             {/* Advanced Pricing Section */}
-            <div className="bg-white rounded-2xl p-6 shadow-sm border border-gray-100">
+            <div className="bg-white rounded-2xl p-8 lg:p-6 shadow-sm border border-gray-100">
               <div className="space-y-4">
                 {/* Condition Badge */}
                 <div className="flex items-center justify-between">
