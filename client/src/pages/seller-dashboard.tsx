@@ -7,9 +7,9 @@ import { Link } from 'wouter';
 
 // UI Components
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet';
+import { Sheet, SheetContent } from '@/components/ui/sheet';
 
 // Icons
 import { 
@@ -22,8 +22,6 @@ import {
   Grid3X3,
   List,
   AlertTriangle,
-  CheckCircle,
-  MoreHorizontal,
   ArrowRight
 } from 'lucide-react';
 
@@ -51,10 +49,8 @@ interface NavItem {
   children?: NavItem[];
 }
 
-// Valid sections for routing
 const VALID_SECTIONS = ['unsorted', 'games', 'listings', 'orders', 'settings'];
 
-// Navigation configuration with inventory organization
 const navigationItems: NavItem[] = [
   {
     id: 'inventory',
@@ -90,21 +86,18 @@ function SellerDashboard() {
   const [location, navigate] = useLocation();
   const queryClient = useQueryClient();
 
-  // Mobile states
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
   
-  // Extract current section from URL
   const getCurrentSection = (): string => {
     const pathSegments = location.split('/');
-    const section = pathSegments[2]; // /manage/section
+    const section = pathSegments[2];
     return VALID_SECTIONS.includes(section) ? section : 'unsorted';
   };
 
   const activeSection = getCurrentSection();
   const [expandedSections, setExpandedSections] = useState<Set<string>>(new Set(['inventory']));
 
-  // Navigation handlers
   const handleNavigation = (sectionId: string) => {
     if (sectionId === 'games') {
       navigate('/games');
@@ -125,13 +118,11 @@ function SellerDashboard() {
     setExpandedSections(newExpanded);
   };
 
-  // Fetch user cards
   const { data: userCards = [], isLoading } = useQuery<UserCard[]>({
     queryKey: ['/api/cards'],
     enabled: isAuthenticated
   });
 
-  // Quick toggle listing mutation
   const { mutate: handleQuickToggleListing } = useMutation({
     mutationFn: async (cardId: number) => {
       const card = userCards.find(c => c.id === cardId);
@@ -153,7 +144,7 @@ function SellerDashboard() {
         description: "Card listing status updated" 
       });
     },
-    onError: (error) => {
+    onError: () => {
       toast({ 
         title: "Error", 
         description: "Failed to update card listing",
@@ -162,7 +153,6 @@ function SellerDashboard() {
     }
   });
 
-  // Calculate metrics
   const metrics = {
     totalCards: userCards.length,
     totalValue: userCards.reduce((sum, card) => sum + (card.estimatedValue || 0), 0),
@@ -305,7 +295,7 @@ function SellerDashboard() {
               </div>
 
               {/* Section Content */}
-              {renderSectionContent(activeSection, userCards, metrics, isLoading, viewMode, handleQuickToggleListing)}
+              {renderSectionContent(activeSection, userCards, isLoading, viewMode, handleQuickToggleListing)}
             </div>
           </div>
         </div>
@@ -314,7 +304,6 @@ function SellerDashboard() {
   );
 }
 
-// Seller Sidebar Component
 function SellerSidebar({
   navigationItems,
   activeSection,
@@ -403,11 +392,9 @@ function SellerSidebar({
   );
 }
 
-// Helper function to render section-specific content
 function renderSectionContent(
   activeSection: string, 
   userCards: UserCard[], 
-  metrics: any, 
   isLoading: boolean, 
   viewMode: 'grid' | 'list', 
   handleQuickToggleListing: (cardId: number) => void
@@ -438,7 +425,6 @@ function renderSectionContent(
   }
 }
 
-// Content Components
 function UnsortedCardsContent({ 
   cards, 
   viewMode, 
