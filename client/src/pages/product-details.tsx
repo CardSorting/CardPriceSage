@@ -218,11 +218,11 @@ export default function ProductDetails() {
     );
   }
 
-  const formatPrice = (price: number) => {
+  const formatPrice = (dollars: number) => {
     return new Intl.NumberFormat('en-US', {
       style: 'currency',
       currency: 'USD'
-    }).format(price);
+    }).format(dollars);
   };
 
   const getConditionColor = (condition: string) => {
