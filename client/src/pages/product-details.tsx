@@ -815,7 +815,7 @@ export default function ProductDetails() {
                             <Star key={i} className={`h-3 w-3 ${i < 5 ? 'fill-current' : 'text-gray-300'}`} />
                           ))}
                         </div>
-                        <span className="text-xs text-gray-600">5.0 (342 reviews)</span>
+                        <span className="text-xs text-gray-600">No reviews yet</span>
                       </div>
                     </div>
                   </div>

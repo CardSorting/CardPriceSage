@@ -19,7 +19,7 @@ import {
   type InsertReview
 } from "@shared/schema";
 import { db } from "./db";
-import { eq, desc, and, avg, count } from "drizzle-orm";
+import { eq, desc, and, avg, count, sql } from "drizzle-orm";
 
 export interface IStorage {
   // User operations for Replit Auth
@@ -307,8 +307,8 @@ export class DatabaseStorage implements IStorage {
     if (!user) return undefined;
 
     // Count total cards listed by this seller
-    const totalCards = await db
-      .select({ count: sql<number>`count(*)` })
+    const totalCardsResult = await db
+      .select({ count: count() })
       .from(userCards)
       .where(eq(userCards.userId, sellerId));
 
@@ -318,8 +318,8 @@ export class DatabaseStorage implements IStorage {
     // Calculate seller rating from reviews where they are the seller
     const ratingData = await db
       .select({
-        avgRating: sql<number>`avg(${reviews.rating})`,
-        count: sql<number>`count(*)`
+        avgRating: avg(reviews.rating),
+        count: count()
       })
       .from(reviews)
       .where(eq(reviews.sellerId, sellerId));
@@ -329,7 +329,7 @@ export class DatabaseStorage implements IStorage {
 
     return {
       user,
-      totalCards: Number(totalCards[0]?.count) || 0,
+      totalCards: Number(totalCardsResult[0]?.count) || 0,
       totalSales,
       rating: Number(rating),
       reviewCount

@@ -240,6 +240,60 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Seller API routes
+  app.get('/api/sellers/:id', async (req, res) => {
+    try {
+      const sellerId = req.params.id;
+      const sellerInfo = await storage.getSellerInfo(sellerId);
+      
+      if (!sellerInfo) {
+        return res.status(404).json({ error: 'Seller not found' });
+      }
+
+      const sellerData = {
+        id: sellerInfo.user.id,
+        firstName: sellerInfo.user.firstName,
+        lastName: sellerInfo.user.lastName,
+        email: sellerInfo.user.email,
+        profileImageUrl: sellerInfo.user.profileImageUrl,
+        createdAt: sellerInfo.user.createdAt,
+        totalCards: sellerInfo.totalCards,
+        totalSales: sellerInfo.totalSales,
+        rating: sellerInfo.rating,
+        reviewCount: sellerInfo.reviewCount
+      };
+
+      res.json(sellerData);
+    } catch (error) {
+      console.error('Error fetching seller info:', error);
+      res.status(500).json({ error: 'Failed to fetch seller information' });
+    }
+  });
+
+  app.get('/api/sellers/:id/cards', async (req, res) => {
+    try {
+      const sellerId = req.params.id;
+      const sellerCards = await storage.getSellerCards(sellerId);
+      
+      const cards = sellerCards.map(card => ({
+        id: card.id,
+        cardName: card.cardName,
+        setName: card.setName,
+        game: card.game,
+        condition: card.condition,
+        estimatedValue: card.estimatedValue,
+        salePrice: card.salePrice,
+        cardImage: card.cardImage === 'has_image' ? `/api/images/card/${card.id}` : null,
+        createdAt: card.createdAt
+      }));
+
+      res.json(cards);
+    } catch (error) {
+      console.error('Error fetching seller cards:', error);
+      res.status(500).json({ error: 'Failed to fetch seller cards' });
+    }
+  });
+
   // Auth routes
   app.get('/api/auth/user', isAuthenticated, async (req: any, res) => {
     try {
