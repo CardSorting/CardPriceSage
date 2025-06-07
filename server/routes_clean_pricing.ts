@@ -270,6 +270,47 @@ Be extremely accurate with the card name and set information. If any detail is u
     }
   });
 
+  // Get card image separately to avoid HTTP 431 errors - using /api/images to avoid Vite conflicts
+  app.get("/api/images/card/:id", async (req, res) => {
+    console.log(`[IMAGE ENDPOINT] Processing request for card ID: ${req.params.id}`);
+    try {
+      const cardId = parseInt(req.params.id);
+      
+      if (isNaN(cardId)) {
+        console.log(`[IMAGE ENDPOINT] Invalid card ID: ${req.params.id}`);
+        return res.status(400).json({ error: "Invalid card ID" });
+      }
+      
+      console.log(`[IMAGE ENDPOINT] Fetching image for card ID: ${cardId}`);
+      const imageData = await storage.getCardImage(cardId);
+      
+      if (!imageData) {
+        return res.status(404).json({ error: "Image not found" });
+      }
+
+      // Parse Base64 data URL
+      const matches = imageData.match(/^data:([A-Za-z-+\/]+);base64,(.+)$/);
+      if (!matches || matches.length !== 3) {
+        return res.status(400).json({ error: "Invalid image data" });
+      }
+
+      const mimeType = matches[1];
+      const base64Data = matches[2];
+      const buffer = Buffer.from(base64Data, 'base64');
+
+      res.set({
+        'Content-Type': mimeType,
+        'Content-Length': buffer.length,
+        'Cache-Control': 'public, max-age=31536000' // Cache for 1 year
+      });
+
+      res.send(buffer);
+    } catch (error) {
+      console.error('Failed to get card image:', error);
+      res.status(500).json({ error: 'Failed to fetch image' });
+    }
+  });
+
   // User collection management routes
   app.get("/api/cards", isAuthenticated, async (req: any, res) => {
     try {
