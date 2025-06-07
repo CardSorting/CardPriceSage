@@ -818,9 +818,9 @@ export default function ProductDetails() {
               </div>
             </TabsContent>
             
-            <TabsContent value="reviews" className="mt-6">
-              <div className="bg-white rounded-2xl p-6 shadow-sm border border-gray-100">
-                <div className="space-y-6">
+            <TabsContent value="reviews" className="mt-6 lg:mt-8">
+              <div className="bg-white rounded-2xl p-6 lg:p-8 shadow-sm border border-gray-100">
+                <div className="space-y-6 lg:space-y-8">
                   <div className="text-center">
                     <div className="text-4xl font-bold text-gray-900">4.8</div>
                     <div className="flex justify-center text-yellow-400 my-2">
@@ -885,6 +885,107 @@ export default function ProductDetails() {
               </div>
             </TabsContent>
           </Tabs>
+        </div>
+      </div>
+
+      {/* Desktop Sticky Purchase Panel */}
+      <div className="hidden lg:block fixed bottom-0 left-0 right-0 bg-white/95 backdrop-blur-md border-t border-gray-200 z-50 shadow-2xl">
+        <div className="max-w-7xl mx-auto px-8 py-6">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center space-x-8">
+              <div>
+                <div className="text-3xl font-bold text-gray-900">${(product.estimatedValue / 100).toFixed(2)}</div>
+                <div className="text-sm text-gray-500">Free shipping • Authentic guarantee</div>
+              </div>
+              <div className="flex items-center space-x-4">
+                <div className="flex items-center space-x-2 text-sm text-gray-600">
+                  <Shield className="h-4 w-4 text-green-600" />
+                  <span>Buyer protection</span>
+                </div>
+                <div className="flex items-center space-x-2 text-sm text-gray-600">
+                  <Truck className="h-4 w-4 text-blue-600" />
+                  <span>2-day delivery</span>
+                </div>
+              </div>
+            </div>
+            
+            <div className="flex items-center space-x-4">
+              <div className="flex items-center space-x-3 bg-gray-50 rounded-2xl p-2">
+                <button
+                  onClick={() => setQuantity(Math.max(1, quantity - 1))}
+                  className="w-10 h-10 rounded-xl bg-white border border-gray-200 flex items-center justify-center hover:bg-gray-50 transition-colors"
+                >
+                  <Minus className="h-4 w-4" />
+                </button>
+                <span className="w-8 text-center font-semibold">{quantity}</span>
+                <button
+                  onClick={() => setQuantity(quantity + 1)}
+                  className="w-10 h-10 rounded-xl bg-white border border-gray-200 flex items-center justify-center hover:bg-gray-50 transition-colors"
+                >
+                  <Plus className="h-4 w-4" />
+                </button>
+              </div>
+              
+              <Button 
+                variant="outline" 
+                size="lg" 
+                className="rounded-2xl border-gray-300 hover:border-gray-400 transition-all duration-200 px-8 py-4 text-lg font-semibold"
+                onClick={() => {
+                  setShowPurchaseSuccess(true);
+                  setTimeout(() => setShowPurchaseSuccess(false), 2000);
+                }}
+              >
+                <ShoppingCart className="h-5 w-5 mr-2" />
+                Add to Cart
+              </Button>
+              <Button 
+                size="lg" 
+                className="bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800 text-white rounded-2xl transition-all duration-200 px-12 py-4 text-lg font-semibold shadow-lg"
+                onClick={() => {
+                  setShowPurchaseSuccess(true);
+                  setTimeout(() => setShowPurchaseSuccess(false), 2000);
+                }}
+              >
+                <CreditCard className="h-5 w-5 mr-2" />
+                Buy Now
+              </Button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Mobile Fixed Bottom Action Bar */}
+      <div className="lg:hidden fixed bottom-0 left-0 right-0 bg-white/95 backdrop-blur-md border-t border-gray-200 p-4 z-50 shadow-2xl">
+        <div className="flex items-center justify-between space-x-4">
+          <div className="flex-1">
+            <div className="text-2xl font-bold text-gray-900">${(product.estimatedValue / 100).toFixed(2)}</div>
+            <div className="text-sm text-gray-500">Free shipping</div>
+          </div>
+          <div className="flex space-x-3">
+            <Button 
+              variant="outline" 
+              size="lg" 
+              className="rounded-2xl border-gray-300 hover:border-gray-400 active:scale-95 transition-all duration-200 px-6"
+              onClick={() => {
+                setShowPurchaseSuccess(true);
+                setTimeout(() => setShowPurchaseSuccess(false), 2000);
+              }}
+            >
+              <ShoppingCart className="h-5 w-5 mr-2" />
+              Add to Cart
+            </Button>
+            <Button 
+              size="lg" 
+              className="bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800 text-white rounded-2xl active:scale-95 transition-all duration-200 px-8 shadow-lg"
+              onClick={() => {
+                setShowPurchaseSuccess(true);
+                setTimeout(() => setShowPurchaseSuccess(false), 2000);
+              }}
+            >
+              <CreditCard className="h-5 w-5 mr-2" />
+              Buy Now
+            </Button>
+          </div>
         </div>
       </div>
     </div>
