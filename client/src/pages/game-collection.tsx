@@ -68,7 +68,6 @@ function GameCollection() {
   const currentGame = getGameFromUrl();
   
   // UI States
-  const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
   const [sortBy, setSortBy] = useState<string>('name');
   const [conditionFilter, setConditionFilter] = useState<string>('all');
   const [listingFilter, setListingFilter] = useState<string>('all');
@@ -184,7 +183,7 @@ function GameCollection() {
               </p>
             </div>
           </div>
-          <ViewModeToggle viewMode={viewMode} setViewMode={setViewMode} />
+
         </div>
 
         {/* Metrics Cards */}
@@ -337,155 +336,106 @@ function GameCollection() {
             </CardContent>
           </Card>
         ) : (
-          <CardGrid cards={sortedCards} viewMode={viewMode} onToggleListing={handleQuickToggleListing} />
+          <div className="space-y-3">
+            {sortedCards.map((card) => (
+              <HorizontalCardRow
+                key={card.id}
+                card={card}
+                onToggleListing={handleQuickToggleListing}
+              />
+            ))}
+          </div>
         )}
       </div>
     </div>
   );
 }
 
-// Helper Components
-function ViewModeToggle({ viewMode, setViewMode }: {
-  viewMode: 'grid' | 'list';
-  setViewMode: (mode: 'grid' | 'list') => void;
-}) {
-  return (
-    <div className="flex items-center space-x-1 bg-gray-100 dark:bg-gray-700 rounded-lg p-1">
-      <Button
-        variant={viewMode === 'grid' ? 'default' : 'ghost'}
-        size="sm"
-        onClick={() => setViewMode('grid')}
-        className="h-8 w-8 p-0"
-      >
-        <Grid3X3 className="h-4 w-4" />
-      </Button>
-      <Button
-        variant={viewMode === 'list' ? 'default' : 'ghost'}
-        size="sm"
-        onClick={() => setViewMode('list')}
-        className="h-8 w-8 p-0"
-      >
-        <List className="h-4 w-4" />
-      </Button>
-    </div>
-  );
-}
-
-function CardGrid({ cards, viewMode, onToggleListing }: {
-  cards: UserCard[];
-  viewMode: 'grid' | 'list';
+// Horizontal Card Management Component
+function HorizontalCardRow({ card, onToggleListing }: {
+  card: UserCard;
   onToggleListing: (cardId: number, forSale: boolean) => void;
 }) {
   return (
-    <div className={`
-      ${viewMode === 'grid' 
-        ? 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4' 
-        : 'space-y-3'
-      }
-    `}>
-      {cards.map((card) => (
-        <Link key={card.id} href={`/manage/product/${card.id}`}>
-          <Card className="overflow-hidden hover:shadow-md transition-shadow cursor-pointer">
-            <CardContent className="p-4">
-              {viewMode === 'grid' ? (
-                <div className="space-y-4">
-                  {/* Card Image */}
-                  <div className="aspect-[3/4] bg-gray-100 rounded-lg overflow-hidden">
-                    {card.cardImage && card.cardImage !== 'null' ? (
-                      <img 
-                        src={`/api/images/card/${card.id}`} 
-                        alt={card.cardName}
-                        className="w-full h-full object-cover"
-                        onError={(e) => {
-                          e.currentTarget.style.display = 'none';
-                          e.currentTarget.parentElement!.innerHTML = '<div class="w-full h-full bg-gray-200 dark:bg-gray-700 flex items-center justify-center"><svg class="h-8 w-8 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" /></svg></div>';
-                        }}
-                      />
-                    ) : (
-                      <div className="w-full h-full bg-gray-200 dark:bg-gray-700 flex items-center justify-center">
-                        <Package className="h-8 w-8 text-gray-400" />
-                      </div>
-                    )}
-                  </div>
-
-                  {/* Card Details */}
-                  <div className="space-y-2">
-                    <h3 className="font-semibold text-sm truncate">{card.cardName}</h3>
-                    <p className="text-xs text-gray-500 truncate">{card.setName || 'Unknown Set'}</p>
-                    
-                    {/* Key Metrics Row */}
-                    <div className="flex items-center justify-between text-xs">
-                      <span className="text-gray-500">Qty: {card.quantity}</span>
-                      <span className="font-semibold text-green-600">
-                        ${((card.estimatedValue || 0) / 100).toFixed(2)}
-                      </span>
-                    </div>
-                    
-                    {/* Status */}
-                    <div className="flex items-center justify-between">
-                      <Badge variant={card.forSale ? "default" : "secondary"} className="text-xs">
-                        {card.forSale ? "Listed" : "Inventory"}
-                      </Badge>
-                      <Badge variant="outline" className="text-xs">
-                        {card.condition}
-                      </Badge>
-                    </div>
-                  </div>
+    <Card className="overflow-hidden hover:shadow-md transition-all duration-200 border-l-4 border-l-blue-500">
+      <CardContent className="p-4">
+        <div className="flex items-center space-x-4">
+          {/* Card Image */}
+          <div className="w-16 h-20 bg-gray-200 dark:bg-gray-700 rounded-lg flex-shrink-0 overflow-hidden">
+            {card.cardImage && card.cardImage !== 'null' ? (
+              <img 
+                src={`/api/images/card/${card.id}`} 
+                alt={card.cardName}
+                className="w-full h-full object-cover"
+                onError={(e) => {
+                  e.currentTarget.style.display = 'none';
+                  e.currentTarget.parentElement!.innerHTML = '<div class="w-full h-full bg-gray-200 dark:bg-gray-700 flex items-center justify-center"><svg class="h-6 w-6 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" /></svg></div>';
+                }}
+              />
+            ) : (
+              <div className="w-full h-full bg-gray-200 dark:bg-gray-700 flex items-center justify-center">
+                <Package className="h-6 w-6 text-gray-400" />
+              </div>
+            )}
+          </div>
+          
+          {/* Card Details */}
+          <div className="flex-1 min-w-0">
+            <div className="flex items-start justify-between">
+              <div className="flex-1 min-w-0">
+                <h3 className="font-semibold text-lg text-gray-900 dark:text-gray-100 truncate">
+                  {card.cardName}
+                </h3>
+                <p className="text-sm text-gray-500 truncate">
+                  {card.setName || 'Unknown Set'} • {card.condition}
+                </p>
+                <div className="flex items-center space-x-3 mt-1">
+                  <span className="text-sm text-gray-600">Qty: {card.quantity}</span>
+                  <Badge variant={card.forSale ? "default" : "secondary"} className="text-xs">
+                    {card.forSale ? "Listed" : "Inventory"}
+                  </Badge>
+                  {card.quantity <= 2 && (
+                    <Badge variant="destructive" className="text-xs">Low Stock</Badge>
+                  )}
                 </div>
-              ) : (
-                // List View
-                <div className="flex items-center space-x-4">
-                  {/* Card Image */}
-                  <div className="w-12 h-16 bg-gray-200 dark:bg-gray-700 rounded flex-shrink-0 overflow-hidden">
-                    {card.cardImage && card.cardImage !== 'null' ? (
-                      <img 
-                        src={`/api/images/card/${card.id}`} 
-                        alt={card.cardName}
-                        className="w-full h-full object-cover"
-                        onError={(e) => {
-                          e.currentTarget.style.display = 'none';
-                          e.currentTarget.parentElement!.innerHTML = '<div class="w-full h-full bg-gray-200 dark:bg-gray-700 flex items-center justify-center"><svg class="h-6 w-6 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" /></svg></div>';
-                        }}
-                      />
-                    ) : (
-                      <div className="w-full h-full bg-gray-200 dark:bg-gray-700 flex items-center justify-center">
-                        <Package className="h-6 w-6 text-gray-400" />
-                      </div>
-                    )}
-                  </div>
-                  
-                  {/* Card Details */}
-                  <div className="flex-1 min-w-0">
-                    <div className="flex items-start justify-between">
-                      <div>
-                        <h3 className="font-medium text-gray-900 dark:text-gray-100">{card.cardName}</h3>
-                        <p className="text-sm text-gray-500">{card.setName || 'Unknown Set'} • {card.condition}</p>
-                      </div>
-                      <div className="text-right">
-                        <p className="text-lg font-semibold text-green-600">
-                          ${((card.estimatedValue || 0) / 100).toFixed(2)}
-                        </p>
-                        <p className="text-sm text-gray-500">Qty: {card.quantity}</p>
-                      </div>
-                    </div>
-                    
-                    {/* Status Row */}
-                    <div className="flex items-center space-x-2 mt-2">
-                      <Badge variant={card.forSale ? "default" : "secondary"}>
-                        {card.forSale ? `Listed $${((card.salePrice || 0) / 100).toFixed(2)}` : "Inventory"}
-                      </Badge>
-                      {card.quantity <= 2 && (
-                        <Badge variant="destructive">Low Stock</Badge>
-                      )}
-                    </div>
-                  </div>
+              </div>
+              
+              {/* Price and Actions */}
+              <div className="text-right ml-4 flex-shrink-0">
+                <p className="text-xl font-bold text-green-600">
+                  ${((card.estimatedValue || 0) / 100).toFixed(2)}
+                </p>
+                {card.forSale && card.salePrice && (
+                  <p className="text-sm text-blue-600">
+                    Listed: ${((card.salePrice || 0) / 100).toFixed(2)}
+                  </p>
+                )}
+                
+                {/* Quick Actions */}
+                <div className="flex items-center space-x-2 mt-2">
+                  <Button
+                    size="sm"
+                    variant={card.forSale ? "destructive" : "default"}
+                    onClick={(e) => {
+                      e.preventDefault();
+                      onToggleListing(card.id, !card.forSale);
+                    }}
+                    className="text-xs"
+                  >
+                    {card.forSale ? "Unlist" : "List"}
+                  </Button>
+                  <Link href={`/manage/product/${card.id}`}>
+                    <Button size="sm" variant="outline" className="text-xs">
+                      Manage
+                    </Button>
+                  </Link>
                 </div>
-              )}
-            </CardContent>
-          </Card>
-        </Link>
-      ))}
-    </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </CardContent>
+    </Card>
   );
 }
 
