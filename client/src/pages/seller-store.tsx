@@ -628,15 +628,18 @@ export default function SellerStore() {
                             <div className={`${viewMode === 'list' ? 'w-32 h-32 flex-shrink-0' : 'aspect-[3/4]'} bg-gray-100 rounded-lg overflow-hidden relative`}>
                               {card.cardImage ? (
                                 <img
-                                  src={card.cardImage}
+                                  src={`/api/images/card/${card.id}`}
                                   alt={card.cardName}
                                   className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                                  onError={(e) => {
+                                    e.currentTarget.style.display = 'none';
+                                    e.currentTarget.nextElementSibling?.classList.remove('hidden');
+                                  }}
                                 />
-                              ) : (
-                                <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-gray-100 to-gray-200">
-                                  <Package className="h-8 w-8 text-gray-400" />
-                                </div>
-                              )}
+                              ) : null}
+                              <div className={`w-full h-full flex items-center justify-center bg-gradient-to-br from-gray-100 to-gray-200 ${card.cardImage ? 'hidden' : ''}`}>
+                                <Package className="h-8 w-8 text-gray-400" />
+                              </div>
                               
                               <div className="absolute top-2 left-2">
                                 <Badge className="bg-green-500 text-white text-xs px-2 py-1">
@@ -797,15 +800,18 @@ export default function SellerStore() {
                         <div className={`${viewMode === 'list' ? 'w-32 h-32 flex-shrink-0' : 'aspect-[3/4]'} bg-gray-100 rounded-lg overflow-hidden relative`}>
                           {card.cardImage ? (
                             <img
-                              src={card.cardImage}
+                              src={`/api/images/card/${card.id}`}
                               alt={card.cardName}
                               className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                              onError={(e) => {
+                                e.currentTarget.style.display = 'none';
+                                e.currentTarget.nextElementSibling?.classList.remove('hidden');
+                              }}
                             />
-                          ) : (
-                            <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-gray-100 to-gray-200">
-                              <Package className="h-8 w-8 text-gray-400" />
-                            </div>
-                          )}
+                          ) : null}
+                          <div className={`w-full h-full flex items-center justify-center bg-gradient-to-br from-gray-100 to-gray-200 ${card.cardImage ? 'hidden' : ''}`}>
+                            <Package className="h-8 w-8 text-gray-400" />
+                          </div>
                           
                           <div className="absolute top-2 left-2">
                             <Badge className="bg-green-500 text-white text-xs px-2 py-1">
