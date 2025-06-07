@@ -298,13 +298,28 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const allCards = await storage.getAllMarketplaceCards();
       const userCards = userId ? await storage.getUserCards(userId) : [];
       
-      // Filter out current product and user's existing cards
-      const availableCards = allCards.filter(card => 
-        card.id?.toString() !== currentProductId?.toString() &&
-        !userCards.some(userCard => userCard.id === card.id)
-      );
+      // Get current product info to filter by same game
+      const currentProduct = currentProductId ? 
+        allCards.find(card => card.id?.toString() === currentProductId?.toString())
+        : null;
 
-      console.log(`Found ${allCards.length} total cards, ${availableCards.length} available for recommendations`);
+      // Filter out current product, user's existing cards, and only show cards from same game
+      const availableCards = allCards.filter(card => {
+        // Exclude current product
+        if (card.id?.toString() === currentProductId?.toString()) return false;
+        
+        // Exclude user's existing cards
+        if (userCards.some(userCard => userCard.id === card.id)) return false;
+        
+        // Only include cards from same game if current product exists
+        if (currentProduct && currentProduct.game && card.game) {
+          return card.game.toLowerCase() === currentProduct.game.toLowerCase();
+        }
+        
+        return true;
+      });
+
+      console.log(`Found ${allCards.length} total cards, ${availableCards.length} available for recommendations from game: ${currentProduct?.game || 'any'}`);
 
       // Generate recommendations based on different criteria
       const recommendations = {
@@ -1316,7 +1331,7 @@ function generateForYouRecommendations(availableCards: any[], userCards: any[]) 
         setName: card.cardSet || card.setName || "Unknown Set",
         game: card.game || "Unknown",
         estimatedValue: card.estimatedValue || 0,
-        cardImage: card.cardImage === 'has_image' ? `/api/images/card/${card.id}` : null,
+        cardImage: card.cardImage ? `/api/images/card/${card.id}` : null,
         rarity: card.rarity,
         condition: card.condition || "Near Mint",
         confidence: Math.min(confidence, 95),
@@ -1340,7 +1355,7 @@ function generateForYouRecommendations(availableCards: any[], userCards: any[]) 
       setName: card.cardSet || card.setName || "Unknown Set",
       game: card.game || "Unknown",
       estimatedValue: card.estimatedValue || 0,
-      cardImage: card.cardImage === 'has_image' ? `/api/images/card/${card.id}` : null,
+      cardImage: card.cardImage ? `/api/images/card/${card.id}` : null,
       rarity: card.rarity,
       condition: card.condition || "Near Mint",
       confidence: 75,
@@ -1365,7 +1380,7 @@ function generateTrendingRecommendations(availableCards: any[]) {
       setName: card.cardSet || card.setName || "Unknown Set",
       game: card.game || "Unknown",
       estimatedValue: card.estimatedValue || 0,
-      cardImage: card.cardImage === 'has_image' ? `/api/images/card/${card.id}` : null,
+      cardImage: card.cardImage ? `/api/images/card/${card.id}` : null,
       rarity: card.rarity,
       condition: card.condition || "Near Mint",
       confidence: Math.floor(Math.random() * 25) + 70,
@@ -1394,7 +1409,7 @@ function generateSimilarCollectorRecommendations(availableCards: any[], userCard
       setName: card.cardSet || card.setName || "Unknown Set",
       game: card.game || "Unknown",
       estimatedValue: card.estimatedValue || 0,
-      cardImage: card.cardImage === 'has_image' ? `/api/images/card/${card.id}` : null,
+      cardImage: card.cardImage ? `/api/images/card/${card.id}` : null,
       rarity: card.rarity,
       condition: card.condition || "Near Mint",
       confidence: Math.floor(Math.random() * 20) + 75,
@@ -1417,7 +1432,7 @@ function generatePriceAlertRecommendations(availableCards: any[]) {
       setName: card.cardSet || card.setName || "Unknown Set",
       game: card.game || "Unknown",
       estimatedValue: card.estimatedValue || 0,
-      cardImage: card.cardImage === 'has_image' ? `/api/images/card/${card.id}` : null,
+      cardImage: card.cardImage ? `/api/images/card/${card.id}` : null,
       rarity: card.rarity,
       condition: card.condition || "Near Mint",
       confidence: Math.floor(Math.random() * 30) + 65,
