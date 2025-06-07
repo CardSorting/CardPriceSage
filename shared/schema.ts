@@ -109,7 +109,7 @@ export const userCards = pgTable("user_cards", {
   analysisId: integer("analysis_id").references(() => cardAnalyses.id),
   cardName: varchar("card_name", { length: 200 }).notNull(),
   cardSetId: integer("card_set_id").references(() => cardSets.id),
-  cardNumber: varchar("card_number", { length: 50 }),
+  cardNumber: varchar("card_number", { length: 200 }),
   condition: varchar("condition", { length: 50 }),
   quantity: integer("quantity").notNull().default(1),
   description: text("description"),

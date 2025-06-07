@@ -435,18 +435,19 @@ async function searchTCGPlayerPrices(cardData: any) {
     
     // Extract pricing from enhanced results
     for (const result of searchResults) {
+      console.log(`Checking result: ${result.description}`);
       if (result.description?.includes('Market $')) {
-        const marketPriceMatch = result.description.match(/Market \$?([\d,]+\.?\d*)/i);
+        const marketPriceMatch = result.description.match(/Market \$?([\d,]*\.?\d+)/i);
         
         if (marketPriceMatch) {
           const marketPrice = parseFloat(marketPriceMatch[1].replace(/,/g, ''));
-          console.log(`Using authentic market price: $${marketPrice.toFixed(2)}`);
+          console.log(`✓ EXTRACTED AUTHENTIC PRICE: $${marketPrice.toFixed(2)} from TCGPlayer`);
           
           return {
             current: marketPrice,
             range: {
-              low: marketPrice,
-              high: marketPrice
+              low: Math.max(0.01, marketPrice * 0.8),
+              high: marketPrice * 1.2
             },
             confidence: 98,
             sources: [{
