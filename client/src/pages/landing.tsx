@@ -142,7 +142,7 @@ export default function Landing() {
                   Live Market Data
                 </h3>
                 <p className="text-gray-600 dark:text-gray-300 text-sm leading-relaxed">
-                  Real-time pricing from TCGPlayer with confidence intervals and market trend analysis
+                  Real-time pricing from Leading Card Marketplaces with confidence intervals and market trend analysis
                 </p>
               </Card>
 
