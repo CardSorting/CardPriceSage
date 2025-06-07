@@ -74,7 +74,7 @@ export class CardAnalysisService {
       currentPrice: priceData.current,
       priceRange: priceData.range,
       confidence: priceData.confidence,
-      priceSources: priceData.sources,
+      priceSources: priceData.sources as any,
       analysisData: {
         claudeResponse: cardData.rawResponse || '',
         searchResults: []
@@ -204,7 +204,14 @@ Respond in JSON format with these exact keys: name, game, set, number, rarity, c
         condition: cardData.condition,
         url: 'Internal pricing',
         confidence: 75
-      }]
+      }] as Array<{
+        platform: string;
+        price: number;
+        date: string;
+        condition: string;
+        url?: string;
+        confidence: number;
+      }>
     };
   }
 

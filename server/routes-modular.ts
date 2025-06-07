@@ -319,10 +319,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
   const server = createServer(app);
   const wss = new WebSocketServer({ server });
 
-  wss.on('connection', (ws) => {
+  wss.on('connection', (ws: any) => {
     console.log('WebSocket client connected');
     
-    ws.on('message', (message) => {
+    ws.on('message', (message: any) => {
       try {
         const data = JSON.parse(message.toString());
         console.log('Received message:', data);
