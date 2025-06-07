@@ -14,9 +14,15 @@ export function BottomNavigation() {
   const navItems = [
     {
       href: "/",
+      icon: Home,
+      label: "Home",
+      active: location === "/",
+    },
+    {
+      href: "/scanner",
       icon: Search,
       label: "Scanner",
-      active: location === "/",
+      active: location === "/scanner",
     },
     {
       href: "/manage",
@@ -28,7 +34,7 @@ export function BottomNavigation() {
 
   return (
     <nav className="md:hidden fixed bottom-0 left-0 right-0 bg-white border-t border-gray-200 z-50">
-      <div className="grid grid-cols-2 h-16">
+      <div className="grid grid-cols-3 h-16">
         {navItems.map((item) => (
           <Link key={item.href} href={item.href}>
             <div
