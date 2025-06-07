@@ -389,17 +389,109 @@ export default function Home() {
               </div>
             )}
 
-            {/* Pagination placeholder for future */}
+            {/* Results Summary and Load More */}
             {sortedItems.length > 0 && (
-              <div className="mt-12 text-center">
-                <p className="text-gray-600">
-                  Showing {sortedItems.length} of {marketplaceItems.length} items
-                </p>
+              <div className="mt-12 space-y-6">
+                <div className="text-center">
+                  <p className="text-gray-600 mb-6">
+                    Showing {sortedItems.length} of {marketplaceItems.length} items
+                  </p>
+                  {/* Future: Load More Button */}
+                  <Button variant="outline" size="lg" className="px-8">
+                    Load More Items
+                  </Button>
+                </div>
               </div>
             )}
           </div>
         </div>
       </div>
+
+      {/* Footer */}
+      <footer className="bg-gray-900 text-white mt-16">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+          <div className="grid grid-cols-1 md:grid-cols-4 gap-8">
+            {/* Company Info */}
+            <div className="space-y-4">
+              <div className="flex items-center space-x-2">
+                <div className="w-8 h-8 bg-gradient-to-r from-blue-600 to-purple-600 rounded-lg flex items-center justify-center">
+                  <Package className="text-white" size={16} />
+                </div>
+                <span className="text-xl font-bold">CardSync</span>
+              </div>
+              <p className="text-gray-300 text-sm">
+                The trusted marketplace for trading card collectors. Buy and sell with confidence using AI-verified pricing.
+              </p>
+              <div className="flex space-x-4">
+                <Button variant="ghost" size="sm" className="text-gray-300 hover:text-white p-2">
+                  <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
+                    <path fillRule="evenodd" d="M20 10c0-5.523-4.477-10-10-10S0 4.477 0 10c0 4.991 3.657 9.128 8.438 9.878v-6.987h-2.54V10h2.54V7.797c0-2.506 1.492-3.89 3.777-3.89 1.094 0 2.238.195 2.238.195v2.46h-1.26c-1.243 0-1.63.771-1.63 1.562V10h2.773l-.443 2.89h-2.33v6.988C16.343 19.128 20 14.991 20 10z" clipRule="evenodd" />
+                  </svg>
+                </Button>
+                <Button variant="ghost" size="sm" className="text-gray-300 hover:text-white p-2">
+                  <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
+                    <path d="M6.29 18.251c7.547 0 11.675-6.253 11.675-11.675 0-.178 0-.355-.012-.53A8.348 8.348 0 0020 3.92a8.19 8.19 0 01-2.357.646 4.118 4.118 0 001.804-2.27 8.224 8.224 0 01-2.605.996 4.107 4.107 0 00-6.993 3.743 11.65 11.65 0 01-8.457-4.287 4.106 4.106 0 001.27 5.477A4.073 4.073 0 01.8 7.713v.052a4.105 4.105 0 003.292 4.022 4.095 4.095 0 01-1.853.07 4.108 4.108 0 003.834 2.85A8.233 8.233 0 010 16.407a11.616 11.616 0 006.29 1.84" />
+                  </svg>
+                </Button>
+              </div>
+            </div>
+
+            {/* Quick Links */}
+            <div>
+              <h3 className="text-lg font-semibold mb-4">Marketplace</h3>
+              <ul className="space-y-2 text-sm text-gray-300">
+                <li><Link href="#" className="hover:text-white transition-colors">Browse Cards</Link></li>
+                <li><Link href="/scanner" className="hover:text-white transition-colors">Sell Your Cards</Link></li>
+                <li><Link href="/manage" className="hover:text-white transition-colors">Seller Dashboard</Link></li>
+                <li><Link href="#" className="hover:text-white transition-colors">Price Guide</Link></li>
+              </ul>
+            </div>
+
+            {/* Support */}
+            <div>
+              <h3 className="text-lg font-semibold mb-4">Support</h3>
+              <ul className="space-y-2 text-sm text-gray-300">
+                <li><Link href="#" className="hover:text-white transition-colors">Help Center</Link></li>
+                <li><Link href="#" className="hover:text-white transition-colors">Contact Us</Link></li>
+                <li><Link href="#" className="hover:text-white transition-colors">Shipping Info</Link></li>
+                <li><Link href="#" className="hover:text-white transition-colors">Returns</Link></li>
+              </ul>
+            </div>
+
+            {/* Trust & Security */}
+            <div>
+              <h3 className="text-lg font-semibold mb-4">Trust & Security</h3>
+              <ul className="space-y-2 text-sm text-gray-300">
+                <li><Link href="#" className="hover:text-white transition-colors">Buyer Protection</Link></li>
+                <li><Link href="#" className="hover:text-white transition-colors">Privacy Policy</Link></li>
+                <li><Link href="#" className="hover:text-white transition-colors">Terms of Service</Link></li>
+                <li><Link href="#" className="hover:text-white transition-colors">AI Verification</Link></li>
+              </ul>
+            </div>
+          </div>
+
+          {/* Bottom Section */}
+          <div className="border-t border-gray-800 mt-8 pt-8 flex flex-col sm:flex-row justify-between items-center">
+            <p className="text-sm text-gray-400">
+              © 2025 CardSync. All rights reserved.
+            </p>
+            <div className="flex items-center space-x-6 mt-4 sm:mt-0">
+              <div className="flex items-center space-x-2 text-sm text-gray-400">
+                <svg className="w-4 h-4 text-green-500" fill="currentColor" viewBox="0 0 20 20">
+                  <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd" />
+                </svg>
+                AI-Verified Pricing
+              </div>
+              <div className="flex items-center space-x-2 text-sm text-gray-400">
+                <svg className="w-4 h-4 text-blue-500" fill="currentColor" viewBox="0 0 20 20">
+                  <path fillRule="evenodd" d="M2.166 4.999A11.954 11.954 0 0010 1.944 11.954 11.954 0 0017.834 5c.11.65.166 1.32.166 2.001 0 5.225-3.34 9.67-8 11.317C5.34 16.67 2 12.225 2 7c0-.682.057-1.35.166-2.001zm11.541 3.708a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd" />
+                </svg>
+                Secure Transactions
+              </div>
+            </div>
+          </div>
+        </div>
+      </footer>
     </div>
   );
 }
