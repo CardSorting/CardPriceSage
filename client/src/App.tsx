@@ -57,7 +57,9 @@ function App() {
     <QueryClientProvider client={queryClient}>
       <TooltipProvider>
         <Toaster />
-        <Router />
+        <div className="pb-20 md:pb-0">
+          <Router />
+        </div>
         <BottomNavigation />
       </TooltipProvider>
     </QueryClientProvider>
