@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link } from 'wouter';
+import { Link, useLocation } from 'wouter';
 import { useQuery } from '@tanstack/react-query';
 
 // UI Components
@@ -36,6 +36,7 @@ interface MarketplaceItem {
 }
 
 export default function Home() {
+  const [, setLocation] = useLocation();
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedGame, setSelectedGame] = useState('all');
   const [sortBy, setSortBy] = useState('newest');
@@ -66,6 +67,10 @@ export default function Home() {
 
   const formatPrice = (cents: number) => {
     return `$${(cents / 100).toFixed(2)}`;
+  };
+
+  const handleProductClick = (productId: number) => {
+    setLocation(`/product/${productId}`);
   };
 
   const getConditionColor = (condition: string) => {
@@ -378,7 +383,10 @@ export default function Home() {
                   <div key={item.id} className="bg-white rounded-xl border border-gray-200 overflow-hidden shadow-sm hover:shadow-md transition-shadow duration-200">
                     {/* Mobile Card Layout - Amazon Style */}
                     <div className="lg:hidden">
-                      <div className="flex p-4 space-x-3 active:bg-gray-50 transition-colors duration-150 cursor-pointer touch-target group">
+                      <div 
+                        className="flex p-4 space-x-3 active:bg-gray-50 transition-colors duration-150 cursor-pointer touch-target group"
+                        onClick={() => handleProductClick(item.id)}
+                      >
                         {/* Product Image */}
                         <div className="w-20 h-28 bg-gray-100 rounded-lg flex-shrink-0 relative overflow-hidden shadow-sm">
                           {item.cardImage ? (

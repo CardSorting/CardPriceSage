@@ -194,8 +194,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
         rarity: product.rarity,
         description: product.description,
         cardImage: product.cardImage === 'has_image' ? `/api/images/card/${product.id}` : null,
-        originalImage: product.originalImage,
-        sellerName: seller?.name || 'CardSync Seller',
+        originalImage: null, // Will be added when available
+        sellerName: seller?.firstName || seller?.email || 'CardSync Seller',
         sellerId: product.userId,
         createdAt: product.createdAt
       };
