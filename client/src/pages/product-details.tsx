@@ -147,7 +147,7 @@ export default function ProductDetails() {
   const savingsPercent = originalPrice ? Math.round((savings / originalPrice) * 100) : 0;
 
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div className="min-h-screen bg-gray-50 lg:pb-32">
       {/* Enhanced Mobile Header */}
       <div className="lg:hidden bg-white/95 backdrop-blur-md border-b border-gray-100 sticky top-0 z-50 shadow-sm">
         <div className="flex items-center justify-between px-4 py-3">
