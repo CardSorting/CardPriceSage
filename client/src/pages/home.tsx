@@ -512,18 +512,12 @@ export default function Home() {
                           {item.sellerName}
                         </div>
 
-                        <div className="space-y-2">
+                        <div>
                           <Button 
                             className="w-full bg-orange-500 hover:bg-orange-600 text-white rounded-lg py-3 font-medium"
                           >
                             <ShoppingCart className="h-4 w-4 mr-2" />
                             Add to Cart
-                          </Button>
-                          <Button 
-                            variant="outline" 
-                            className="w-full border-gray-300 text-gray-700 rounded-lg py-3 font-medium"
-                          >
-                            Contact Seller
                           </Button>
                         </div>
                       </div>

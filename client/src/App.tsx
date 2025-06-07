@@ -40,6 +40,7 @@ function Router() {
           <Route path="/" component={Home} />
           <Route path="/scanner" component={Scanner} />
           <Route path="/collection" component={Collection} />
+          <Route path="/product/:id" component={ProductDetails} />
           <Route path="/manage/product/:id" component={ProductDetails} />
           <Route path="/manage" component={SellerDashboard} />
           <Route path="/manage/:section" component={SellerDashboard} />

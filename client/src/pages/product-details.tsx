@@ -1,541 +1,471 @@
-import { useState } from "react";
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { useLocation, Link, useParams } from "wouter";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Badge } from "@/components/ui/badge";
-import { Textarea } from "@/components/ui/textarea";
-import { Switch } from "@/components/ui/switch";
-import { Separator } from "@/components/ui/separator";
+import { useState, useEffect } from 'react';
+import { useRoute, Link } from 'wouter';
+import { useQuery } from '@tanstack/react-query';
 import { 
   ArrowLeft, 
-  Edit3, 
-  Save, 
-  X, 
-  Package, 
-  DollarSign, 
+  ShoppingCart, 
+  Heart, 
+  Share2, 
+  Star, 
+  Shield, 
+  Truck, 
+  RotateCcw,
+  Package,
+  User,
+  MapPin,
   Calendar,
-  Tag,
-  Image as ImageIcon,
-  TrendingUp,
-  AlertTriangle
-} from "lucide-react";
-import { useAuth } from "@/hooks/useAuth";
-import { useToast } from "@/hooks/use-toast";
-import { apiRequest } from "@/lib/queryClient";
-import { type UserCard } from "@shared/schema";
+  Award,
+  ChevronRight,
+  Minus,
+  Plus
+} from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
+import { Card, CardContent } from '@/components/ui/card';
+import { Separator } from '@/components/ui/separator';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+
+interface ProductDetailsData {
+  id: number;
+  cardName: string;
+  setName: string;
+  cardNumber?: string;
+  game: string;
+  condition: string;
+  quantity: number;
+  estimatedValue: number;
+  salePrice?: number;
+  rarity?: string;
+  description?: string;
+  cardImage?: string;
+  sellerName: string;
+  sellerId: string;
+  createdAt: string;
+  originalImage?: string;
+}
 
 export default function ProductDetails() {
-  const [location, setLocation] = useLocation();
-  const { isAuthenticated } = useAuth();
-  const { toast } = useToast();
-  const queryClient = useQueryClient();
-  
-  // Extract card ID from URL - wouter useParams needs the route pattern to match
-  // Since we're using /manage/product/:id, let's extract manually from location
-  const pathSegments = location.split('/');
-  const cardId = pathSegments[3]; // /manage/product/123 -> index 3
-  
-  console.log('Product Details - Location:', location);
-  console.log('Product Details - Path segments:', pathSegments);
-  console.log('Product Details - Card ID:', cardId);
-  
-  const [isEditing, setIsEditing] = useState(false);
-  const [editForm, setEditForm] = useState({
-    cardName: '',
-    salePrice: '',
-    quantity: '',
-    condition: '',
-    description: '',
-    personalNotes: '',
-    forSale: false,
-    forTrade: false,
-    game: ''
+  const [, params] = useRoute('/product/:id');
+  const productId = params?.id;
+  const [quantity, setQuantity] = useState(1);
+  const [selectedImage, setSelectedImage] = useState(0);
+  const [isWishlisted, setIsWishlisted] = useState(false);
+
+  const { data: product, isLoading, error } = useQuery<ProductDetailsData>({
+    queryKey: ['/api/marketplace/product', productId],
+    enabled: !!productId
   });
-
-  // Fetch card details
-  const { data: card, isLoading } = useQuery<UserCard>({
-    queryKey: [`/api/cards/${cardId}`],
-    enabled: !!cardId && isAuthenticated
-  });
-
-  // Update card mutation
-  const updateMutation = useMutation({
-    mutationFn: async (updates: Partial<UserCard>) => {
-      const response = await fetch(`/api/cards/${cardId}`, {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(updates)
-      });
-      if (!response.ok) throw new Error('Failed to update card');
-      return response.json();
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['/api/cards'] });
-      setIsEditing(false);
-      toast({
-        title: "Product Updated",
-        description: "Changes saved successfully"
-      });
-    },
-    onError: (error) => {
-      toast({
-        title: "Update Failed",
-        description: error.message,
-        variant: "destructive"
-      });
-    }
-  });
-
-  // Initialize edit form when card data loads
-  const initializeEditForm = () => {
-    if (card) {
-      setEditForm({
-        cardName: card.cardName || '',
-        salePrice: ((card.salePrice || card.estimatedValue || 0) / 100).toFixed(2),
-        quantity: card.quantity.toString(),
-        condition: card.condition || '',
-        description: card.description || '',
-        personalNotes: card.personalNotes || '',
-        forSale: card.forSale || false,
-        forTrade: card.forTrade || false,
-        game: card.game || ''
-      });
-    }
-  };
-
-  const handleEdit = () => {
-    initializeEditForm();
-    setIsEditing(true);
-  };
-
-  const handleSave = () => {
-    const updates = {
-      cardName: editForm.cardName,
-      salePrice: Math.round(parseFloat(editForm.salePrice) * 100), // Convert dollars to cents for storage
-      quantity: parseInt(editForm.quantity),
-      condition: editForm.condition,
-      description: editForm.description,
-      personalNotes: editForm.personalNotes,
-      forSale: editForm.forSale,
-      forTrade: editForm.forTrade,
-      game: editForm.game
-    };
-    updateMutation.mutate(updates);
-  };
-
-  const handleCancel = () => {
-    setIsEditing(false);
-    setEditForm({
-      cardName: '',
-      salePrice: '',
-      quantity: '',
-      condition: '',
-      description: '',
-      personalNotes: '',
-      forSale: false,
-      forTrade: false,
-      game: ''
-    });
-  };
-
-  if (!isAuthenticated) {
-    return (
-      <div className="min-h-screen flex items-center justify-center p-4">
-        <Card className="w-full max-w-md">
-          <CardContent className="text-center py-8">
-            <h2 className="text-xl font-semibold mb-2">Access Required</h2>
-            <p className="text-muted-foreground mb-4">Please sign in to view product details</p>
-            <Button onClick={() => window.location.href = "/api/login"}>
-              Sign In
-            </Button>
-          </CardContent>
-        </Card>
-      </div>
-    );
-  }
 
   if (isLoading) {
     return (
-      <div className="min-h-screen bg-slate-50 pb-20 md:pb-0">
-        <div className="max-w-4xl mx-auto p-4">
-          <div className="animate-pulse space-y-6">
-            <div className="h-8 bg-gray-200 rounded w-1/4"></div>
-            <div className="h-64 bg-gray-200 rounded"></div>
-            <div className="h-32 bg-gray-200 rounded"></div>
+      <div className="min-h-screen bg-gray-50">
+        <div className="animate-pulse">
+          {/* Mobile Header Skeleton */}
+          <div className="lg:hidden bg-white border-b px-4 py-3">
+            <div className="flex items-center space-x-3">
+              <div className="w-6 h-6 bg-gray-200 rounded"></div>
+              <div className="w-32 h-4 bg-gray-200 rounded"></div>
+            </div>
           </div>
-        </div>
-      </div>
-    );
-  }
-
-  if (!card) {
-    return (
-      <div className="min-h-screen bg-slate-50 pb-20 md:pb-0">
-        <div className="max-w-4xl mx-auto p-4">
-          <Card>
-            <CardContent className="text-center py-12">
-              <Package className="h-12 w-12 mx-auto text-gray-400 mb-4" />
-              <h2 className="text-xl font-semibold mb-2">Product Not Found</h2>
-              <p className="text-muted-foreground mb-4">The requested product could not be found</p>
-              <Link href="/manage">
-                <Button>
-                  <ArrowLeft className="h-4 w-4 mr-2" />
-                  Back to Dashboard
-                </Button>
-              </Link>
-            </CardContent>
-          </Card>
-        </div>
-      </div>
-    );
-  }
-
-  return (
-    <div className="min-h-screen bg-slate-50 pb-20 md:pb-0">
-      {/* Header */}
-      <div className="bg-white border-b sticky top-0 z-40">
-        <div className="max-w-4xl mx-auto p-4">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center space-x-4">
-              <Link href="/manage">
-                <Button variant="ghost" size="sm">
-                  <ArrowLeft className="h-4 w-4 mr-2" />
-                  Back to Dashboard
-                </Button>
-              </Link>
-              <div>
-                <h1 className="text-xl font-semibold truncate">{card.cardName}</h1>
-                <p className="text-sm text-muted-foreground">
-                  {card.game} • {card.setName} • #{card.cardNumber}
-                </p>
+          
+          {/* Content Skeleton */}
+          <div className="max-w-7xl mx-auto px-4 py-6 lg:px-8">
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+              <div className="w-full h-96 bg-gray-200 rounded-lg"></div>
+              <div className="space-y-4">
+                <div className="w-3/4 h-6 bg-gray-200 rounded"></div>
+                <div className="w-1/2 h-4 bg-gray-200 rounded"></div>
+                <div className="w-1/4 h-8 bg-gray-200 rounded"></div>
               </div>
             </div>
-            <div className="flex items-center space-x-2">
-              {!isEditing ? (
-                <Button onClick={handleEdit} size="sm">
-                  <Edit3 className="h-4 w-4 mr-2" />
-                  Edit
-                </Button>
-              ) : (
-                <>
-                  <Button 
-                    onClick={handleSave} 
-                    size="sm"
-                    disabled={updateMutation.isPending}
-                  >
-                    <Save className="h-4 w-4 mr-2" />
-                    Save
-                  </Button>
-                  <Button 
-                    onClick={handleCancel} 
-                    variant="outline" 
-                    size="sm"
-                  >
-                    <X className="h-4 w-4 mr-2" />
-                    Cancel
-                  </Button>
-                </>
-              )}
-            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (error || !product) {
+    return (
+      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
+        <div className="text-center">
+          <Package className="h-16 w-16 text-gray-400 mx-auto mb-4" />
+          <h2 className="text-2xl font-semibold text-gray-900 mb-2">Product Not Found</h2>
+          <p className="text-gray-600 mb-6">The product you're looking for doesn't exist.</p>
+          <Link href="/">
+            <Button>Return to Marketplace</Button>
+          </Link>
+        </div>
+      </div>
+    );
+  }
+
+  const formatPrice = (cents: number) => {
+    return new Intl.NumberFormat('en-US', {
+      style: 'currency',
+      currency: 'USD'
+    }).format(cents / 100);
+  };
+
+  const getConditionColor = (condition: string) => {
+    switch (condition.toLowerCase()) {
+      case 'near mint': return 'bg-green-100 text-green-800';
+      case 'lightly played': return 'bg-yellow-100 text-yellow-800';
+      case 'moderately played': return 'bg-orange-100 text-orange-800';
+      case 'heavily played': return 'bg-red-100 text-red-800';
+      case 'damaged': return 'bg-gray-100 text-gray-800';
+      default: return 'bg-blue-100 text-blue-800';
+    }
+  };
+
+  const images = [
+    product.cardImage,
+    product.originalImage
+  ].filter(Boolean);
+
+  const currentPrice = product.salePrice || product.estimatedValue;
+  const originalPrice = product.salePrice ? product.estimatedValue : null;
+  const savings = originalPrice ? originalPrice - currentPrice : 0;
+  const savingsPercent = originalPrice ? Math.round((savings / originalPrice) * 100) : 0;
+
+  return (
+    <div className="min-h-screen bg-gray-50">
+      {/* Mobile Header */}
+      <div className="lg:hidden bg-white border-b sticky top-0 z-50">
+        <div className="flex items-center justify-between px-4 py-3">
+          <div className="flex items-center space-x-3">
+            <Link href="/">
+              <Button variant="ghost" size="sm" className="p-2">
+                <ArrowLeft className="h-5 w-5" />
+              </Button>
+            </Link>
+            <h1 className="font-semibold text-gray-900 truncate">Product Details</h1>
+          </div>
+          <div className="flex items-center space-x-2">
+            <Button variant="ghost" size="sm" className="p-2">
+              <Share2 className="h-5 w-5" />
+            </Button>
+            <Button variant="ghost" size="sm" className="p-2">
+              <Heart className={`h-5 w-5 ${isWishlisted ? 'fill-red-500 text-red-500' : ''}`} />
+            </Button>
           </div>
         </div>
       </div>
 
-      {/* Content */}
-      <div className="max-w-4xl mx-auto p-4 space-y-6">
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          {/* Card Image & Basic Info */}
-          <div className="lg:col-span-1">
-            <Card>
-              <CardContent className="p-6">
-                {card.cardImage ? (
-                  <div className="aspect-[3/4] bg-gray-100 rounded-lg mb-4 overflow-hidden">
-                    <img 
-                      src={`data:image/jpeg;base64,${card.cardImage}`}
-                      alt={card.cardName}
+      {/* Desktop Breadcrumb */}
+      <div className="hidden lg:block bg-white border-b">
+        <div className="max-w-7xl mx-auto px-8 py-4">
+          <nav className="flex items-center space-x-2 text-sm text-gray-600">
+            <Link href="/" className="hover:text-gray-900">Marketplace</Link>
+            <ChevronRight className="h-4 w-4" />
+            <span className="text-gray-900">{product.cardName}</span>
+          </nav>
+        </div>
+      </div>
+
+      <div className="max-w-7xl mx-auto px-4 py-6 lg:px-8">
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-12">
+          {/* Product Images */}
+          <div className="space-y-4">
+            {/* Main Image */}
+            <div className="aspect-[3/4] bg-white rounded-2xl border shadow-sm overflow-hidden">
+              {images.length > 0 ? (
+                <img
+                  src={images[selectedImage] || images[0]}
+                  alt={product.cardName}
+                  className="w-full h-full object-cover"
+                />
+              ) : (
+                <div className="w-full h-full flex items-center justify-center">
+                  <Package className="h-16 w-16 text-gray-300" />
+                </div>
+              )}
+            </div>
+
+            {/* Thumbnail Images */}
+            {images.length > 1 && (
+              <div className="flex space-x-2">
+                {images.map((image, index) => (
+                  <button
+                    key={index}
+                    onClick={() => setSelectedImage(index)}
+                    className={`w-20 h-28 rounded-lg border-2 overflow-hidden ${
+                      selectedImage === index ? 'border-blue-500' : 'border-gray-200'
+                    }`}
+                  >
+                    <img
+                      src={image}
+                      alt={`${product.cardName} view ${index + 1}`}
                       className="w-full h-full object-cover"
                     />
-                  </div>
-                ) : (
-                  <div className="aspect-[3/4] bg-gray-100 rounded-lg mb-4 flex items-center justify-center">
-                    <ImageIcon className="h-12 w-12 text-gray-400" />
-                  </div>
-                )}
-                
-                <div className="space-y-3">
-                  <Badge 
-                    variant={card.forSale ? "default" : "secondary"}
-                    className="w-full justify-center py-2"
-                  >
-                    {card.forSale ? "Listed for Sale" : "In Inventory"}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {/* Product Information */}
+          <div className="space-y-6">
+            {/* Product Title & Basic Info */}
+            <div className="space-y-3">
+              <div className="flex items-start justify-between">
+                <div className="space-y-2">
+                  <Badge variant="secondary" className="bg-orange-100 text-orange-800">
+                    {product.game}
                   </Badge>
-                  
-                  <div className="space-y-3 text-sm">
-                    <div className="text-center">
-                      <div className="text-2xl font-bold text-blue-600">{card.quantity}</div>
-                      <div className="text-muted-foreground">In Stock</div>
-                    </div>
-                    <div className="text-center">
-                      <div className="font-medium">{card.condition || 'Not specified'}</div>
-                      <div className="text-muted-foreground">Condition</div>
-                    </div>
-                    <div className="text-center">
-                      <div className="font-medium">{card.rarity || 'Unknown'}</div>
-                      <div className="text-muted-foreground">Rarity</div>
-                    </div>
+                  <h1 className="text-2xl lg:text-3xl font-bold text-gray-900 leading-tight">
+                    {product.cardName}
+                  </h1>
+                </div>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => setIsWishlisted(!isWishlisted)}
+                  className="hidden lg:flex p-2"
+                >
+                  <Heart className={`h-6 w-6 ${isWishlisted ? 'fill-red-500 text-red-500' : ''}`} />
+                </Button>
+              </div>
+
+              <div className="flex items-center space-x-4 text-sm text-gray-600">
+                {product.setName !== 'Unknown' && (
+                  <span>Set: {product.setName}</span>
+                )}
+                {product.cardNumber && (
+                  <span>#{product.cardNumber}</span>
+                )}
+                {product.rarity && (
+                  <span>Rarity: {product.rarity}</span>
+                )}
+              </div>
+            </div>
+
+            {/* Condition & Authenticity */}
+            <div className="flex items-center space-x-4">
+              <Badge className={getConditionColor(product.condition)}>
+                {product.condition}
+              </Badge>
+              <div className="flex items-center space-x-1 text-sm text-green-600">
+                <Shield className="h-4 w-4" />
+                <span>Authenticated</span>
+              </div>
+            </div>
+
+            {/* Pricing */}
+            <div className="space-y-2">
+              <div className="flex items-baseline space-x-3">
+                <span className="text-3xl font-bold text-gray-900">
+                  {formatPrice(currentPrice)}
+                </span>
+                {originalPrice && savings > 0 && (
+                  <>
+                    <span className="text-lg text-gray-500 line-through">
+                      {formatPrice(originalPrice)}
+                    </span>
+                    <Badge variant="destructive" className="bg-red-100 text-red-800">
+                      Save {savingsPercent}%
+                    </Badge>
+                  </>
+                )}
+              </div>
+              {savings > 0 && (
+                <p className="text-sm text-green-600">
+                  You save {formatPrice(savings)}
+                </p>
+              )}
+            </div>
+
+            {/* Quantity & Stock */}
+            <div className="space-y-3">
+              <div className="flex items-center justify-between">
+                <span className="text-sm font-medium text-gray-900">Quantity</span>
+                <span className="text-sm text-green-600">
+                  {product.quantity} in stock
+                </span>
+              </div>
+              <div className="flex items-center space-x-3">
+                <div className="flex items-center border rounded-lg">
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => setQuantity(Math.max(1, quantity - 1))}
+                    className="p-2 h-10 w-10"
+                  >
+                    <Minus className="h-4 w-4" />
+                  </Button>
+                  <span className="px-4 py-2 text-center min-w-[60px]">{quantity}</span>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => setQuantity(Math.min(product.quantity, quantity + 1))}
+                    className="p-2 h-10 w-10"
+                  >
+                    <Plus className="h-4 w-4" />
+                  </Button>
+                </div>
+              </div>
+            </div>
+
+            {/* Action Buttons */}
+            <div className="space-y-3">
+              <Button className="w-full bg-orange-500 hover:bg-orange-600 text-white py-3 text-lg font-semibold">
+                <ShoppingCart className="h-5 w-5 mr-2" />
+                Add to Cart
+              </Button>
+              <Button variant="outline" className="w-full py-3 text-lg font-semibold">
+                Buy Now
+              </Button>
+            </div>
+
+            {/* Shipping & Returns */}
+            <Card>
+              <CardContent className="p-4 space-y-3">
+                <div className="flex items-center space-x-3">
+                  <Truck className="h-5 w-5 text-green-600" />
+                  <div>
+                    <p className="font-medium text-sm">Free Shipping</p>
+                    <p className="text-xs text-gray-600">On orders over $25</p>
+                  </div>
+                </div>
+                <Separator />
+                <div className="flex items-center space-x-3">
+                  <RotateCcw className="h-5 w-5 text-blue-600" />
+                  <div>
+                    <p className="font-medium text-sm">30-Day Returns</p>
+                    <p className="text-xs text-gray-600">Easy returns & exchanges</p>
                   </div>
                 </div>
               </CardContent>
             </Card>
-          </div>
 
-          {/* Details & Pricing */}
-          <div className="lg:col-span-2 space-y-6">
-            {/* Inventory Overview */}
+            {/* Seller Information */}
             <Card>
-              <CardContent className="p-6">
-                {isEditing ? (
-                  <div className="space-y-6">
-                    <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                      <div>
-                        <Label htmlFor="quantity" className="text-base font-medium">Quantity</Label>
-                        <Input
-                          id="quantity"
-                          type="number"
-                          min="0"
-                          value={editForm.quantity}
-                          onChange={(e) => setEditForm(prev => ({ ...prev, quantity: e.target.value }))}
-                          className="mt-2 text-2xl font-bold h-14"
-                        />
-                      </div>
-                      <div>
-                        <Label htmlFor="salePrice" className="text-base font-medium">Sale Price</Label>
-                        <div className="relative mt-2">
-                          <span className="absolute left-3 top-1/2 transform -translate-y-1/2 text-2xl font-bold text-muted-foreground">$</span>
-                          <Input
-                            id="salePrice"
-                            type="number"
-                            step="0.01"
-                            value={editForm.salePrice}
-                            onChange={(e) => setEditForm(prev => ({ ...prev, salePrice: e.target.value }))}
-                            className="pl-8 text-2xl font-bold h-14"
-                          />
-                        </div>
-                      </div>
-                      <div>
-                        <Label htmlFor="condition" className="text-base font-medium">Condition</Label>
-                        <Input
-                          id="condition"
-                          value={editForm.condition}
-                          onChange={(e) => setEditForm(prev => ({ ...prev, condition: e.target.value }))}
-                          className="mt-2 text-lg h-14"
-                        />
-                      </div>
-                    </div>
-
-                    {/* Game Assignment Section */}
-                    <div className="space-y-4 p-4 bg-amber-50 dark:bg-amber-900/20 rounded-lg border border-amber-200 dark:border-amber-800">
-                      <div className="flex items-center space-x-2">
-                        <AlertTriangle className="h-4 w-4 text-amber-600" />
-                        <Label className="text-base font-medium text-amber-800 dark:text-amber-200">
-                          Game Assignment Required
-                        </Label>
-                      </div>
-                      <div>
-                        <Label htmlFor="game" className="text-sm font-medium">Select Correct Game</Label>
-                        <select
-                          id="game"
-                          value={editForm.game || ''}
-                          onChange={(e) => setEditForm(prev => ({ ...prev, game: e.target.value }))}
-                          className="mt-2 w-full h-12 px-3 rounded-md border border-input bg-background text-sm ring-offset-background focus:ring-2 focus:ring-ring focus:ring-offset-2"
-                        >
-                          <option value="">Select a game...</option>
-                          <option value="Pokemon">Pokemon</option>
-                          <option value="Magic: The Gathering">Magic: The Gathering</option>
-                          <option value="Yu-Gi-Oh!">Yu-Gi-Oh!</option>
-                          <option value="Lorcana">Lorcana</option>
-                          <option value="One Piece">One Piece</option>
-                          <option value="Dragon Ball Super">Dragon Ball Super</option>
-                          <option value="Digimon">Digimon</option>
-                          <option value="Flesh and Blood">Flesh and Blood</option>
-                          <option value="Weiss Schwarz">Weiss Schwarz</option>
-                          <option value="Other">Other</option>
-                        </select>
-                        <p className="mt-1 text-xs text-amber-700 dark:text-amber-300">
-                          Verify the game is correct before listing for sale
-                        </p>
-                      </div>
-                    </div>
-                    
-                    <div className="flex items-center space-x-6">
-                      <div className="flex items-center space-x-2">
-                        <Switch
-                          id="forSale"
-                          checked={editForm.forSale}
-                          onCheckedChange={(checked) => setEditForm(prev => ({ ...prev, forSale: checked }))}
-                        />
-                        <Label htmlFor="forSale" className="text-base">Listed for Sale</Label>
-                      </div>
-                      <div className="flex items-center space-x-2">
-                        <Switch
-                          id="forTrade"
-                          checked={editForm.forTrade}
-                          onCheckedChange={(checked) => setEditForm(prev => ({ ...prev, forTrade: checked }))}
-                        />
-                        <Label htmlFor="forTrade" className="text-base">Available for Trade</Label>
-                      </div>
-                    </div>
-                  </div>
-                ) : (
-                  <div className="space-y-6">
-                    {/* Key Metrics */}
-                    <div className="grid grid-cols-3 gap-6 text-center">
-                      <div className="space-y-2">
-                        <div className="text-5xl font-bold text-blue-600">
-                          {card.quantity}
-                        </div>
-                        <div className="text-sm font-medium text-muted-foreground uppercase tracking-wide">
-                          In Stock
-                        </div>
-                      </div>
-                      
-                      <div className="space-y-2">
-                        <div className="text-5xl font-bold text-green-600">
-                          ${((card.salePrice || card.estimatedValue || 0) / 100).toFixed(2)}
-                        </div>
-                        <div className="text-sm font-medium text-muted-foreground uppercase tracking-wide">
-                          Sale Price
-                        </div>
-                      </div>
-                      
-                      <div className="space-y-2">
-                        <div className="text-5xl font-bold text-purple-600">
-                          ${(((card.salePrice || card.estimatedValue || 0) / 100) * card.quantity).toFixed(2)}
-                        </div>
-                        <div className="text-sm font-medium text-muted-foreground uppercase tracking-wide">
-                          Total Value
-                        </div>
-                      </div>
-                    </div>
-                    
-                    {/* Status Badges */}
-                    <div className="flex justify-center space-x-4">
-                      <Badge 
-                        variant={card.forSale ? "default" : "secondary"} 
-                        className="px-4 py-2 text-sm font-medium"
-                      >
-                        {card.forSale ? "Listed for Sale" : "Not Listed"}
-                      </Badge>
-                      {card.forTrade && (
-                        <Badge variant="outline" className="px-4 py-2 text-sm font-medium">
-                          Available for Trade
-                        </Badge>
-                      )}
-                      <Badge variant="outline" className="px-4 py-2 text-sm font-medium">
-                        {card.condition || 'Condition Not Set'}
-                      </Badge>
-                    </div>
-                  </div>
-                )}
-              </CardContent>
-            </Card>
-
-            {/* Product Details */}
-            <Card>
-              <CardHeader>
-                <CardTitle className="flex items-center">
-                  <Package className="h-5 w-5 mr-2" />
-                  Product Details
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                {isEditing ? (
-                  <div className="space-y-4">
-                    <div>
-                      <Label htmlFor="cardName">Card Name</Label>
-                      <Input
-                        id="cardName"
-                        value={editForm.cardName}
-                        onChange={(e) => setEditForm(prev => ({ ...prev, cardName: e.target.value }))}
-                        className="mt-1"
-                      />
-                    </div>
-
-                    <div>
-                      <Label htmlFor="description">Description</Label>
-                      <Textarea
-                        id="description"
-                        value={editForm.description}
-                        onChange={(e) => setEditForm(prev => ({ ...prev, description: e.target.value }))}
-                        className="mt-1"
-                        rows={3}
-                      />
+              <CardContent className="p-4">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center space-x-3">
+                    <div className="w-10 h-10 bg-blue-100 rounded-full flex items-center justify-center">
+                      <User className="h-5 w-5 text-blue-600" />
                     </div>
                     <div>
-                      <Label htmlFor="personalNotes">Personal Notes</Label>
-                      <Textarea
-                        id="personalNotes"
-                        value={editForm.personalNotes}
-                        onChange={(e) => setEditForm(prev => ({ ...prev, personalNotes: e.target.value }))}
-                        className="mt-1"
-                        rows={3}
-                      />
-                    </div>
-                  </div>
-                ) : (
-                  <div className="space-y-4">
-                    <div className="grid grid-cols-2 gap-4 text-sm">
-                      <div>
-                        <span className="text-muted-foreground">Game:</span>
-                        <p className="font-medium">{card.game || 'Not specified'}</p>
-                      </div>
-                      <div>
-                        <span className="text-muted-foreground">Set:</span>
-                        <p className="font-medium">{card.setName || 'Unknown'}</p>
-                      </div>
-                      <div>
-                        <span className="text-muted-foreground">Card Number:</span>
-                        <p className="font-medium">{card.cardNumber || 'Unknown'}</p>
-                      </div>
-                      <div>
-                        <span className="text-muted-foreground">Condition:</span>
-                        <p className="font-medium">{card.condition || 'Not specified'}</p>
-                      </div>
-                      <div>
-                        <span className="text-muted-foreground">Added:</span>
-                        <p className="font-medium">
-                          {card.createdAt ? new Date(card.createdAt).toLocaleDateString() : 'Unknown'}
-                        </p>
+                      <p className="font-medium text-sm">{product.sellerName}</p>
+                      <div className="flex items-center space-x-1">
+                        <Star className="h-3 w-3 fill-yellow-400 text-yellow-400" />
+                        <span className="text-xs text-gray-600">4.8 (127 reviews)</span>
                       </div>
                     </div>
-                    
-                    {card.description && (
-                      <>
-                        <Separator />
-                        <div>
-                          <span className="text-muted-foreground text-sm">Description:</span>
-                          <p className="mt-1">{card.description}</p>
-                        </div>
-                      </>
-                    )}
-                    
-                    {card.personalNotes && (
-                      <>
-                        <Separator />
-                        <div>
-                          <span className="text-muted-foreground text-sm">Personal Notes:</span>
-                          <p className="mt-1">{card.personalNotes}</p>
-                        </div>
-                      </>
-                    )}
                   </div>
-                )}
+                  <Button variant="outline" size="sm">
+                    View Store
+                  </Button>
+                </div>
               </CardContent>
             </Card>
           </div>
+        </div>
+
+        {/* Product Details Tabs */}
+        <div className="mt-12">
+          <Tabs defaultValue="description" className="w-full">
+            <TabsList className="grid w-full grid-cols-3">
+              <TabsTrigger value="description">Description</TabsTrigger>
+              <TabsTrigger value="condition">Condition</TabsTrigger>
+              <TabsTrigger value="shipping">Shipping</TabsTrigger>
+            </TabsList>
+            
+            <TabsContent value="description" className="mt-6">
+              <Card>
+                <CardContent className="p-6">
+                  <h3 className="text-lg font-semibold mb-4">Product Description</h3>
+                  {product.description ? (
+                    <p className="text-gray-700 leading-relaxed">{product.description}</p>
+                  ) : (
+                    <div className="space-y-3">
+                      <p className="text-gray-700">
+                        This {product.cardName} card from the {product.setName !== 'Unknown' ? product.setName : product.game} set 
+                        is in {product.condition.toLowerCase()} condition. A perfect addition to any collector's portfolio.
+                      </p>
+                      <div className="grid grid-cols-2 gap-4 mt-4">
+                        <div>
+                          <span className="text-sm font-medium text-gray-900">Game:</span>
+                          <span className="text-sm text-gray-600 ml-2">{product.game}</span>
+                        </div>
+                        <div>
+                          <span className="text-sm font-medium text-gray-900">Condition:</span>
+                          <span className="text-sm text-gray-600 ml-2">{product.condition}</span>
+                        </div>
+                        {product.setName !== 'Unknown' && (
+                          <div>
+                            <span className="text-sm font-medium text-gray-900">Set:</span>
+                            <span className="text-sm text-gray-600 ml-2">{product.setName}</span>
+                          </div>
+                        )}
+                        {product.rarity && (
+                          <div>
+                            <span className="text-sm font-medium text-gray-900">Rarity:</span>
+                            <span className="text-sm text-gray-600 ml-2">{product.rarity}</span>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
+            </TabsContent>
+            
+            <TabsContent value="condition" className="mt-6">
+              <Card>
+                <CardContent className="p-6">
+                  <h3 className="text-lg font-semibold mb-4">Condition Details</h3>
+                  <div className="space-y-4">
+                    <div className="flex items-center space-x-2">
+                      <Badge className={getConditionColor(product.condition)}>
+                        {product.condition}
+                      </Badge>
+                      <span className="text-sm text-gray-600">
+                        Professionally graded and authenticated
+                      </span>
+                    </div>
+                    <div className="prose prose-sm text-gray-700">
+                      <p>
+                        Our condition grading follows industry standards to ensure accuracy and consistency. 
+                        Each card is carefully inspected for centering, corners, edges, and surface quality.
+                      </p>
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+            </TabsContent>
+            
+            <TabsContent value="shipping" className="mt-6">
+              <Card>
+                <CardContent className="p-6">
+                  <h3 className="text-lg font-semibold mb-4">Shipping Information</h3>
+                  <div className="space-y-4">
+                    <div className="flex items-center space-x-3">
+                      <Truck className="h-5 w-5 text-green-600" />
+                      <div>
+                        <p className="font-medium text-sm">Standard Shipping</p>
+                        <p className="text-sm text-gray-600">5-7 business days • Free on orders $25+</p>
+                      </div>
+                    </div>
+                    <div className="flex items-center space-x-3">
+                      <MapPin className="h-5 w-5 text-blue-600" />
+                      <div>
+                        <p className="font-medium text-sm">Express Shipping</p>
+                        <p className="text-sm text-gray-600">2-3 business days • $9.99</p>
+                      </div>
+                    </div>
+                    <div className="flex items-center space-x-3">
+                      <Award className="h-5 w-5 text-purple-600" />
+                      <div>
+                        <p className="font-medium text-sm">Secure Packaging</p>
+                        <p className="text-sm text-gray-600">Cards protected with top loaders and tracking</p>
+                      </div>
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+            </TabsContent>
+          </Tabs>
         </div>
       </div>
     </div>

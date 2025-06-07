@@ -161,6 +161,52 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Initialize web scraping service
   const webScrapingService = initializeWebScrapingService();
 
+  // Get individual product details
+  app.get('/api/marketplace/product/:id', async (req, res) => {
+    try {
+      const productId = parseInt(req.params.id);
+      if (isNaN(productId)) {
+        return res.status(400).json({ error: 'Invalid product ID' });
+      }
+
+      // Get all user cards to find the product
+      const sampleUserId = "20999260";
+      const userCards = await storage.getUserCards(sampleUserId);
+      const product = userCards.find(card => card.id === productId);
+      
+      if (!product) {
+        return res.status(404).json({ error: 'Product not found' });
+      }
+
+      // Get user info for seller details
+      const seller = await storage.getUser(product.userId);
+      
+      const productDetails = {
+        id: product.id,
+        cardName: product.cardName,
+        setName: product.setName || 'Unknown',
+        cardNumber: product.cardNumber,
+        game: product.game || 'Unknown',
+        condition: product.condition,
+        quantity: product.quantity,
+        estimatedValue: product.estimatedValue,
+        salePrice: product.salePrice,
+        rarity: product.rarity,
+        description: product.description,
+        cardImage: product.cardImage === 'has_image' ? `/api/images/card/${product.id}` : null,
+        originalImage: product.originalImage,
+        sellerName: seller?.name || 'CardSync Seller',
+        sellerId: product.userId,
+        createdAt: product.createdAt
+      };
+
+      res.json(productDetails);
+    } catch (error) {
+      console.error('Error fetching product details:', error);
+      res.status(500).json({ error: 'Failed to fetch product details' });
+    }
+  });
+
   // Public marketplace endpoint - no authentication required
   app.get('/api/marketplace', async (req, res) => {
     try {
