@@ -391,7 +391,7 @@ function CardGrid({ cards, viewMode, onToggleListing }: {
                 <div className="space-y-4">
                   {/* Card Image */}
                   <div className="aspect-[3/4] bg-gray-100 rounded-lg overflow-hidden">
-                    {card.cardImage ? (
+                    {card.cardImage && card.cardImage !== 'null' ? (
                       <img 
                         src={`/api/cards/${card.id}/image`} 
                         alt={card.cardName}
@@ -437,7 +437,7 @@ function CardGrid({ cards, viewMode, onToggleListing }: {
                 <div className="flex items-center space-x-4">
                   {/* Card Image */}
                   <div className="w-12 h-16 bg-gray-200 dark:bg-gray-700 rounded flex-shrink-0 overflow-hidden">
-                    {card.cardImage ? (
+                    {card.cardImage && card.cardImage !== 'null' ? (
                       <img 
                         src={`/api/cards/${card.id}/image`} 
                         alt={card.cardName}

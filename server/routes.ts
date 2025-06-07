@@ -503,6 +503,11 @@ If information is not clearly visible, use "Unknown" rather than guessing, but p
   app.get("/api/cards/:id/image", async (req, res) => {
     try {
       const cardId = parseInt(req.params.id);
+      
+      if (isNaN(cardId)) {
+        return res.status(400).json({ error: "Invalid card ID" });
+      }
+      
       const imageData = await storage.getCardImage(cardId);
       
       if (!imageData) {
