@@ -380,9 +380,9 @@ export default function Home() {
 
             {/* Product Grid - Amazon Mobile Style */}
             {!isLoading && sortedItems.length > 0 && (
-              <div className="space-y-4 lg:grid lg:grid-cols-3 lg:gap-6 lg:space-y-0">
+              <div className="space-y-4 lg:grid lg:grid-cols-3 xl:grid-cols-4 lg:gap-6 lg:space-y-0">
                 {sortedItems.map((item) => (
-                  <div key={item.id} className="bg-white rounded-xl border border-gray-200 overflow-hidden shadow-sm hover:shadow-md transition-shadow duration-200">
+                  <div key={item.id} className="bg-white rounded-xl border border-gray-200 overflow-hidden shadow-sm hover:shadow-md transition-shadow duration-200 h-full flex flex-col">
                     {/* Mobile Card Layout - Amazon Style */}
                     <div className="lg:hidden">
                       <div 

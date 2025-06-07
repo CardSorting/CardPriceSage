@@ -691,12 +691,31 @@ If information is not clearly visible, use "Unknown" rather than guessing, but p
         return res.status(404).json({ error: "Image not found" });
       }
 
-      // The database stores raw base64 image data, convert it to buffer
+      // Check if image data is a data URL (starts with data:image)
+      if (imageData.startsWith('data:image/')) {
+        // Extract MIME type and base64 data from data URL
+        const matches = imageData.match(/^data:image\/([a-zA-Z0-9+/]+);base64,(.+)$/);
+        if (matches) {
+          const mimeType = `image/${matches[1]}`;
+          const base64Data = matches[2];
+          const buffer = Buffer.from(base64Data, 'base64');
+          
+          res.set({
+            'Content-Type': mimeType,
+            'Content-Length': buffer.length,
+            'Cache-Control': 'public, max-age=31536000'
+          });
+          
+          return res.send(buffer);
+        }
+      }
+
+      // Assume it's raw base64 data and try to detect format
       try {
         const buffer = Buffer.from(imageData, 'base64');
         
         // Determine MIME type from buffer header
-        let mimeType = 'image/webp'; // Default
+        let mimeType = 'image/jpeg'; // Default
         if (buffer.length > 4) {
           const header = buffer.toString('hex', 0, 4);
           if (header === '89504e47') mimeType = 'image/png';
@@ -716,14 +735,6 @@ If information is not clearly visible, use "Unknown" rather than guessing, but p
         console.error('Failed to process image data:', error);
         return res.status(400).json({ error: "Invalid image data" });
       }
-
-      res.set({
-        'Content-Type': mimeType,
-        'Content-Length': buffer.length,
-        'Cache-Control': 'public, max-age=31536000' // Cache for 1 year
-      });
-
-      res.send(buffer);
     } catch (error) {
       console.error('Failed to get card image:', error);
       res.status(500).json({ error: 'Failed to fetch image' });
