@@ -100,42 +100,7 @@ export function PriceAnalysis({ pricing, onExport, onReset, className }: PriceAn
           </p>
         </div>
 
-        {/* Inventory Notice */}
-        <div className="p-4 bg-green-50 rounded-lg border border-green-200 mb-6">
-          <div className="flex items-center space-x-2">
-            <TrendingUp className="text-green-600" size={16} />
-            <span className="font-medium text-green-900">Card listed for sale</span>
-          </div>
-          <p className="text-sm text-green-700 mt-1">
-            This card has been automatically added to your seller inventory and listed at market price.
-          </p>
-        </div>
 
-        {/* Action Buttons */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-          <Link href="/manage">
-            <Button className="w-full bg-blue-600 text-white hover:bg-blue-700">
-              <TrendingUp size={16} className="mr-2" />
-              View in Seller Dashboard
-            </Button>
-          </Link>
-          <Button 
-            onClick={onExport}
-            variant="outline"
-            className="w-full"
-          >
-            <Download size={16} className="mr-2" />
-            Export Report
-          </Button>
-          <Button 
-            onClick={onReset}
-            variant="outline"
-            className="w-full"
-          >
-            <RotateCcw size={16} className="mr-2" />
-            Analyze Another
-          </Button>
-        </div>
       </CardContent>
     </Card>
   );
