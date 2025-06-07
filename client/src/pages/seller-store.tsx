@@ -81,8 +81,8 @@ export default function SellerStore() {
           <Store className="h-16 w-16 text-gray-300 mx-auto mb-4" />
           <h2 className="text-2xl font-bold text-gray-900 mb-2">Seller Not Found</h2>
           <p className="text-gray-600 mb-4">The seller you're looking for doesn't exist.</p>
-          <Link href="/marketplace">
-            <Button>Back to Marketplace</Button>
+          <Link href="/">
+            <Button>Back to Home</Button>
           </Link>
         </div>
       </div>
@@ -97,7 +97,7 @@ export default function SellerStore() {
       {/* Mobile Header */}
       <div className="lg:hidden bg-white border-b border-gray-200 p-4">
         <div className="flex items-center space-x-3">
-          <Link href="/marketplace">
+          <Link href="/">
             <Button variant="ghost" size="sm" className="p-2">
               <ArrowLeft className="h-5 w-5" />
             </Button>
@@ -109,10 +109,10 @@ export default function SellerStore() {
       <div className="max-w-7xl mx-auto px-4 lg:px-8 py-6 lg:py-12">
         {/* Desktop Back Button */}
         <div className="hidden lg:block mb-6">
-          <Link href="/marketplace">
+          <Link href="/">
             <Button variant="ghost" className="hover:bg-gray-100">
               <ArrowLeft className="h-4 w-4 mr-2" />
-              Back to Marketplace
+              Back to Home
             </Button>
           </Link>
         </div>
