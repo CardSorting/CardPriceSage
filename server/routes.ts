@@ -294,8 +294,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const currentProductId = req.query.currentProductId;
       const userId = req.user?.id;
       
-      // Get all available cards for recommendations
-      const allCards = await storage.getAllMarketplaceCards();
+      // Get only cards listed for sale in the marketplace
+      const allCards = await storage.getMarketplaceListedCards();
       const userCards = userId ? await storage.getUserCards(userId) : [];
       
       // Get current product info to filter by same game
