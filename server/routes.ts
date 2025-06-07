@@ -584,10 +584,10 @@ If information is not clearly visible, use "Unknown" rather than guessing, but p
         condition: cardData.condition,
         game: cardData.game,
         language: cardData.language,
-        currentPrice: Math.round(priceData.current * 100), // Convert dollars to cents for storage
+        currentPrice: priceData.current, // Store dollars as-is
         priceRange: {
-          low: Math.round(priceData.range.low * 100),
-          high: Math.round(priceData.range.high * 100)
+          low: priceData.range.low,
+          high: priceData.range.high
         },
         confidence: priceData.confidence,
         priceSources: priceData.sources,
@@ -612,8 +612,8 @@ If information is not clearly visible, use "Unknown" rather than guessing, but p
           // Update existing card quantity
           const updatedCard = await storage.updateUserCard(existingCard.id, {
             quantity: existingCard.quantity + 1,
-            estimatedValue: Math.round(priceData.current * 100), // Convert dollars to cents
-            salePrice: Math.round(priceData.current * 100),
+            estimatedValue: priceData.current, // Store dollars as-is
+            salePrice: priceData.current,
             personalNotes: `${existingCard.personalNotes || ''}\nScanned again on ${new Date().toLocaleDateString()}`
           });
           console.log(`Card quantity updated: ${cardData.name} now has ${updatedCard.quantity} copies`);
@@ -625,10 +625,10 @@ If information is not clearly visible, use "Unknown" rather than guessing, but p
             cardNumber: cardData.number,
             condition: cardData.condition,
             quantity: 1,
-            estimatedValue: Math.round(priceData.current * 100), // Convert dollars to cents
+            estimatedValue: priceData.current, // Store dollars as-is
             forTrade: false,
             forSale: false, // Cards start in inventory, require manual listing
-            salePrice: Math.round(priceData.current * 100), // Set estimated sale price
+            salePrice: priceData.current, // Set estimated sale price
             cardImage: base64Image,
             description: `${cardData.set} - ${cardData.rarity}`,
             personalNotes: `Scanned and added to inventory on ${new Date().toLocaleDateString()}`,
