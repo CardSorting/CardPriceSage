@@ -95,8 +95,9 @@ const reviewSchema = z.object({
 });
 
 export default function ProductDetails() {
-  const [, params] = useRoute('/product/:id');
-  const productId = params?.id;
+  const [, productParams] = useRoute('/product/:id');
+  const [, manageParams] = useRoute('/manage/product/:id');
+  const productId = productParams?.id || manageParams?.id;
   const queryClient = useQueryClient();
   const { toast } = useToast();
   const [quantity, setQuantity] = useState(1);
@@ -115,6 +116,15 @@ export default function ProductDetails() {
   const { data: product, isLoading, error } = useQuery<ProductDetailsData>({
     queryKey: [`/api/marketplace/product/${productId}`],
     enabled: !!productId
+  });
+
+  // Debug logging
+  console.log('ProductDetails Debug:', {
+    productId,
+    product,
+    isLoading,
+    error,
+    hasProductId: !!productId
   });
 
   // Fetch reviews for this card
