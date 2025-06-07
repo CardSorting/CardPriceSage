@@ -288,6 +288,37 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Get personalized recommendations
+  app.get("/api/recommendations", async (req, res) => {
+    try {
+      const currentProductId = req.query.currentProductId;
+      const userId = req.user?.id;
+      
+      // Get all available cards for recommendations
+      const allCards = await storage.getUserCards("all");
+      const userCards = userId ? await storage.getUserCards(userId) : [];
+      
+      // Filter out current product and user's existing cards
+      const availableCards = allCards.filter(card => 
+        card.id?.toString() !== currentProductId?.toString() &&
+        !userCards.some(userCard => userCard.id === card.id)
+      );
+
+      // Generate recommendations based on different criteria
+      const recommendations = {
+        forYou: generateForYouRecommendations(availableCards, userCards),
+        trending: generateTrendingRecommendations(availableCards),
+        similarCollectors: generateSimilarCollectorRecommendations(availableCards, userCards),
+        priceAlerts: generatePriceAlertRecommendations(availableCards)
+      };
+
+      res.json(recommendations);
+    } catch (error) {
+      console.error("Error generating recommendations:", error);
+      res.status(500).json({ error: "Failed to generate recommendations" });
+    }
+  });
+
   // Card analysis endpoint with authentication
   app.post("/api/claude/chat", isAuthenticated, upload.single('image'), async (req: any, res) => {
     try {
@@ -1373,33 +1404,3 @@ function generatePriceAlertRecommendations(availableCards: any[]) {
     .slice(0, 4);
 }
 
-  // Get personalized recommendations
-  app.get("/api/recommendations", async (req, res) => {
-    try {
-      const currentProductId = req.query.currentProductId;
-      const userId = req.user?.id;
-      
-      // Get all available cards for recommendations
-      const allCards = await storage.getUserCards("all");
-      const userCards = userId ? await storage.getUserCards(userId) : [];
-      
-      // Filter out current product and user's existing cards
-      const availableCards = allCards.filter(card => 
-        card.id?.toString() !== currentProductId?.toString() &&
-        !userCards.some(userCard => userCard.id === card.id)
-      );
-
-      // Generate recommendations based on different criteria
-      const recommendations = {
-        forYou: generateForYouRecommendations(availableCards, userCards),
-        trending: generateTrendingRecommendations(availableCards),
-        similarCollectors: generateSimilarCollectorRecommendations(availableCards, userCards),
-        priceAlerts: generatePriceAlertRecommendations(availableCards)
-      };
-
-      res.json(recommendations);
-    } catch (error) {
-      console.error("Error generating recommendations:", error);
-      res.status(500).json({ error: "Failed to generate recommendations" });
-    }
-  });

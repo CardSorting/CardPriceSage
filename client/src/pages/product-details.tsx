@@ -38,6 +38,7 @@ import { Badge } from '@/components/ui/badge';
 import { Card, CardContent } from '@/components/ui/card';
 import { Separator } from '@/components/ui/separator';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { RecommendationSidebar } from '@/components/recommendation-sidebar';
 
 interface ProductDetailsData {
   id: number;
@@ -69,6 +70,7 @@ export default function ProductDetails() {
   const [addedToCart, setAddedToCart] = useState(false);
   const [viewCount] = useState(Math.floor(Math.random() * 50) + 10);
   const [recentViews] = useState(Math.floor(Math.random() * 10) + 2);
+  const [showRecommendations, setShowRecommendations] = useState(false);
   const imageRef = useRef<HTMLDivElement>(null);
 
   const { data: product, isLoading, error } = useQuery<ProductDetailsData>({
@@ -222,6 +224,14 @@ export default function ProductDetails() {
                 <span>{viewCount} viewing</span>
               </div>
               <div className="flex items-center space-x-2">
+                <Button 
+                  variant="ghost" 
+                  size="sm" 
+                  className="rounded-full hover:bg-gray-100 transition-all duration-200"
+                  onClick={() => setShowRecommendations(!showRecommendations)}
+                >
+                  <Sparkles className="h-4 w-4" />
+                </Button>
                 <Button 
                   variant="ghost" 
                   size="sm" 
@@ -955,7 +965,12 @@ export default function ProductDetails() {
         </div>
       </div>
 
-
+      {/* Recommendation Sidebar */}
+      <RecommendationSidebar 
+        currentProductId={product.id}
+        isOpen={showRecommendations}
+        onClose={() => setShowRecommendations(false)}
+      />
     </div>
   );
 }
