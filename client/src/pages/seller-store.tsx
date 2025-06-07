@@ -154,7 +154,6 @@ export default function SellerStore() {
   };
 
   const uniqueGames = Array.from(new Set(sellerCards.map(card => card.game)));
-  const uniqueConditions = Array.from(new Set(sellerCards.map(card => card.condition)));
 
   return (
     <div className="min-h-screen bg-gray-50 dark:bg-gray-900">
