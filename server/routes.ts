@@ -436,8 +436,8 @@ async function searchTCGPlayerPrices(cardData: any) {
     // Extract pricing from enhanced results
     for (const result of searchResults) {
       console.log(`Checking result: ${result.description}`);
-      if (result.description?.includes('Market $')) {
-        const marketPriceMatch = result.description.match(/Market \$?([\d,]*\.?\d+)/i);
+      if (result.description?.includes('Market Price:')) {
+        const marketPriceMatch = result.description.match(/Market Price:\s*\$?([\d,]*\.?\d+)/i);
         
         if (marketPriceMatch) {
           const marketPrice = parseFloat(marketPriceMatch[1].replace(/,/g, ''));
