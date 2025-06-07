@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { useLocation } from 'wouter';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '@/hooks/useAuth';
@@ -101,34 +101,8 @@ function SellerDashboard() {
     return VALID_SECTIONS.includes(section) ? section : 'unsorted';
   };
 
-  const [activeSection, setActiveSection] = useState(getCurrentSection());
+  const activeSection = getCurrentSection();
   const [expandedSections, setExpandedSections] = useState<Set<string>>(new Set(['inventory']));
-
-  // Fetch user cards
-  const { data: userCards = [], isLoading } = useQuery<UserCard[]>({
-    queryKey: ['/api/cards'],
-    enabled: isAuthenticated
-  });
-
-  // Toggle listing mutation
-  const toggleListingMutation = useMutation({
-    mutationFn: async ({ cardId, forSale }: { cardId: number; forSale: boolean }) => {
-      const response = await fetch(`/api/cards/${cardId}`, {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ forSale })
-      });
-      if (!response.ok) throw new Error('Failed to update listing status');
-      return response.json();
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['/api/cards'] });
-      toast({ title: 'Success', description: 'Listing status updated' });
-    },
-    onError: () => {
-      toast({ title: 'Error', description: 'Failed to update listing status', variant: 'destructive' });
-    }
-  });
 
   // Navigation handlers
   const handleNavigation = (sectionId: string) => {
@@ -137,7 +111,6 @@ function SellerDashboard() {
       setSidebarOpen(false);
       return;
     }
-    setActiveSection(sectionId);
     navigate(`/manage/${sectionId}`);
     setSidebarOpen(false);
   };
@@ -152,48 +125,68 @@ function SellerDashboard() {
     setExpandedSections(newExpanded);
   };
 
-  const handleQuickToggleListing = (cardId: number, forSale: boolean) => {
-    toggleListingMutation.mutate({ cardId, forSale });
-  };
+  // Fetch user cards
+  const { data: userCards = [], isLoading } = useQuery<UserCard[]>({
+    queryKey: ['/api/cards'],
+    enabled: isAuthenticated
+  });
 
-  // Separate cards by status for metrics and display
-  const unsortedCards = (userCards as UserCard[]).filter(card => !card.game || card.game === '' || card.game === 'Unknown');
-  const sortedCards = (userCards as UserCard[]).filter(card => card.game && card.game !== '' && card.game !== 'Unknown');
-  const listedCards = (userCards as UserCard[]).filter(card => card.forSale);
+  // Quick toggle listing mutation
+  const { mutate: handleQuickToggleListing } = useMutation({
+    mutationFn: async (cardId: number) => {
+      const card = userCards.find(c => c.id === cardId);
+      if (!card) throw new Error('Card not found');
+      
+      const response = await fetch(`/api/cards/${cardId}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ forSale: !card.forSale })
+      });
+      
+      if (!response.ok) throw new Error('Failed to update card');
+      return response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/cards'] });
+      toast({ 
+        title: "Success", 
+        description: "Card listing status updated" 
+      });
+    },
+    onError: (error) => {
+      toast({ 
+        title: "Error", 
+        description: "Failed to update card listing",
+        variant: "destructive" 
+      });
+    }
+  });
 
-  // Calculate metrics from real data (prices stored in cents, convert to dollars)
+  // Calculate metrics
   const metrics = {
-    totalCards: (userCards as UserCard[]).reduce((sum, card) => sum + card.quantity, 0),
-    totalValue: (userCards as UserCard[]).reduce((sum, card) => sum + ((card.estimatedValue || 0) / 100) * card.quantity, 0),
-    unsortedCards: unsortedCards.length,
-    sortedCards: sortedCards.length,
-    forSaleCards: listedCards.reduce((sum, card) => sum + card.quantity, 0),
-    forSaleValue: listedCards.reduce((sum, card) => sum + (((card.salePrice || card.estimatedValue || 0) / 100) * card.quantity), 0),
-    lowStockCards: (userCards as UserCard[]).filter(card => card.quantity <= 2).length,
-    games: Array.from(new Set(sortedCards.map(card => card.game))).filter(Boolean).length
+    totalCards: userCards.length,
+    totalValue: userCards.reduce((sum, card) => sum + (card.estimatedValue || 0), 0),
+    forSaleCards: userCards.filter(card => card.forSale).length,
+    lowStockCards: userCards.filter(card => card.quantity <= 1).length,
   };
 
   if (!isAuthenticated) {
     return (
-      <div className="min-h-screen flex items-center justify-center p-4">
-        <Card className="w-full max-w-md">
-          <CardContent className="text-center py-12">
-            <Package className="h-12 w-12 mx-auto text-gray-400 mb-4" />
-            <h3 className="text-lg font-medium mb-2">Authentication Required</h3>
-            <p className="text-muted-foreground mb-4">Please log in to access your seller dashboard</p>
-            <Button>Log In</Button>
-          </CardContent>
-        </Card>
+      <div className="min-h-screen flex items-center justify-center">
+        <div className="text-center">
+          <h1 className="text-2xl font-bold mb-4">Please sign in</h1>
+          <p className="text-gray-600">You need to be signed in to access the seller dashboard.</p>
+        </div>
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-gray-50 dark:bg-gray-900">
+    <div className="min-h-screen bg-white dark:bg-black">
       <div className="flex h-screen">
         {/* Desktop Sidebar */}
-        <div className="hidden lg:flex w-64 bg-white dark:bg-gray-800 border-r border-gray-200 dark:border-gray-700">
-          <DesktopSidebar
+        <div className="hidden lg:flex w-64 bg-white dark:bg-gray-900 border-r border-gray-200 dark:border-gray-700">
+          <SellerSidebar
             navigationItems={navigationItems}
             activeSection={activeSection}
             expandedSections={expandedSections}
@@ -206,7 +199,7 @@ function SellerDashboard() {
         {/* Mobile Sidebar */}
         <Sheet open={sidebarOpen} onOpenChange={setSidebarOpen}>
           <SheetContent side="left" className="p-0 w-64">
-            <MobileSidebar
+            <SellerSidebar
               navigationItems={navigationItems}
               activeSection={activeSection}
               expandedSections={expandedSections}
@@ -219,82 +212,101 @@ function SellerDashboard() {
 
         {/* Main Content */}
         <div className="flex-1 flex flex-col overflow-hidden">
-          {/* Header */}
-          <div className="bg-white dark:bg-gray-800 shadow-sm border-b border-gray-200 dark:border-gray-700 p-4">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center space-x-4">
-                <Sheet>
-                  <SheetTrigger asChild>
-                    <Button variant="ghost" size="sm" className="lg:hidden">
-                      <Menu className="h-5 w-5" />
-                    </Button>
-                  </SheetTrigger>
-                </Sheet>
-                <div>
-                  <h1 className="text-xl font-semibold text-gray-900 dark:text-gray-100">
+          {/* Apple-style Header */}
+          <div className="sticky top-0 z-50 bg-white/80 dark:bg-black/80 backdrop-blur-xl border-b border-gray-200 dark:border-gray-800">
+            <div className="px-4 sm:px-6 lg:px-8">
+              <div className="flex items-center justify-between h-16">
+                <div className="flex items-center space-x-4">
+                  <Button variant="ghost" size="sm" className="lg:hidden" onClick={() => setSidebarOpen(true)}>
+                    <Menu className="h-5 w-5" />
+                  </Button>
+                  <h1 className="text-2xl font-semibold text-gray-900 dark:text-white">
                     {getSectionTitle(activeSection)}
                   </h1>
-                  <p className="text-sm text-gray-500">Seller Dashboard</p>
+                </div>
+                <div className="flex items-center space-x-3">
+                  {activeSection !== 'settings' && (
+                    <div className="flex items-center space-x-2">
+                      <Button
+                        variant={viewMode === 'grid' ? 'default' : 'outline'}
+                        size="sm"
+                        onClick={() => setViewMode('grid')}
+                        className="h-8"
+                      >
+                        <Grid3X3 className="h-4 w-4" />
+                      </Button>
+                      <Button
+                        variant={viewMode === 'list' ? 'default' : 'outline'}
+                        size="sm"
+                        onClick={() => setViewMode('list')}
+                        className="h-8"
+                      >
+                        <List className="h-4 w-4" />
+                      </Button>
+                    </div>
+                  )}
                 </div>
               </div>
             </div>
           </div>
 
-          {/* Content */}
-          <div className="flex-1 overflow-auto p-6">
-            {/* Metrics Cards */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
-              <Card>
-                <div className="p-4">
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <p className="text-xs text-gray-500">Total Cards</p>
-                      <p className="text-lg font-bold">{metrics.totalCards}</p>
+          {/* Content Area */}
+          <div className="flex-1 overflow-auto">
+            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+              {/* Metrics Cards */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+                <Card className="border-0 shadow-sm bg-gradient-to-r from-blue-50 to-blue-100 dark:from-blue-900/20 dark:to-blue-800/20">
+                  <div className="p-4">
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <p className="text-xs font-medium text-blue-600 dark:text-blue-400">Total Cards</p>
+                        <p className="text-2xl font-bold text-blue-900 dark:text-blue-100">{metrics.totalCards}</p>
+                      </div>
+                      <Package className="h-8 w-8 text-blue-600" />
                     </div>
-                    <Package className="h-6 w-6 text-blue-600" />
                   </div>
-                </div>
-              </Card>
-              
-              <Card>
-                <div className="p-4">
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <p className="text-xs text-gray-500">Total Value</p>
-                      <p className="text-lg font-bold text-green-600">${metrics.totalValue.toFixed(2)}</p>
+                </Card>
+                
+                <Card className="border-0 shadow-sm bg-gradient-to-r from-green-50 to-green-100 dark:from-green-900/20 dark:to-green-800/20">
+                  <div className="p-4">
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <p className="text-xs font-medium text-green-600 dark:text-green-400">Total Value</p>
+                        <p className="text-2xl font-bold text-green-900 dark:text-green-100">${metrics.totalValue.toFixed(2)}</p>
+                      </div>
+                      <Package className="h-8 w-8 text-green-600" />
                     </div>
-                    <Package className="h-6 w-6 text-green-600" />
                   </div>
-                </div>
-              </Card>
-              
-              <Card>
-                <div className="p-4">
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <p className="text-xs text-gray-500">Active Listings</p>
-                      <p className="text-lg font-bold text-blue-600">{metrics.forSaleCards}</p>
+                </Card>
+                
+                <Card className="border-0 shadow-sm bg-gradient-to-r from-purple-50 to-purple-100 dark:from-purple-900/20 dark:to-purple-800/20">
+                  <div className="p-4">
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <p className="text-xs font-medium text-purple-600 dark:text-purple-400">Active Listings</p>
+                        <p className="text-2xl font-bold text-purple-900 dark:text-purple-100">{metrics.forSaleCards}</p>
+                      </div>
+                      <ShoppingCart className="h-8 w-8 text-purple-600" />
                     </div>
-                    <ShoppingCart className="h-6 w-6 text-blue-600" />
                   </div>
-                </div>
-              </Card>
-              
-              <Card>
-                <div className="p-4">
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <p className="text-xs text-gray-500">Low Stock</p>
-                      <p className="text-lg font-bold text-red-600">{metrics.lowStockCards}</p>
+                </Card>
+                
+                <Card className="border-0 shadow-sm bg-gradient-to-r from-red-50 to-red-100 dark:from-red-900/20 dark:to-red-800/20">
+                  <div className="p-4">
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <p className="text-xs font-medium text-red-600 dark:text-red-400">Low Stock</p>
+                        <p className="text-2xl font-bold text-red-900 dark:text-red-100">{metrics.lowStockCards}</p>
+                      </div>
+                      <AlertTriangle className="h-8 w-8 text-red-600" />
                     </div>
-                    <AlertTriangle className="h-6 w-6 text-red-600" />
                   </div>
-                </div>
-              </Card>
-            </div>
+                </Card>
+              </div>
 
-            {/* Section Content */}
-            {renderSectionContent(activeSection, userCards as UserCard[], metrics, isLoading, viewMode, setViewMode, handleQuickToggleListing)}
+              {/* Section Content */}
+              {renderSectionContent(activeSection, userCards, metrics, isLoading, viewMode, handleQuickToggleListing)}
+            </div>
           </div>
         </div>
       </div>
@@ -302,7 +314,8 @@ function SellerDashboard() {
   );
 }
 
-function MobileSidebar({
+// Seller Sidebar Component
+function SellerSidebar({
   navigationItems,
   activeSection,
   expandedSections,
@@ -335,7 +348,7 @@ function MobileSidebar({
         {navigationItems.map((section) => {
           const IconComponent = section.icon;
           const isExpanded = expandedSections.has(section.id);
-          const hasActiveChild = section.children?.some(child => child.id === activeSection);
+          const hasActiveChild = section.children?.some((child: any) => child.id === activeSection);
 
           return (
             <div key={section.id}>
@@ -366,7 +379,7 @@ function MobileSidebar({
 
               {isExpanded && section.children && (
                 <div className="ml-6 mt-2 space-y-1">
-                  {section.children.map((child) => {
+                  {section.children.map((child: any) => {
                     const ChildIcon = child.icon;
                     return (
                       <Button
@@ -390,11 +403,242 @@ function MobileSidebar({
   );
 }
 
-function DesktopSidebar(props: Parameters<typeof MobileSidebar>[0]) {
-  return <MobileSidebar {...props} />;
+// Helper function to render section-specific content
+function renderSectionContent(
+  activeSection: string, 
+  userCards: UserCard[], 
+  metrics: any, 
+  isLoading: boolean, 
+  viewMode: 'grid' | 'list', 
+  handleQuickToggleListing: (cardId: number) => void
+) {
+  if (isLoading) {
+    return (
+      <div className="flex items-center justify-center h-64">
+        <div className="text-center">
+          <div className="text-lg text-gray-600 dark:text-gray-400">Loading...</div>
+        </div>
+      </div>
+    );
+  }
+
+  switch (activeSection) {
+    case 'unsorted':
+      return <UnsortedCardsContent cards={userCards} viewMode={viewMode} onToggleListing={handleQuickToggleListing} />;
+    case 'games':
+      return <GamesRedirectContent />;
+    case 'listings':
+      return <ActiveListingsContent cards={userCards} viewMode={viewMode} onToggleListing={handleQuickToggleListing} />;
+    case 'orders':
+      return <OrdersContent />;
+    case 'settings':
+      return <SettingsContent />;
+    default:
+      return <UnsortedCardsContent cards={userCards} viewMode={viewMode} onToggleListing={handleQuickToggleListing} />;
+  }
 }
 
-// Helper functions
+// Content Components
+function UnsortedCardsContent({ 
+  cards, 
+  viewMode, 
+  onToggleListing 
+}: { 
+  cards: UserCard[]; 
+  viewMode: 'grid' | 'list'; 
+  onToggleListing: (cardId: number) => void;
+}) {
+  const unsortedCards = cards.filter(card => !card.game || card.game === '' || card.game === 'Unknown');
+
+  if (unsortedCards.length === 0) {
+    return (
+      <div className="text-center py-12">
+        <AlertTriangle className="h-12 w-12 text-gray-400 mx-auto mb-4" />
+        <h3 className="text-lg font-medium text-gray-900 dark:text-gray-100 mb-2">No Unsorted Cards</h3>
+        <p className="text-gray-500">All your cards have been properly categorized.</p>
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-4">
+      <div className="flex justify-between items-center">
+        <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-100">
+          Unsorted Cards ({unsortedCards.length})
+        </h2>
+      </div>
+      <CardGrid cards={unsortedCards} viewMode={viewMode} onToggleListing={onToggleListing} />
+    </div>
+  );
+}
+
+function GamesRedirectContent() {
+  return (
+    <div className="text-center py-12">
+      <Package className="h-12 w-12 text-blue-600 mx-auto mb-4" />
+      <h3 className="text-lg font-medium text-gray-900 dark:text-gray-100 mb-2">Game Collections</h3>
+      <p className="text-gray-500 mb-4">View and manage your cards organized by game.</p>
+      <Link href="/games">
+        <Button className="inline-flex items-center space-x-2">
+          <span>View Game Collections</span>
+          <ArrowRight className="h-4 w-4" />
+        </Button>
+      </Link>
+    </div>
+  );
+}
+
+function ActiveListingsContent({ 
+  cards, 
+  viewMode, 
+  onToggleListing 
+}: { 
+  cards: UserCard[]; 
+  viewMode: 'grid' | 'list'; 
+  onToggleListing: (cardId: number) => void;
+}) {
+  const listedCards = cards.filter(card => card.forSale);
+
+  if (listedCards.length === 0) {
+    return (
+      <div className="text-center py-12">
+        <ShoppingCart className="h-12 w-12 text-gray-400 mx-auto mb-4" />
+        <h3 className="text-lg font-medium text-gray-900 dark:text-gray-100 mb-2">No Active Listings</h3>
+        <p className="text-gray-500">You haven't listed any cards for sale yet.</p>
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-4">
+      <div className="flex justify-between items-center">
+        <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-100">
+          Active Listings ({listedCards.length})
+        </h2>
+      </div>
+      <CardGrid cards={listedCards} viewMode={viewMode} onToggleListing={onToggleListing} />
+    </div>
+  );
+}
+
+function OrdersContent() {
+  return (
+    <div className="text-center py-12">
+      <ShoppingCart className="h-12 w-12 text-gray-400 mx-auto mb-4" />
+      <h3 className="text-lg font-medium text-gray-900 dark:text-gray-100 mb-2">Orders</h3>
+      <p className="text-gray-500">Order management functionality coming soon.</p>
+    </div>
+  );
+}
+
+function SettingsContent() {
+  return (
+    <div className="text-center py-12">
+      <Settings className="h-12 w-12 text-gray-400 mx-auto mb-4" />
+      <h3 className="text-lg font-medium text-gray-900 dark:text-gray-100 mb-2">Settings</h3>
+      <p className="text-gray-500">Settings panel coming soon.</p>
+    </div>
+  );
+}
+
+function CardGrid({ 
+  cards, 
+  viewMode, 
+  onToggleListing 
+}: { 
+  cards: UserCard[]; 
+  viewMode: 'grid' | 'list'; 
+  onToggleListing: (cardId: number) => void;
+}) {
+  if (viewMode === 'grid') {
+    return (
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+        {cards.map((card) => (
+          <Card key={card.id} className="hover:shadow-lg transition-shadow duration-200 border-0 shadow-sm">
+            <CardContent className="p-4">
+              <div className="space-y-3">
+                <div>
+                  <h3 className="font-medium text-gray-900 dark:text-gray-100 truncate">
+                    {card.cardName}
+                  </h3>
+                  <p className="text-sm text-gray-500">
+                    {card.setName || 'Unknown Set'} • {card.game || 'Unknown Game'}
+                  </p>
+                </div>
+                
+                <div className="flex items-center justify-between">
+                  <div>
+                    <p className="text-xs text-gray-500">Value</p>
+                    <p className="font-semibold text-green-600">
+                      ${card.estimatedValue?.toFixed(2) || '0.00'}
+                    </p>
+                  </div>
+                  <div className="text-right">
+                    <p className="text-xs text-gray-500">Qty</p>
+                    <p className="font-semibold">{card.quantity}</p>
+                  </div>
+                </div>
+                
+                <div className="flex items-center justify-between">
+                  <Badge variant={card.condition === 'Near Mint' ? 'default' : 'secondary'} className="text-xs">
+                    {card.condition}
+                  </Badge>
+                  <Button
+                    size="sm"
+                    variant={card.forSale ? "default" : "outline"}
+                    onClick={() => onToggleListing(card.id)}
+                    className="h-7 px-3 text-xs"
+                  >
+                    {card.forSale ? 'Listed' : 'List'}
+                  </Button>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+        ))}
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-2">
+      {cards.map((card) => (
+        <Card key={card.id} className="border-0 shadow-sm">
+          <CardContent className="p-4">
+            <div className="flex items-center justify-between">
+              <div className="flex-1 min-w-0">
+                <h3 className="font-medium text-gray-900 dark:text-gray-100 truncate">
+                  {card.cardName}
+                </h3>
+                <p className="text-sm text-gray-500">
+                  {card.setName || 'Unknown Set'} • {card.game || 'Unknown Game'} • Qty: {card.quantity}
+                </p>
+              </div>
+              <div className="flex items-center space-x-4">
+                <Badge variant={card.condition === 'Near Mint' ? 'default' : 'secondary'}>
+                  {card.condition}
+                </Badge>
+                <div className="text-right">
+                  <p className="font-semibold text-green-600">
+                    ${card.estimatedValue?.toFixed(2) || '0.00'}
+                  </p>
+                </div>
+                <Button
+                  size="sm"
+                  variant={card.forSale ? "default" : "outline"}
+                  onClick={() => onToggleListing(card.id)}
+                >
+                  {card.forSale ? 'Listed' : 'List'}
+                </Button>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+      ))}
+    </div>
+  );
+}
+
 function getSectionTitle(section: string): string {
   const titles: Record<string, string> = {
     unsorted: 'Unsorted Cards',
@@ -403,372 +647,7 @@ function getSectionTitle(section: string): string {
     orders: 'Orders',
     settings: 'Settings'
   };
-  return titles[section] || 'Unsorted Cards';
-}
-
-function renderSectionContent(
-  section: string, 
-  cards: UserCard[], 
-  metrics: any, 
-  isLoading: boolean,
-  viewMode: 'grid' | 'list',
-  setViewMode: (mode: 'grid' | 'list') => void,
-  handleQuickToggleListing: (cardId: number, forSale: boolean) => void
-) {
-  if (isLoading) {
-    return (
-      <div className="flex items-center justify-center py-12">
-        <div className="text-center">
-          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600 mx-auto mb-4"></div>
-          <div className="text-sm text-gray-500">Loading...</div>
-        </div>
-      </div>
-    );
-  }
-
-  // Filter cards for each section
-  const unsortedCards = cards.filter(card => !card.game || card.game === '' || card.game === 'Unknown');
-  const sortedCards = cards.filter(card => card.game && card.game !== '' && card.game !== 'Unknown');
-  const listedCards = cards.filter(card => card.forSale);
-
-  switch (section) {
-    case 'unsorted':
-      return <UnsortedCardsContent cards={unsortedCards} viewMode={viewMode} setViewMode={setViewMode} />;
-    case 'games':
-      return <GamesRedirectContent cards={sortedCards} />;
-    case 'listings':
-      return <ActiveListingsContent cards={listedCards} viewMode={viewMode} setViewMode={setViewMode} />;
-    case 'orders':
-      return <OrdersContent cards={cards} metrics={metrics} />;
-    case 'settings':
-      return <SettingsContent />;
-    default:
-      return <UnsortedCardsContent cards={unsortedCards} viewMode={viewMode} setViewMode={setViewMode} />;
-  }
-}
-
-// Section Components
-function UnsortedCardsContent({ cards, viewMode, setViewMode }: { 
-  cards: UserCard[]; 
-  viewMode: 'grid' | 'list';
-  setViewMode: (mode: 'grid' | 'list') => void;
-}) {
-  return (
-    <div className="space-y-4">
-      <div className="flex items-center justify-between">
-        <div>
-          <h2 className="text-lg font-semibold">Unsorted Cards ({cards.length})</h2>
-          <p className="text-sm text-gray-500">Cards that need game assignment</p>
-        </div>
-        <ViewModeToggle viewMode={viewMode} setViewMode={setViewMode} />
-      </div>
-
-      {cards.length === 0 ? (
-        <Card>
-          <CardContent className="text-center py-12">
-            <CheckCircle className="h-12 w-12 text-green-500 mx-auto mb-4" />
-            <h3 className="text-lg font-medium text-gray-900 dark:text-gray-100 mb-2">All cards sorted!</h3>
-            <p className="text-gray-500 dark:text-gray-400">
-              All your cards have been properly assigned to games.
-            </p>
-          </CardContent>
-        </Card>
-      ) : (
-        <CardGrid cards={cards} viewMode={viewMode} showSortingActions={true} />
-      )}
-    </div>
-  );
-}
-
-function GamesRedirectContent({ cards }: { cards: UserCard[] }) {
-  // Calculate game statistics for overview
-  const gameGroups = cards.reduce((groups, card) => {
-    const game = card.game || 'Unknown';
-    if (!groups[game]) groups[game] = [];
-    groups[game].push(card);
-    return groups;
-  }, {} as Record<string, UserCard[]>);
-
-  const gameStats = Object.entries(gameGroups).map(([game, gameCards]) => ({
-    game,
-    count: gameCards.length,
-    totalCards: gameCards.reduce((sum, card) => sum + card.quantity, 0),
-    totalValue: gameCards.reduce((sum, card) => sum + ((card.estimatedValue || 0) / 100) * card.quantity, 0)
-  })).sort((a, b) => b.totalValue - a.totalValue);
-
-  return (
-    <div className="space-y-6">
-      <div className="text-center py-8">
-        <Package className="h-16 w-16 text-blue-600 mx-auto mb-4" />
-        <h2 className="text-2xl font-bold text-gray-900 dark:text-gray-100 mb-2">
-          Game Collections Moved!
-        </h2>
-        <p className="text-gray-500 dark:text-gray-400 mb-6 max-w-md mx-auto">
-          For better performance, each game now has its own dedicated page. Browse your collection by game for faster loading.
-        </p>
-        <Link href="/games">
-          <Button size="lg" className="mb-4">
-            <ArrowRight className="h-5 w-5 mr-2" />
-            View Game Collections
-          </Button>
-        </Link>
-      </div>
-
-      {gameStats.length > 0 && (
-        <div className="space-y-4">
-          <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100">Quick Access</h3>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-            {gameStats.slice(0, 6).map((stat) => (
-              <Link key={stat.game} href={`/game/${encodeURIComponent(stat.game)}`}>
-                <Card className="hover:shadow-md transition-shadow cursor-pointer">
-                  <CardContent className="p-4">
-                    <div className="flex items-center justify-between">
-                      <div>
-                        <h4 className="font-medium text-gray-900 dark:text-gray-100">{stat.game}</h4>
-                        <p className="text-sm text-gray-500">{stat.totalCards} cards</p>
-                      </div>
-                      <div className="text-right">
-                        <p className="font-semibold text-green-600">${stat.totalValue.toFixed(2)}</p>
-                        <ArrowRight className="h-4 w-4 text-gray-400 ml-auto" />
-                      </div>
-                    </div>
-                  </CardContent>
-                </Card>
-              </Link>
-            ))}
-          </div>
-        </div>
-      )}
-    </div>
-  );
-}
-
-function ActiveListingsContent({ cards, viewMode, setViewMode }: { 
-  cards: UserCard[]; 
-  viewMode: 'grid' | 'list';
-  setViewMode: (mode: 'grid' | 'list') => void;
-}) {
-  const [gameFilter, setGameFilter] = useState<string>('all');
-  
-  const games = Array.from(new Set(cards.map(card => card.game).filter(Boolean)));
-  const filteredCards = gameFilter === 'all' ? cards : cards.filter(card => card.game === gameFilter);
-
-  return (
-    <div className="space-y-4">
-      <div className="flex items-center justify-between">
-        <div>
-          <h2 className="text-lg font-semibold">Active Listings ({filteredCards.length})</h2>
-          <p className="text-sm text-gray-500">Cards currently listed for sale</p>
-        </div>
-        <ViewModeToggle viewMode={viewMode} setViewMode={setViewMode} />
-      </div>
-
-      {games.length > 0 && (
-        <div className="flex items-center space-x-2">
-          <label className="text-sm font-medium">Filter by game:</label>
-          <select 
-            value={gameFilter} 
-            onChange={(e) => setGameFilter(e.target.value)}
-            className="px-3 py-1 border border-gray-300 rounded-md text-sm"
-          >
-            <option value="all">All Games ({cards.length})</option>
-            {games.map(game => (
-              <option key={game} value={game}>
-                {game} ({cards.filter(card => card.game === game).length})
-              </option>
-            ))}
-          </select>
-        </div>
-      )}
-
-      {filteredCards.length === 0 ? (
-        <Card>
-          <CardContent className="text-center py-12">
-            <ShoppingCart className="h-12 w-12 text-gray-400 mx-auto mb-4" />
-            <h3 className="text-lg font-medium text-gray-900 dark:text-gray-100 mb-2">No active listings</h3>
-            <p className="text-gray-500 dark:text-gray-400">
-              {gameFilter === 'all' ? 
-                'Start by listing some cards for sale from your inventory.' :
-                `No ${gameFilter} cards are currently listed for sale.`
-              }
-            </p>
-          </CardContent>
-        </Card>
-      ) : (
-        <CardGrid cards={filteredCards} viewMode={viewMode} showListingActions={true} />
-      )}
-    </div>
-  );
-}
-
-// Helper Components
-function ViewModeToggle({ viewMode, setViewMode }: {
-  viewMode: 'grid' | 'list';
-  setViewMode: (mode: 'grid' | 'list') => void;
-}) {
-  return (
-    <div className="flex items-center space-x-1 bg-gray-100 dark:bg-gray-700 rounded-lg p-1">
-      <Button
-        variant={viewMode === 'grid' ? 'default' : 'ghost'}
-        size="sm"
-        onClick={() => setViewMode('grid')}
-        className="h-8 w-8 p-0"
-      >
-        <Grid3X3 className="h-4 w-4" />
-      </Button>
-      <Button
-        variant={viewMode === 'list' ? 'default' : 'ghost'}
-        size="sm"
-        onClick={() => setViewMode('list')}
-        className="h-8 w-8 p-0"
-      >
-        <List className="h-4 w-4" />
-      </Button>
-    </div>
-  );
-}
-
-function CardGrid({ cards, viewMode, showSortingActions = false, showListingActions = false }: {
-  cards: UserCard[];
-  viewMode: 'grid' | 'list';
-  showSortingActions?: boolean;
-  showListingActions?: boolean;
-}) {
-  return (
-    <div className={`
-      ${viewMode === 'grid' 
-        ? 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4' 
-        : 'space-y-3'
-      }
-    `}>
-      {cards.map((card) => (
-        <Link key={card.id} href={`/manage/product/${card.id}`}>
-          <Card className="overflow-hidden hover:shadow-md transition-shadow cursor-pointer">
-            <CardContent className="p-4">
-              {viewMode === 'grid' ? (
-                <div className="space-y-4">
-                  {/* Card Image */}
-                  <div className="aspect-[3/4] bg-gray-100 rounded-lg overflow-hidden">
-                    <div className="w-full h-full bg-gray-200 dark:bg-gray-700 flex items-center justify-center">
-                      <Package className="h-8 w-8 text-gray-400" />
-                    </div>
-                  </div>
-
-                  {/* Card Details */}
-                  <div className="space-y-2">
-                    <h3 className="font-semibold text-sm truncate">{card.cardName}</h3>
-                    <p className="text-xs text-gray-500 truncate">{card.game || 'Unassigned'}</p>
-                    
-                    {/* Key Metrics Row */}
-                    <div className="flex items-center justify-between text-xs">
-                      <span className="text-gray-500">Qty: {card.quantity}</span>
-                      <span className="font-semibold text-green-600">
-                        ${((card.estimatedValue || 0) / 100).toFixed(2)}
-                      </span>
-                    </div>
-                    
-                    {/* Status */}
-                    <Badge variant={card.forSale ? "default" : "secondary"} className="text-xs">
-                      {card.forSale ? "Listed" : "Inventory"}
-                    </Badge>
-                  </div>
-                </div>
-              ) : (
-                // List View
-                <div className="flex items-center space-x-4">
-                  {/* Card Image */}
-                  <div className="w-12 h-16 bg-gray-200 dark:bg-gray-700 rounded flex-shrink-0 flex items-center justify-center">
-                    <Package className="h-6 w-6 text-gray-400" />
-                  </div>
-                  
-                  {/* Card Details */}
-                  <div className="flex-1 min-w-0">
-                    <div className="flex items-start justify-between">
-                      <div>
-                        <h3 className="font-medium text-gray-900 dark:text-gray-100">{card.cardName}</h3>
-                        <p className="text-sm text-gray-500">{card.game || 'Unassigned'} • {card.condition}</p>
-                      </div>
-                      <div className="text-right">
-                        <p className="text-lg font-semibold text-green-600">
-                          ${((card.estimatedValue || 0) / 100).toFixed(2)}
-                        </p>
-                        <p className="text-sm text-gray-500">Qty: {card.quantity}</p>
-                      </div>
-                    </div>
-                    
-                    {/* Status Row */}
-                    <div className="flex items-center space-x-2 mt-2">
-                      <Badge variant={card.forSale ? "default" : "secondary"}>
-                        {card.forSale ? `Listed $${((card.salePrice || 0) / 100).toFixed(2)}` : "Inventory"}
-                      </Badge>
-                      {card.quantity <= 2 && (
-                        <Badge variant="destructive">Low Stock</Badge>
-                      )}
-                      {showSortingActions && !card.game && (
-                        <Badge variant="outline" className="text-orange-600">
-                          Needs Sorting
-                        </Badge>
-                      )}
-                    </div>
-                  </div>
-                </div>
-              )}
-            </CardContent>
-          </Card>
-        </Link>
-      ))}
-    </div>
-  );
-}
-
-function OrdersContent({ cards, metrics }: { cards: UserCard[]; metrics: any }) {
-  const forSaleCards = cards.filter(card => card.forSale);
-  
-  return (
-    <div className="space-y-6">
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-base">Active Listings</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">{metrics.forSaleCards}</div>
-          </CardContent>
-        </Card>
-        
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-base">Listing Value</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">${metrics.forSaleValue.toFixed(2)}</div>
-          </CardContent>
-        </Card>
-      </div>
-
-      <Card>
-        <CardHeader>
-          <CardTitle>Recent Activity</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <p className="text-sm text-gray-500">No recent orders to display.</p>
-        </CardContent>
-      </Card>
-    </div>
-  );
-}
-
-function SettingsContent() {
-  return (
-    <Card>
-      <CardHeader>
-        <CardTitle>Settings</CardTitle>
-      </CardHeader>
-      <CardContent>
-        <p className="text-sm text-gray-500">Settings options will be available here.</p>
-      </CardContent>
-    </Card>
-  );
+  return titles[section] || 'Dashboard';
 }
 
 export default SellerDashboard;
