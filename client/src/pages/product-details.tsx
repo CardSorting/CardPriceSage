@@ -202,19 +202,51 @@ export default function ProductDetails() {
         </div>
       </div>
 
-      {/* Desktop Breadcrumb */}
-      <div className="hidden lg:block bg-white border-b">
+      {/* Enhanced Desktop Header */}
+      <div className="hidden lg:block bg-white/95 backdrop-blur-md border-b border-gray-100 sticky top-0 z-40 shadow-sm">
         <div className="max-w-7xl mx-auto px-8 py-4">
-          <nav className="flex items-center space-x-2 text-sm text-gray-600">
-            <Link href="/" className="hover:text-gray-900">Marketplace</Link>
-            <ChevronRight className="h-4 w-4" />
-            <span className="text-gray-900">{product.cardName}</span>
-          </nav>
+          <div className="flex items-center justify-between">
+            <nav className="flex items-center space-x-3 text-sm">
+              <Link href="/" className="flex items-center space-x-2 text-gray-600 hover:text-gray-900 transition-colors">
+                <ArrowLeft className="h-4 w-4" />
+                <span>Back to Marketplace</span>
+              </Link>
+              <ChevronRight className="h-4 w-4 text-gray-400" />
+              <span className="text-gray-900 font-medium">{product.cardName}</span>
+            </nav>
+            
+            <div className="flex items-center space-x-4">
+              <div className="flex items-center space-x-2 text-sm text-gray-500">
+                <Eye className="h-4 w-4" />
+                <span>{viewCount} viewing</span>
+              </div>
+              <div className="flex items-center space-x-2">
+                <Button 
+                  variant="ghost" 
+                  size="sm" 
+                  className="rounded-full hover:bg-gray-100 transition-all duration-200"
+                  onClick={() => {
+                    navigator.share?.({ url: window.location.href, title: product?.cardName });
+                  }}
+                >
+                  <Share2 className="h-4 w-4" />
+                </Button>
+                <Button 
+                  variant="ghost" 
+                  size="sm" 
+                  className="rounded-full hover:bg-gray-100 transition-all duration-200"
+                  onClick={() => setIsWishlisted(!isWishlisted)}
+                >
+                  <Heart className={`h-4 w-4 transition-all duration-300 ${isWishlisted ? 'fill-red-500 text-red-500' : 'text-gray-600'}`} />
+                </Button>
+              </div>
+            </div>
+          </div>
         </div>
       </div>
 
-      <div className="max-w-7xl mx-auto px-4 py-6 lg:px-8">
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-12">
+      <div className="max-w-7xl mx-auto px-4 py-6 lg:px-8 lg:py-8">
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-16">
           {/* Enhanced Product Images */}
           <div className="space-y-4">
             {/* Main Image with Native App Interactions */}
@@ -300,7 +332,7 @@ export default function ProductDetails() {
                   <button
                     key={index}
                     onClick={() => setSelectedImage(index)}
-                    className={`flex-shrink-0 w-20 h-28 rounded-xl border-2 overflow-hidden transition-all duration-200 hover:scale-105 ${
+                    className={`flex-shrink-0 w-20 h-28 rounded-2xl border-2 overflow-hidden transition-all duration-200 hover:scale-105 hover:shadow-lg ${
                       selectedImage === index 
                         ? 'border-blue-500 shadow-lg ring-2 ring-blue-200' 
                         : 'border-gray-200 hover:border-gray-300'
@@ -315,6 +347,31 @@ export default function ProductDetails() {
                 ))}
               </div>
             )}
+
+            {/* Desktop Quick Actions */}
+            <div className="hidden lg:block">
+              <div className="bg-white rounded-2xl p-6 shadow-sm border border-gray-100">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center space-x-4">
+                    <button
+                      onClick={() => setIsWishlisted(!isWishlisted)}
+                      className="flex items-center space-x-2 px-4 py-3 rounded-xl bg-gray-50 hover:bg-gray-100 transition-colors"
+                    >
+                      <Heart className={`h-5 w-5 ${isWishlisted ? 'fill-red-500 text-red-500' : 'text-gray-600'}`} />
+                      <span className="font-medium">Save</span>
+                    </button>
+                    <button className="flex items-center space-x-2 px-4 py-3 rounded-xl bg-gray-50 hover:bg-gray-100 transition-colors">
+                      <MessageCircle className="h-5 w-5 text-gray-600" />
+                      <span className="font-medium">Ask Seller</span>
+                    </button>
+                  </div>
+                  <div className="flex items-center space-x-2 text-sm text-gray-500">
+                    <TrendingUp className="h-4 w-4" />
+                    <span>Trending in {product.game}</span>
+                  </div>
+                </div>
+              </div>
+            </div>
 
             {/* Quick Actions Row */}
             <div className="lg:hidden flex items-center justify-between bg-white rounded-xl p-3 shadow-sm">
@@ -557,19 +614,19 @@ export default function ProductDetails() {
               </Button>
               
               {/* Quick Actions Row */}
-              <div className="grid grid-cols-2 gap-3 pt-2">
+              <div className="grid grid-cols-2 gap-3 pt-2 lg:grid-cols-1 lg:gap-4">
                 <Button 
                   variant="outline" 
-                  className="py-3 rounded-xl border-gray-200 hover:bg-gray-50 transition-all duration-200 active:scale-95"
+                  className="py-3 rounded-xl border-gray-200 hover:bg-gray-50 transition-all duration-200 active:scale-95 lg:py-4 lg:text-lg lg:font-semibold"
                 >
-                  <MessageCircle className="h-4 w-4 mr-2" />
+                  <MessageCircle className="h-4 w-4 mr-2 lg:h-5 lg:w-5" />
                   Ask Seller
                 </Button>
                 <Button 
                   variant="outline" 
-                  className="py-3 rounded-xl border-gray-200 hover:bg-gray-50 transition-all duration-200 active:scale-95"
+                  className="py-3 rounded-xl border-gray-200 hover:bg-gray-50 transition-all duration-200 active:scale-95 lg:py-4 lg:text-lg lg:font-semibold"
                 >
-                  <Globe className="h-4 w-4 mr-2" />
+                  <Globe className="h-4 w-4 mr-2 lg:h-5 lg:w-5" />
                   Make Offer
                 </Button>
               </div>
@@ -677,32 +734,26 @@ export default function ProductDetails() {
         </div>
 
         {/* Enhanced Product Details Tabs with Native Mobile Design */}
-        <div className="mt-8">
+        <div className="mt-8 lg:mt-12">
           <Tabs defaultValue="description" className="w-full">
-            <TabsList className="grid w-full grid-cols-3 bg-gray-100 rounded-2xl p-1 h-12">
+            <TabsList className="grid w-full grid-cols-2 bg-gray-100 rounded-2xl p-1 h-12 lg:h-14 lg:text-lg">
               <TabsTrigger 
                 value="description" 
-                className="rounded-xl data-[state=active]:bg-white data-[state=active]:shadow-sm font-semibold transition-all duration-200"
+                className="rounded-xl data-[state=active]:bg-white data-[state=active]:shadow-sm font-semibold transition-all duration-200 lg:py-4"
               >
                 Details
               </TabsTrigger>
               <TabsTrigger 
-                value="condition" 
-                className="rounded-xl data-[state=active]:bg-white data-[state=active]:shadow-sm font-semibold transition-all duration-200"
-              >
-                Condition
-              </TabsTrigger>
-              <TabsTrigger 
                 value="reviews" 
-                className="rounded-xl data-[state=active]:bg-white data-[state=active]:shadow-sm font-semibold transition-all duration-200"
+                className="rounded-xl data-[state=active]:bg-white data-[state=active]:shadow-sm font-semibold transition-all duration-200 lg:py-4"
               >
                 Reviews
               </TabsTrigger>
             </TabsList>
             
-            <TabsContent value="description" className="mt-6">
-              <div className="bg-white rounded-2xl p-6 shadow-sm border border-gray-100">
-                <div className="space-y-6">
+            <TabsContent value="description" className="mt-6 lg:mt-8">
+              <div className="bg-white rounded-2xl p-6 lg:p-8 shadow-sm border border-gray-100">
+                <div className="space-y-6 lg:space-y-8">
                   <div>
                     <h3 className="text-xl font-bold text-gray-900 mb-4">Product Details</h3>
                     {product.description && product.description !== 'Unknown - Common' ? (
@@ -762,68 +813,6 @@ export default function ProductDetails() {
                         <div className="font-semibold text-gray-900">{product.rarity}</div>
                       </div>
                     )}
-                  </div>
-                </div>
-              </div>
-            </TabsContent>
-            
-            <TabsContent value="condition" className="mt-6">
-              <div className="bg-white rounded-2xl p-6 shadow-sm border border-gray-100">
-                <h3 className="text-xl font-bold text-gray-900 mb-6">Condition Assessment</h3>
-                <div className="space-y-6">
-                  <div className="flex items-center justify-between p-4 bg-gradient-to-r from-green-50 to-emerald-50 rounded-xl border border-green-200">
-                    <div className="flex items-center space-x-3">
-                      <Badge className={`${getConditionColor(product.condition)} text-lg px-4 py-2`}>
-                        {product.condition}
-                      </Badge>
-                      <div>
-                        <div className="font-semibold text-green-900">Professionally Graded</div>
-                        <div className="text-sm text-green-700">Authenticated by experts</div>
-                      </div>
-                    </div>
-                    <BadgeCheck className="h-8 w-8 text-green-600" />
-                  </div>
-
-                  <div className="space-y-4">
-                    <h4 className="font-semibold text-gray-900">Grading Criteria</h4>
-                    <div className="grid grid-cols-2 gap-4">
-                      <div className="space-y-2">
-                        <div className="flex justify-between">
-                          <span className="text-sm text-gray-600">Centering</span>
-                          <span className="text-sm font-semibold">9.5/10</span>
-                        </div>
-                        <div className="w-full bg-gray-200 rounded-full h-2">
-                          <div className="bg-green-500 h-2 rounded-full" style={{width: '95%'}}></div>
-                        </div>
-                      </div>
-                      <div className="space-y-2">
-                        <div className="flex justify-between">
-                          <span className="text-sm text-gray-600">Corners</span>
-                          <span className="text-sm font-semibold">9.0/10</span>
-                        </div>
-                        <div className="w-full bg-gray-200 rounded-full h-2">
-                          <div className="bg-green-500 h-2 rounded-full" style={{width: '90%'}}></div>
-                        </div>
-                      </div>
-                      <div className="space-y-2">
-                        <div className="flex justify-between">
-                          <span className="text-sm text-gray-600">Edges</span>
-                          <span className="text-sm font-semibold">9.5/10</span>
-                        </div>
-                        <div className="w-full bg-gray-200 rounded-full h-2">
-                          <div className="bg-green-500 h-2 rounded-full" style={{width: '95%'}}></div>
-                        </div>
-                      </div>
-                      <div className="space-y-2">
-                        <div className="flex justify-between">
-                          <span className="text-sm text-gray-600">Surface</span>
-                          <span className="text-sm font-semibold">9.5/10</span>
-                        </div>
-                        <div className="w-full bg-gray-200 rounded-full h-2">
-                          <div className="bg-green-500 h-2 rounded-full" style={{width: '95%'}}></div>
-                        </div>
-                      </div>
-                    </div>
                   </div>
                 </div>
               </div>
