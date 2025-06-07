@@ -178,59 +178,61 @@ export default function Home() {
         </div>
       </nav>
 
-      {/* Hero Section - Amazon Mobile Style */}
-      <div className="lg:hidden">
-        <div className="bg-gradient-to-r from-blue-600 to-purple-600 px-4 py-6">
-          <div className="text-center text-white space-y-4">
-            <h1 className="text-2xl font-bold">
+      {/* Minimalistic Hero Section */}
+      <div className="bg-white border-b border-gray-100">
+        {/* Mobile Hero */}
+        <div className="lg:hidden px-4 py-12">
+          <div className="text-center space-y-6">
+            <h1 className="text-3xl font-bold text-gray-900">
               Trade Cards with Confidence
             </h1>
-            <p className="text-blue-100 text-base">
-              AI-verified pricing • Trusted marketplace
+            <p className="text-gray-600 text-lg leading-relaxed">
+              AI-verified pricing meets trusted marketplace.<br />
+              Buy and sell with complete confidence.
             </p>
             
-            <div className="flex gap-3 pt-2">
-              <Link href="/scanner" className="flex-1">
-                <Button className="w-full bg-white text-blue-600 hover:bg-gray-100 rounded-xl py-4 font-semibold text-lg">
-                  <Camera className="mr-2" size={20} />
-                  Sell Cards
+            <div className="flex flex-col gap-3 pt-4 max-w-sm mx-auto">
+              <Link href="/scanner" className="w-full">
+                <Button className="w-full bg-blue-600 hover:bg-blue-700 text-white py-4 text-lg font-medium rounded-lg">
+                  Start Selling
                 </Button>
               </Link>
-              <Button variant="outline" className="px-6 border-white text-white hover:bg-white/10 rounded-xl py-4">
-                Browse
-              </Button>
+              <Link href="#marketplace" className="w-full">
+                <Button variant="outline" className="w-full border-gray-300 text-gray-700 hover:bg-gray-50 py-4 text-lg font-medium rounded-lg">
+                  Browse Marketplace
+                </Button>
+              </Link>
             </div>
           </div>
         </div>
-      </div>
 
-      {/* Desktop Hero */}
-      <div className="hidden lg:block bg-gradient-to-r from-blue-600 to-purple-600 text-white">
-        <div className="max-w-7xl mx-auto px-8 py-16">
-          <div className="text-center space-y-8">
-            <h1 className="text-5xl font-bold">
+        {/* Desktop Hero */}
+        <div className="hidden lg:block py-20">
+          <div className="max-w-4xl mx-auto px-8 text-center">
+            <h1 className="text-6xl font-bold text-gray-900 mb-6">
               Trade Cards with Confidence
             </h1>
-            <p className="text-xl text-blue-100 max-w-2xl mx-auto">
+            <p className="text-xl text-gray-600 mb-12 max-w-2xl mx-auto leading-relaxed">
               AI-verified pricing meets trusted marketplace. Buy and sell with complete confidence.
             </p>
             <div className="flex gap-4 justify-center">
               <Link href="/scanner">
-                <Button size="lg" className="bg-white text-blue-600 hover:bg-gray-100 rounded-full px-8 py-4">
-                  <Camera className="mr-2" size={20} />
+                <Button size="lg" className="bg-blue-600 hover:bg-blue-700 text-white px-8 py-4 text-lg font-medium rounded-lg">
                   Start Selling
                 </Button>
               </Link>
-              <Button size="lg" variant="outline" className="border-white text-white hover:bg-white/10 rounded-full px-8 py-4">
-                Browse Marketplace
-              </Button>
+              <Link href="#marketplace">
+                <Button size="lg" variant="outline" className="border-gray-300 text-gray-700 hover:bg-gray-50 px-8 py-4 text-lg font-medium rounded-lg">
+                  Browse Marketplace
+                </Button>
+              </Link>
             </div>
           </div>
         </div>
       </div>
 
       {/* Main Content - Mobile First Design */}
-      <div className="max-w-7xl mx-auto px-3 sm:px-4 lg:px-8 py-6 lg:py-8">
+      <div id="marketplace" className="max-w-7xl mx-auto px-3 sm:px-4 lg:px-8 py-6 lg:py-8">
         {/* Mobile Category Filters - Amazon Style */}
         <div className="lg:hidden mb-4">
           <div className="flex overflow-x-auto pb-3 gap-2 scrollbar-hide px-4 -mx-4">
