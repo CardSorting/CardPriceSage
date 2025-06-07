@@ -299,15 +299,35 @@ Be extremely accurate with the card name and set information. If any detail is u
 
       console.log(`[IMAGE ENDPOINT] Image data length: ${imageData.length}, starts with: ${imageData.substring(0, 50)}`);
 
-      // Parse Base64 data URL
-      const matches = imageData.match(/^data:([A-Za-z-+\/]+);base64,(.+)$/);
-      if (!matches || matches.length !== 3) {
-        console.log(`[IMAGE ENDPOINT] Invalid image data format. Expected data URL, got: ${imageData.substring(0, 100)}`);
-        return res.status(400).json({ error: "Invalid image data" });
+      let mimeType = 'image/jpeg'; // Default MIME type
+      let base64Data = imageData;
+
+      // Check if it's a data URL format
+      const dataUrlMatches = imageData.match(/^data:([A-Za-z-+\/]+);base64,(.+)$/);
+      if (dataUrlMatches && dataUrlMatches.length === 3) {
+        mimeType = dataUrlMatches[1];
+        base64Data = dataUrlMatches[2];
+        console.log(`[IMAGE ENDPOINT] Found data URL format with MIME type: ${mimeType}`);
+      } else {
+        // Raw Base64 data - detect format from first few bytes
+        try {
+          const firstBytes = Buffer.from(base64Data.substring(0, 20), 'base64');
+          const header = firstBytes.toString('ascii', 0, 4);
+          
+          if (header.startsWith('RIFF')) {
+            mimeType = 'image/webp';
+          } else if (firstBytes[0] === 0xFF && firstBytes[1] === 0xD8) {
+            mimeType = 'image/jpeg';
+          } else if (firstBytes[0] === 0x89 && firstBytes[1] === 0x50) {
+            mimeType = 'image/png';
+          }
+          
+          console.log(`[IMAGE ENDPOINT] Detected MIME type from raw Base64: ${mimeType}`);
+        } catch (e) {
+          console.log(`[IMAGE ENDPOINT] Using default MIME type: ${mimeType}`);
+        }
       }
 
-      const mimeType = matches[1];
-      const base64Data = matches[2];
       const buffer = Buffer.from(base64Data, 'base64');
 
       res.set({
