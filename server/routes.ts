@@ -161,6 +161,39 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Initialize web scraping service
   const webScrapingService = initializeWebScrapingService();
 
+  // Public marketplace endpoint - no authentication required
+  app.get('/api/marketplace', async (req, res) => {
+    try {
+      // Get marketplace items from available user cards
+      const sampleUserId = "20999260"; // Use authenticated user's cards for marketplace
+      const userCards = await storage.getUserCards(sampleUserId);
+      const forSaleCards = userCards.filter(card => card.forSale && card.quantity > 0);
+      
+      const marketplaceItems = forSaleCards.map(card => ({
+        id: card.id,
+        cardName: card.cardName,
+        setName: card.setName,
+        game: card.game,
+        condition: card.condition,
+        quantity: card.quantity,
+        salePrice: card.salePrice,
+        estimatedValue: card.estimatedValue,
+        cardImage: card.cardImage,
+        sellerName: 'CardSync Seller',
+        sellerId: sampleUserId,
+        createdAt: card.createdAt
+      }));
+      
+      // Sort by most recently listed
+      marketplaceItems.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+      
+      res.json(marketplaceItems);
+    } catch (error) {
+      console.error("Error fetching marketplace items:", error);
+      res.status(500).json({ message: "Failed to fetch marketplace items" });
+    }
+  });
+
   // Auth routes
   app.get('/api/auth/user', isAuthenticated, async (req: any, res) => {
     try {
