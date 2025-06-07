@@ -380,7 +380,7 @@ export default function Home() {
 
             {/* Product Grid - Amazon Mobile Style */}
             {!isLoading && sortedItems.length > 0 && (
-              <div className="space-y-4 lg:grid lg:grid-cols-3 xl:grid-cols-4 lg:gap-6 lg:space-y-0">
+              <div className="space-y-4 lg:grid lg:grid-cols-3 xl:grid-cols-4 lg:gap-6 lg:space-y-0 lg:items-stretch">
                 {sortedItems.map((item) => (
                   <div key={item.id} className="bg-white rounded-xl border border-gray-200 overflow-hidden shadow-sm hover:shadow-md transition-shadow duration-200 h-full flex flex-col">
                     {/* Mobile Card Layout - Amazon Style */}
@@ -473,7 +473,7 @@ export default function Home() {
                       onClick={() => handleProductClick(item.id)}
                     >
                       {/* Product Image */}
-                      <div className="aspect-[4/5] bg-gray-100 relative overflow-hidden">
+                      <div className="h-48 bg-gray-100 relative overflow-hidden">
                         {item.cardImage ? (
                           <img
                             src={item.cardImage}
@@ -508,22 +508,24 @@ export default function Home() {
                           {item.game}
                         </div>
 
-                        <h3 className="font-semibold text-gray-900 leading-tight line-clamp-2 flex-1">
-                          {item.cardName}
-                        </h3>
-                        
-                        <p className="text-sm text-gray-600">
-                          {item.setName !== 'Unknown' ? item.setName : 'Unknown Set'}
-                        </p>
+                        <div className="flex-1 flex flex-col">
+                          <h3 className="font-semibold text-gray-900 leading-tight mb-2 h-12 flex items-start">
+                            <span className="line-clamp-2">{item.cardName}</span>
+                          </h3>
+                          
+                          <p className="text-sm text-gray-600 mb-4 h-5 truncate">
+                            {item.setName !== 'Unknown' ? item.setName : 'Unknown Set'}
+                          </p>
+                        </div>
 
-                        <div className="mt-auto space-y-3">
+                        <div className="space-y-3">
                           <div className="text-xl font-bold text-gray-900">
                             {formatPrice(item.salePrice || item.estimatedValue)}
                           </div>
 
                           <div className="flex items-center text-sm text-gray-500">
                             <User className="h-3 w-3 mr-1" />
-                            {item.sellerName}
+                            <span className="truncate">{item.sellerName}</span>
                           </div>
 
                           <Button 
