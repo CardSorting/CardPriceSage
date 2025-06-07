@@ -285,12 +285,24 @@ Be extremely accurate with the card name and set information. If any detail is u
       const imageData = await storage.getCardImage(cardId);
       
       if (!imageData) {
+        console.log(`[IMAGE ENDPOINT] No image data found for card ID: ${cardId}`);
         return res.status(404).json({ error: "Image not found" });
       }
+
+      console.log(`[IMAGE ENDPOINT] Raw image data type: ${typeof imageData}, value: ${imageData ? 'EXISTS' : 'NULL'}`);
+      
+      // Handle the case where storage returns 'has_image' placeholder
+      if (imageData === 'has_image') {
+        console.log(`[IMAGE ENDPOINT] Found placeholder value, need to get actual image data`);
+        return res.status(404).json({ error: "Image data is placeholder" });
+      }
+
+      console.log(`[IMAGE ENDPOINT] Image data length: ${imageData.length}, starts with: ${imageData.substring(0, 50)}`);
 
       // Parse Base64 data URL
       const matches = imageData.match(/^data:([A-Za-z-+\/]+);base64,(.+)$/);
       if (!matches || matches.length !== 3) {
+        console.log(`[IMAGE ENDPOINT] Invalid image data format. Expected data URL, got: ${imageData.substring(0, 100)}`);
         return res.status(400).json({ error: "Invalid image data" });
       }
 
