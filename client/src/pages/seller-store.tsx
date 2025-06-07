@@ -29,7 +29,8 @@ import {
   Mail,
   Globe,
   CheckCircle,
-  ThumbsUp
+  ThumbsUp,
+  Eye
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -161,8 +162,8 @@ export default function SellerStore() {
                 </Button>
               </Link>
               <div>
-                <h1 className="text-lg font-semibold text-gray-900">{seller.firstName}'s Store</h1>
-                <p className="text-sm text-gray-500">{seller.totalCards} items</p>
+                <h1 className="text-lg font-semibold text-gray-900">{seller.firstName || 'User'}'s Store</h1>
+                <p className="text-sm text-gray-500">{seller.totalCards || 0} items</p>
               </div>
             </div>
             <div className="flex items-center space-x-2">
@@ -221,7 +222,7 @@ export default function SellerStore() {
             <div className="flex items-start space-x-6 -mt-16 relative z-10">
               <Avatar className="w-24 h-24 border-4 border-white shadow-lg">
                 <AvatarFallback className="bg-gradient-to-br from-blue-500 to-purple-600 text-white text-2xl font-bold">
-                  {seller.firstName.charAt(0)}{seller.lastName.charAt(0)}
+                  {seller.firstName?.charAt(0) || 'U'}{seller.lastName?.charAt(0) || ''}
                 </AvatarFallback>
               </Avatar>
               
@@ -229,7 +230,7 @@ export default function SellerStore() {
                 <div className="flex items-center justify-between">
                   <div>
                     <h1 className="text-3xl font-bold text-gray-900">
-                      {seller.firstName} {seller.lastName}
+                      {seller.firstName || 'Unknown'} {seller.lastName || 'User'}
                     </h1>
                     <p className="text-gray-600 mt-1">Professional Card Dealer</p>
                     
@@ -243,7 +244,7 @@ export default function SellerStore() {
                         </div>
                         <span className="text-gray-600 font-medium">
                           {seller.rating > 0 ? seller.rating.toFixed(1) : 'New'} 
-                          ({seller.reviewCount} reviews)
+                          ({seller.reviewCount || 0} reviews)
                         </span>
                       </div>
                       
@@ -258,7 +259,7 @@ export default function SellerStore() {
                       
                       <div className="flex items-center space-x-1 text-gray-600">
                         <Package className="h-4 w-4" />
-                        <span>{seller.totalCards} items listed</span>
+                        <span>{seller.totalCards || 0} items listed</span>
                       </div>
                     </div>
                   </div>
@@ -274,12 +275,12 @@ export default function SellerStore() {
                 <div className="text-xs text-gray-500">Last 12 months</div>
               </div>
               <div className="text-center">
-                <div className="text-2xl font-bold text-blue-600">{seller.totalSales}</div>
+                <div className="text-2xl font-bold text-blue-600">{seller.totalSales || 0}</div>
                 <div className="text-sm text-gray-600 mt-1">Items Sold</div>
                 <div className="text-xs text-gray-500">All time</div>
               </div>
               <div className="text-center">
-                <div className="text-2xl font-bold text-purple-600">{seller.totalCards}</div>
+                <div className="text-2xl font-bold text-purple-600">{seller.totalCards || 0}</div>
                 <div className="text-sm text-gray-600 mt-1">Active Listings</div>
                 <div className="text-xs text-gray-500">Available now</div>
               </div>
@@ -589,7 +590,7 @@ export default function SellerStore() {
                           {/* Quick Action Overlay */}
                           <div className="absolute inset-0 bg-black/0 group-hover:bg-black/10 transition-colors duration-300 flex items-center justify-center opacity-0 group-hover:opacity-100">
                             <div className="bg-white/90 backdrop-blur-sm rounded-full p-2 transform scale-75 group-hover:scale-100 transition-transform duration-300">
-                              <Eye className="h-4 w-4 text-gray-700" />
+                              <Search className="h-4 w-4 text-gray-700" />
                             </div>
                           </div>
                           
