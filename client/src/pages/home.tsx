@@ -74,14 +74,14 @@ export default function Home() {
         <div className="text-center mb-16">
           <Badge className="mb-4 bg-blue-100 text-blue-800 hover:bg-blue-100">
             <Zap className="w-3 h-3 mr-1" />
-            AI-Powered Inventory
+            AI-Powered Pricing Intelligence
           </Badge>
           <h1 className="text-4xl md:text-6xl font-bold text-gray-900 mb-6">
-            Scale Your Card Business with
-            <span className="text-transparent bg-clip-text bg-gradient-to-r from-blue-600 to-purple-600"> AI Intelligence</span>
+            Know Your Cards' True Value with
+            <span className="text-transparent bg-clip-text bg-gradient-to-r from-blue-600 to-purple-600"> AI Precision</span>
           </h1>
           <p className="text-xl text-gray-600 max-w-3xl mx-auto mb-8">
-            Instantly identify, price, and list thousands of trading cards. Built for card shops, dealers, and serious collectors who need professional-grade inventory management.
+            Stop guessing at card values. Get instant AI identification and real-time market pricing for your trading card collection. Perfect for sellers who want to price competitively and buyers who want fair deals.
           </p>
           <div className="flex flex-col sm:flex-row gap-4 justify-center items-center">
             <Link href="/scanner">
@@ -104,13 +104,13 @@ export default function Home() {
           <Card className="text-center hover:shadow-xl transition-all duration-300 border-0 shadow-lg">
             <CardHeader>
               <div className="w-16 h-16 bg-gradient-to-r from-green-500 to-emerald-600 rounded-2xl flex items-center justify-center mx-auto mb-4">
-                <Zap className="text-white" size={32} />
+                <Camera className="text-white" size={32} />
               </div>
-              <CardTitle className="text-xl">Lightning Fast Scanning</CardTitle>
+              <CardTitle className="text-xl">Instant Card Recognition</CardTitle>
             </CardHeader>
             <CardContent>
               <CardDescription className="text-base">
-                Scan and identify cards in under 3 seconds. Our AI recognizes over 500,000 cards across Pokemon, Magic, Yu-Gi-Oh, and more.
+                Upload any card photo and get instant identification with AI. Recognizes Pokemon, Magic, Yu-Gi-Oh, and 8 other major TCGs with high accuracy.
               </CardDescription>
             </CardContent>
           </Card>
@@ -120,11 +120,11 @@ export default function Home() {
               <div className="w-16 h-16 bg-gradient-to-r from-blue-500 to-cyan-600 rounded-2xl flex items-center justify-center mx-auto mb-4">
                 <TrendingUp className="text-white" size={32} />
               </div>
-              <CardTitle className="text-xl">Real-Time Market Pricing</CardTitle>
+              <CardTitle className="text-xl">Real Market Pricing</CardTitle>
             </CardHeader>
             <CardContent>
               <CardDescription className="text-base">
-                Get live pricing from TCGPlayer, eBay, and other major marketplaces. Set competitive prices and maximize your profits.
+                Get current market values from live web data. See what cards are actually selling for to price yours competitively.
               </CardDescription>
             </CardContent>
           </Card>
@@ -132,13 +132,13 @@ export default function Home() {
           <Card className="text-center hover:shadow-xl transition-all duration-300 border-0 shadow-lg">
             <CardHeader>
               <div className="w-16 h-16 bg-gradient-to-r from-purple-500 to-violet-600 rounded-2xl flex items-center justify-center mx-auto mb-4">
-                <Target className="text-white" size={32} />
+                <Package className="text-white" size={32} />
               </div>
-              <CardTitle className="text-xl">Smart Inventory Management</CardTitle>
+              <CardTitle className="text-xl">Personal Collection Tracking</CardTitle>
             </CardHeader>
             <CardContent>
               <CardDescription className="text-base">
-                Track condition, set prices, and organize by game, set, or rarity. Perfect for both online and physical stores.
+                Build your digital collection with accurate records. Track condition, purchase price, and current value over time.
               </CardDescription>
             </CardContent>
           </Card>
@@ -189,55 +189,55 @@ export default function Home() {
         {/* Business Features */}
         <div className="mb-16">
           <div className="text-center mb-12">
-            <h2 className="text-3xl font-bold text-gray-900 mb-4">Built for Card Businesses</h2>
-            <p className="text-xl text-gray-600">Everything you need to manage and grow your trading card business</p>
+            <h2 className="text-3xl font-bold text-gray-900 mb-4">Perfect for Card Sellers & Collectors</h2>
+            <p className="text-xl text-gray-600">Accurate identification and pricing to help you make better decisions</p>
           </div>
 
           <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-6">
             <div className="text-center p-6">
               <div className="w-12 h-12 bg-blue-100 rounded-xl flex items-center justify-center mx-auto mb-4">
-                <Package className="text-blue-600" size={24} />
+                <Camera className="text-blue-600" size={24} />
               </div>
-              <h3 className="font-semibold text-gray-900 mb-2">Bulk Operations</h3>
-              <p className="text-sm text-gray-600">Process hundreds of cards at once with batch scanning and pricing updates</p>
+              <h3 className="font-semibold text-gray-900 mb-2">Smart Recognition</h3>
+              <p className="text-sm text-gray-600">AI identifies cards from photos with game, set, rarity, and condition details</p>
             </div>
 
             <div className="text-center p-6">
               <div className="w-12 h-12 bg-green-100 rounded-xl flex items-center justify-center mx-auto mb-4">
-                <ShoppingCart className="text-green-600" size={24} />
+                <DollarSign className="text-green-600" size={24} />
               </div>
-              <h3 className="font-semibold text-gray-900 mb-2">Multi-Platform Sync</h3>
-              <p className="text-sm text-gray-600">Sync inventory with eBay, TCGPlayer, and your online store</p>
+              <h3 className="font-semibold text-gray-900 mb-2">Live Market Data</h3>
+              <p className="text-sm text-gray-600">Current pricing from active marketplace listings and sales data</p>
             </div>
 
             <div className="text-center p-6">
               <div className="w-12 h-12 bg-purple-100 rounded-xl flex items-center justify-center mx-auto mb-4">
-                <BarChart3 className="text-purple-600" size={24} />
+                <Package className="text-purple-600" size={24} />
               </div>
-              <h3 className="font-semibold text-gray-900 mb-2">Analytics Dashboard</h3>
-              <p className="text-sm text-gray-600">Track sales, profit margins, and inventory turnover</p>
+              <h3 className="font-semibold text-gray-900 mb-2">Collection Tracking</h3>
+              <p className="text-sm text-gray-600">Build your digital collection with accurate records and value tracking</p>
             </div>
 
             <div className="text-center p-6">
               <div className="w-12 h-12 bg-orange-100 rounded-xl flex items-center justify-center mx-auto mb-4">
                 <Shield className="text-orange-600" size={24} />
               </div>
-              <h3 className="font-semibold text-gray-900 mb-2">Condition Tracking</h3>
-              <p className="text-sm text-gray-600">Accurate condition assessment and grading for optimal pricing</p>
+              <h3 className="font-semibold text-gray-900 mb-2">Condition Assessment</h3>
+              <p className="text-sm text-gray-600">AI helps evaluate card condition for accurate pricing and grading</p>
             </div>
           </div>
         </div>
 
         {/* CTA Section */}
         <div className="bg-gradient-to-r from-blue-600 to-purple-600 rounded-2xl p-8 text-center text-white">
-          <h2 className="text-3xl font-bold mb-4">Ready to Transform Your Card Business?</h2>
-          <p className="text-xl mb-8 opacity-90">Join thousands of successful card dealers using AI to scale their operations</p>
+          <h2 className="text-3xl font-bold mb-4">Stop Guessing at Card Values</h2>
+          <p className="text-xl mb-8 opacity-90">Get instant AI identification and accurate market pricing for any trading card</p>
           <div className="flex flex-col sm:flex-row gap-4 justify-center">
             {user ? (
-              <Link href="/manage">
+              <Link href="/scanner">
                 <Button size="lg" variant="secondary" className="px-8 py-4 text-lg">
-                  <BarChart3 className="mr-2" size={20} />
-                  Go to Dashboard
+                  <Camera className="mr-2" size={20} />
+                  Start Scanning Cards
                 </Button>
               </Link>
             ) : (
@@ -247,14 +247,16 @@ export default function Home() {
                 className="px-8 py-4 text-lg"
                 onClick={() => window.location.href = "/api/auth/login"}
               >
-                <Store className="mr-2" size={20} />
-                Start Your Free Trial
+                <Camera className="mr-2" size={20} />
+                Try Card Scanner Free
               </Button>
             )}
-            <Button size="lg" variant="outline" className="border-white text-white hover:bg-white hover:text-blue-600 px-8 py-4 text-lg">
-              <DollarSign className="mr-2" size={20} />
-              View Pricing
-            </Button>
+            <Link href="/manage">
+              <Button size="lg" variant="outline" className="border-white text-white hover:bg-white hover:text-blue-600 px-8 py-4 text-lg">
+                <Package className="mr-2" size={20} />
+                View Collection
+              </Button>
+            </Link>
           </div>
         </div>
       </section>
@@ -266,28 +268,29 @@ export default function Home() {
             <div>
               <div className="flex items-center space-x-2 mb-4">
                 <div className="w-8 h-8 bg-gradient-to-r from-blue-600 to-purple-600 rounded-lg flex items-center justify-center">
-                  <Store className="text-white" size={16} />
+                  <Camera className="text-white" size={16} />
                 </div>
                 <span className="font-bold text-gray-900">CardSync Pro</span>
               </div>
-              <p className="text-gray-600 text-sm">Professional trading card inventory management for serious businesses.</p>
+              <p className="text-gray-600 text-sm">AI-powered card identification and pricing intelligence for collectors and sellers.</p>
             </div>
             
             <div>
-              <h4 className="font-semibold text-gray-900 mb-3">Platform</h4>
+              <h4 className="font-semibold text-gray-900 mb-3">Features</h4>
               <ul className="space-y-2 text-sm text-gray-600">
-                <li><a href="#" className="hover:text-blue-600 transition-colors">Inventory Management</a></li>
-                <li><a href="#" className="hover:text-blue-600 transition-colors">Pricing Intelligence</a></li>
-                <li><a href="#" className="hover:text-blue-600 transition-colors">Market Analytics</a></li>
+                <li><a href="/scanner" className="hover:text-blue-600 transition-colors">Card Scanner</a></li>
+                <li><a href="#" className="hover:text-blue-600 transition-colors">Market Pricing</a></li>
+                <li><a href="/manage" className="hover:text-blue-600 transition-colors">Collection Tracking</a></li>
               </ul>
             </div>
             
             <div>
-              <h4 className="font-semibold text-gray-900 mb-3">Business</h4>
+              <h4 className="font-semibold text-gray-900 mb-3">Supported Games</h4>
               <ul className="space-y-2 text-sm text-gray-600">
-                <li><a href="#" className="hover:text-blue-600 transition-colors">Pricing Plans</a></li>
-                <li><a href="#" className="hover:text-blue-600 transition-colors">Enterprise</a></li>
-                <li><a href="#" className="hover:text-blue-600 transition-colors">Success Stories</a></li>
+                <li><span className="text-gray-600">Pokemon TCG</span></li>
+                <li><span className="text-gray-600">Magic: The Gathering</span></li>
+                <li><span className="text-gray-600">Yu-Gi-Oh!</span></li>
+                <li><span className="text-gray-600">+ 8 More Games</span></li>
               </ul>
             </div>
             
@@ -295,14 +298,14 @@ export default function Home() {
               <h4 className="font-semibold text-gray-900 mb-3">Support</h4>
               <ul className="space-y-2 text-sm text-gray-600">
                 <li><a href="#" className="hover:text-blue-600 transition-colors">Help Center</a></li>
-                <li><a href="#" className="hover:text-blue-600 transition-colors">Contact Sales</a></li>
-                <li><a href="#" className="hover:text-blue-600 transition-colors">Training</a></li>
+                <li><a href="#" className="hover:text-blue-600 transition-colors">Contact Us</a></li>
+                <li><a href="#" className="hover:text-blue-600 transition-colors">Privacy Policy</a></li>
               </ul>
             </div>
           </div>
           
           <div className="border-t border-gray-200 mt-8 pt-6 text-center">
-            <p className="text-sm text-gray-500">&copy; 2024 CardSync Pro. Built for card business professionals.</p>
+            <p className="text-sm text-gray-500">&copy; 2024 CardSync Pro. AI-powered card identification and pricing.</p>
           </div>
         </div>
       </footer>
