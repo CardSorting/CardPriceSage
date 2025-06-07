@@ -33,6 +33,7 @@ export interface IStorage {
   // Card inventory operations
   getUserCards(userId: string): Promise<UserCard[]>;
   getUserCardsWithImages(userId: string): Promise<UserCard[]>;
+  getAllMarketplaceCards(): Promise<UserCard[]>;
   addUserCard(card: InsertUserCard): Promise<UserCard>;
   updateUserCard(id: number, updates: Partial<InsertUserCard>): Promise<UserCard>;
   deleteUserCard(id: number, userId: string): Promise<boolean>;
@@ -130,6 +131,10 @@ export class DatabaseStorage implements IStorage {
       .orderBy(desc(userCards.createdAt));
     
     return cards; // Return full card data including images
+  }
+
+  async getAllMarketplaceCards(): Promise<UserCard[]> {
+    return await db.select().from(userCards).orderBy(desc(userCards.createdAt));
   }
 
   async addUserCard(card: InsertUserCard): Promise<UserCard> {
