@@ -210,9 +210,6 @@ export default function SellerStore() {
                   <Link href="/" className="text-gray-700 dark:text-gray-300 hover:text-blue-600 dark:hover:text-blue-400 font-medium">
                     Marketplace
                   </Link>
-                  <Link href="/collection" className="text-gray-700 dark:text-gray-300 hover:text-blue-600 dark:hover:text-blue-400 font-medium">
-                    My Collection
-                  </Link>
                   <Link href="/manage" className="text-gray-700 dark:text-gray-300 hover:text-blue-600 dark:hover:text-blue-400 font-medium">
                     Sell
                   </Link>
