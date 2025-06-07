@@ -308,18 +308,18 @@ export class DatabaseStorage implements IStorage {
 
     // Count total cards listed by this seller
     const totalCardsResult = await db
-      .select({ count: count() })
+      .select({ count: sql<number>`count(*)` })
       .from(userCards)
       .where(eq(userCards.userId, sellerId));
 
-    // Count total sales (for now, we'll use a placeholder calculation)
-    const totalSales = Math.floor(Math.random() * 100) + 50; // TODO: Replace with actual sales tracking
+    // Count total sales - for now use 0 since we don't have sales tracking yet
+    const totalSales = 0; // Will be replaced with actual sales tracking
 
     // Calculate seller rating from reviews where they are the seller
     const ratingData = await db
       .select({
-        avgRating: avg(reviews.rating),
-        count: count()
+        avgRating: sql<number>`coalesce(avg(${reviews.rating}), 0)`,
+        count: sql<number>`count(*)`
       })
       .from(reviews)
       .where(eq(reviews.sellerId, sellerId));

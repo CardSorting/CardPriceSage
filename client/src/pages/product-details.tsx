@@ -829,16 +829,16 @@ export default function ProductDetails() {
                 
                 <div className="grid grid-cols-3 gap-4 pt-2">
                   <div className="text-center p-3 bg-gray-50 rounded-lg">
-                    <div className="font-semibold text-gray-900">98.5%</div>
-                    <div className="text-xs text-gray-600">Positive</div>
+                    <div className="font-semibold text-gray-900">New</div>
+                    <div className="text-xs text-gray-600">Seller</div>
                   </div>
                   <div className="text-center p-3 bg-gray-50 rounded-lg">
-                    <div className="font-semibold text-gray-900">1.2k</div>
+                    <div className="font-semibold text-gray-900">0</div>
                     <div className="text-xs text-gray-600">Sales</div>
                   </div>
                   <div className="text-center p-3 bg-gray-50 rounded-lg">
-                    <div className="font-semibold text-gray-900">2 yrs</div>
-                    <div className="text-xs text-gray-600">Member</div>
+                    <div className="font-semibold text-gray-900">2024</div>
+                    <div className="text-xs text-gray-600">Joined</div>
                   </div>
                 </div>
                 
