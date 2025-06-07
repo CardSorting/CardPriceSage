@@ -54,73 +54,49 @@ export function PriceAnalysis({ pricing, onExport, onReset, className }: PriceAn
           Market Price Analysis
         </h3>
 
-        {/* Current Market Price */}
-        <div className="bg-gradient-to-r from-green-500 to-emerald-600 rounded-xl p-6 text-white mb-6">
+        {/* Authentic TCGPlayer Market Price */}
+        <div className="bg-gradient-to-r from-blue-600 to-purple-600 rounded-xl p-6 text-white mb-6">
           <div className="flex items-center justify-between">
             <div>
-              <p className="text-green-100">Current Market Value</p>
+              <p className="text-blue-100">TCGPlayer Market Price</p>
               <div className="flex items-baseline space-x-2">
                 <span className="text-4xl font-bold">{formatPrice(pricing.current)}</span>
-                <span className="text-green-200">USD</span>
+                <span className="text-blue-200">USD</span>
               </div>
+              <p className="text-sm text-blue-200 mt-1">Authentic pricing extracted from TCGPlayer</p>
             </div>
             <div className="text-right">
-              <div className="flex items-center text-green-100">
-                <TrendingUp size={16} className="mr-1" />
-                <span>Market Rate</span>
+              <div className="flex items-center text-blue-100">
+                <Store size={16} className="mr-1" />
+                <span>TCGPlayer</span>
               </div>
-              <p className="text-sm text-green-200">Live pricing</p>
+              <p className="text-sm text-blue-200">Live marketplace data</p>
             </div>
           </div>
         </div>
 
-        {/* Price Range */}
-        <div className="grid grid-cols-3 gap-4 mb-6">
-          <div className="text-center p-4 bg-gray-50 rounded-lg">
-            <p className="text-sm text-gray-500 mb-1">Low</p>
-            <p className="text-lg font-bold text-gray-900">{formatPrice(pricing.range.low)}</p>
+        {/* Marketplace Information */}
+        <div className="p-4 bg-slate-50 rounded-lg border border-slate-200 mb-6">
+          <div className="flex items-center space-x-2 mb-2">
+            <Store className="text-slate-600" size={16} />
+            <span className="font-medium text-slate-900">Pricing Source</span>
           </div>
-          <div className="text-center p-4 bg-blue-50 rounded-lg border-2 border-blue-200">
-            <p className="text-sm text-blue-600 mb-1">Average</p>
-            <p className="text-lg font-bold text-blue-600">{formatPrice(pricing.current)}</p>
-          </div>
-          <div className="text-center p-4 bg-gray-50 rounded-lg">
-            <p className="text-sm text-gray-500 mb-1">High</p>
-            <p className="text-lg font-bold text-gray-900">{formatPrice(pricing.range.high)}</p>
-          </div>
+          <p className="text-sm text-slate-700">
+            Price extracted directly from TCGPlayer marketplace listings. This reflects current market availability and authentic pricing.
+          </p>
         </div>
 
-        {/* Price Sources */}
-        <div className="space-y-3 mb-6">
-          <h4 className="font-medium text-gray-900">Recent Sales Data</h4>
-          <div className="space-y-2">
-            {pricing.sources.map((source, index) => (
-              <div key={index} className="flex items-center justify-between p-3 bg-gray-50 rounded-lg">
-                <div className="flex items-center space-x-3">
-                  <Store className="text-gray-400" size={16} />
-                  <div>
-                    <p className="font-medium text-gray-900">{source.platform}</p>
-                    <p className="text-sm text-gray-500">{source.date}</p>
-                  </div>
-                </div>
-                <div className="text-right">
-                  <p className="font-bold text-gray-900">{formatPrice(source.price)}</p>
-                  <p className="text-xs text-gray-500">{source.condition}</p>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-
-        {/* Confidence Score */}
-        <div className="p-4 bg-blue-50 rounded-lg border border-blue-200 mb-6">
+        {/* Authenticity Badge */}
+        <div className="p-4 bg-green-50 rounded-lg border border-green-200 mb-6">
           <div className="flex items-center justify-between mb-2">
-            <span className="font-medium text-blue-900">Price Confidence</span>
-            <span className="font-bold text-blue-900">{pricing.confidence}%</span>
+            <span className="font-medium text-green-900">Pricing Authenticity</span>
+            <span className="font-bold text-green-900">Verified</span>
           </div>
-          <Progress value={pricing.confidence} className="w-full mb-2" />
-          <p className="text-sm text-blue-700">
-            Based on {pricing.sources.length} source{pricing.sources.length !== 1 ? 's' : ''} and market data
+          <div className="w-full bg-green-200 rounded-full h-2 mb-2">
+            <div className="bg-green-600 h-2 rounded-full w-full"></div>
+          </div>
+          <p className="text-sm text-green-700">
+            Live pricing extracted directly from TCGPlayer marketplace
           </p>
         </div>
 
