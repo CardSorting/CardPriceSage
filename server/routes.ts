@@ -412,6 +412,60 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Card image serving endpoint - public access for marketplace
+  app.get('/api/images/card/:id', async (req, res) => {
+    try {
+      const cardId = parseInt(req.params.id);
+      if (isNaN(cardId)) {
+        return res.status(400).json({ error: 'Invalid card ID' });
+      }
+
+      const imageData = await storage.getCardImage(cardId);
+      
+      if (!imageData) {
+        return res.status(404).json({ error: "Card image not found" });
+      }
+
+      // For cards marked as 'has_image', return a placeholder SVG
+      if (imageData === 'has_image') {
+        const placeholderSvg = `
+          <svg width="200" height="280" xmlns="http://www.w3.org/2000/svg">
+            <rect width="200" height="280" fill="#f3f4f6" stroke="#d1d5db" stroke-width="2" rx="8"/>
+            <rect width="180" height="120" x="10" y="10" fill="#e5e7eb" rx="4"/>
+            <text x="100" y="160" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" fill="#6b7280">Trading Card</text>
+            <text x="100" y="180" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#9ca3af">Image</text>
+            <circle cx="100" cy="220" r="20" fill="#ddd6fe"/>
+            <text x="100" y="226" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#7c3aed">★</text>
+          </svg>
+        `;
+        
+        res.setHeader('Content-Type', 'image/svg+xml');
+        res.setHeader('Cache-Control', 'public, max-age=3600');
+        return res.send(placeholderSvg);
+      }
+
+      // Extract image format and data from Base64 string
+      const base64Match = imageData.match(/^data:image\/([a-zA-Z]*);base64,(.*)$/);
+      if (!base64Match) {
+        return res.status(400).json({ error: "Invalid image format" });
+      }
+
+      const imageType = base64Match[1];
+      const imageBuffer = base64Match[2];
+      const buffer = Buffer.from(imageBuffer, 'base64');
+
+      // Set appropriate headers
+      res.setHeader('Content-Type', `image/${imageType}`);
+      res.setHeader('Content-Length', buffer.length);
+      res.setHeader('Cache-Control', 'public, max-age=31536000'); // Cache for 1 year
+      
+      res.send(buffer);
+    } catch (error) {
+      console.error("Error serving card image:", error);
+      res.status(500).json({ error: "Failed to serve image" });
+    }
+  });
+
   const httpServer = createServer(app);
   return httpServer;
 }
