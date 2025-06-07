@@ -178,7 +178,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         quantity: card.quantity,
         salePrice: card.salePrice,
         estimatedValue: card.estimatedValue,
-        cardImage: card.cardImage, // Full base64 image data
+        cardImage: card.cardImage ? `data:image/webp;base64,${Buffer.from(card.cardImage).toString('base64')}` : null,
         sellerName: 'CardSync Seller',
         sellerId: sampleUserId,
         createdAt: card.createdAt
