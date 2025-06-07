@@ -97,10 +97,14 @@ const reviewSchema = z.object({
 export default function ProductDetails() {
   const [, params] = useRoute('/product/:id');
   const productId = params?.id;
+  const queryClient = useQueryClient();
+  const { toast } = useToast();
   const [quantity, setQuantity] = useState(1);
   const [selectedImage, setSelectedImage] = useState(0);
   const [isWishlisted, setIsWishlisted] = useState(false);
   const [isImageZoomed, setIsImageZoomed] = useState(false);
+  const [showReviewForm, setShowReviewForm] = useState(false);
+  const [reviewRating, setReviewRating] = useState(0);
   const [showFullDescription, setShowFullDescription] = useState(false);
   const [addedToCart, setAddedToCart] = useState(false);
   const [viewCount] = useState(Math.floor(Math.random() * 50) + 10);
@@ -111,6 +115,64 @@ export default function ProductDetails() {
   const { data: product, isLoading, error } = useQuery<ProductDetailsData>({
     queryKey: [`/api/marketplace/product/${productId}`],
     enabled: !!productId
+  });
+
+  // Fetch reviews for this card
+  const { data: reviewData, isLoading: reviewsLoading } = useQuery<ReviewData>({
+    queryKey: [`/api/reviews/${productId}`],
+    enabled: !!productId
+  });
+
+  // Review form
+  const reviewForm = useForm<z.infer<typeof reviewSchema>>({
+    resolver: zodResolver(reviewSchema),
+    defaultValues: {
+      rating: 0,
+      title: "",
+      comment: "",
+    },
+  });
+
+  // Create review mutation
+  const createReviewMutation = useMutation({
+    mutationFn: async (data: z.infer<typeof reviewSchema>) => {
+      const response = await fetch('/api/reviews', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          cardId: parseInt(productId!),
+          sellerId: product?.sellerId,
+          rating: data.rating,
+          title: data.title,
+          comment: data.comment,
+        }),
+      });
+      
+      if (!response.ok) {
+        throw new Error('Failed to create review');
+      }
+      
+      return response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: [`/api/reviews/${productId}`] });
+      setShowReviewForm(false);
+      setReviewRating(0);
+      reviewForm.reset();
+      toast({
+        title: "Review submitted",
+        description: "Thank you for your feedback!",
+      });
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Error",
+        description: error.message || "Failed to submit review",
+        variant: "destructive",
+      });
+    },
   });
 
   if (isLoading) {
@@ -463,10 +525,15 @@ export default function ProductDetails() {
                       <div className="flex items-center space-x-1">
                         <div className="flex text-yellow-400">
                           {[...Array(5)].map((_, i) => (
-                            <Star key={i} className={`h-4 w-4 ${i < 4 ? 'fill-current' : 'text-gray-300'}`} />
+                            <Star key={i} className={`h-4 w-4 ${i < Math.floor(reviewData?.rating?.averageRating || 0) ? 'fill-current' : 'text-gray-300'}`} />
                           ))}
                         </div>
-                        <span className="text-sm text-gray-600 ml-1">4.8 (127)</span>
+                        <span className="text-sm text-gray-600 ml-1">
+                          {reviewData?.rating?.averageRating ? 
+                            `${reviewData.rating.averageRating.toFixed(1)} (${reviewData.rating.totalReviews})` : 
+                            'No reviews yet'
+                          }
+                        </span>
                       </div>
                     </div>
                     <h1 className="text-2xl lg:text-3xl font-bold text-gray-900 leading-tight">
@@ -881,13 +948,17 @@ export default function ProductDetails() {
               <div className="bg-white rounded-2xl p-8 lg:p-8 shadow-sm border border-gray-100">
                 <div className="space-y-6 lg:space-y-8">
                   <div className="text-center">
-                    <div className="text-4xl font-bold text-gray-900">4.8</div>
+                    <div className="text-4xl font-bold text-gray-900">
+                      {reviewData?.rating?.averageRating ? reviewData.rating.averageRating.toFixed(1) : 'No ratings'}
+                    </div>
                     <div className="flex justify-center text-yellow-400 my-2">
                       {[...Array(5)].map((_, i) => (
-                        <Star key={i} className={`h-6 w-6 ${i < 5 ? 'fill-current' : 'text-gray-300'}`} />
+                        <Star key={i} className={`h-6 w-6 ${i < Math.floor(reviewData?.rating?.averageRating || 0) ? 'fill-current' : 'text-gray-300'}`} />
                       ))}
                     </div>
-                    <div className="text-gray-600">Based on 127 reviews</div>
+                    <div className="text-gray-600">
+                      Based on {reviewData?.rating?.totalReviews || 0} review{reviewData?.rating?.totalReviews !== 1 ? 's' : ''}
+                    </div>
                   </div>
 
                   <div className="space-y-3">
