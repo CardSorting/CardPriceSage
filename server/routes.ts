@@ -246,11 +246,69 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.get("/api/cards", isAuthenticated, async (req: any, res) => {
     try {
       const userId = req.user.claims.sub;
-      const userCards = await storage.getUserCards(userId);
+      const game = req.query.game as string;
+      
+      let userCards = await storage.getUserCards(userId);
+      
+      // Filter by game if specified
+      if (game) {
+        userCards = userCards.filter(card => card.game === decodeURIComponent(game));
+      }
+      
       res.json(userCards);
     } catch (error: any) {
       console.error("Failed to get user cards:", error);
       res.status(500).json({ error: "Failed to fetch cards" });
+    }
+  });
+
+  // Update card route (for PATCH /api/cards/:id)
+  app.patch("/api/cards/:id", isAuthenticated, async (req: any, res) => {
+    try {
+      const cardId = parseInt(req.params.id);
+      const userId = req.user.claims.sub;
+      
+      if (isNaN(cardId)) {
+        return res.status(400).json({ error: 'Invalid card ID' });
+      }
+
+      // Verify the card belongs to the authenticated user
+      const userCards = await storage.getUserCards(userId);
+      const existingCard = userCards.find(card => card.id === cardId);
+      
+      if (!existingCard) {
+        return res.status(404).json({ error: 'Card not found or unauthorized' });
+      }
+
+      // Update the card with provided data
+      const updatedCard = await storage.updateUserCard(cardId, req.body);
+      res.json(updatedCard);
+    } catch (error: any) {
+      console.error("Failed to update card:", error);
+      res.status(500).json({ error: "Failed to update card" });
+    }
+  });
+
+  // Delete card route
+  app.delete("/api/cards/:id", isAuthenticated, async (req: any, res) => {
+    try {
+      const cardId = parseInt(req.params.id);
+      const userId = req.user.claims.sub;
+      
+      if (isNaN(cardId)) {
+        return res.status(400).json({ error: 'Invalid card ID' });
+      }
+
+      const success = await storage.deleteUserCard(cardId, userId);
+      
+      if (!success) {
+        return res.status(404).json({ error: 'Card not found or unauthorized' });
+      }
+
+      res.json({ success: true });
+    } catch (error: any) {
+      console.error("Failed to delete card:", error);
+      res.status(500).json({ error: "Failed to delete card" });
     }
   });
 
@@ -262,15 +320,36 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ error: 'Invalid product ID' });
       }
 
-      const sampleUserId = "20999260";
-      const userCards = await storage.getUserCards(sampleUserId);
-      const product = userCards.find(card => card.id === productId);
+      // First try to find the product in marketplace listings
+      const marketplaceCards = await storage.getMarketplaceListedCards();
+      let product = marketplaceCards.find(card => card.id === productId);
+      
+      // If not found in marketplace, try to find in all user cards
+      if (!product) {
+        const allUsers = await storage.getAllUsers();
+        for (const user of allUsers) {
+          const userCards = await storage.getUserCards(user.id);
+          const foundCard = userCards.find(card => card.id === productId);
+          if (foundCard) {
+            product = foundCard;
+            break;
+          }
+        }
+      }
       
       if (!product) {
         return res.status(404).json({ error: 'Product not found' });
       }
 
-      res.json(product);
+      // Enhance product data with seller information
+      const seller = await storage.getUser(product.userId);
+      const enhancedProduct = {
+        ...product,
+        sellerName: seller ? `${seller.firstName} ${seller.lastName}` : 'Unknown Seller',
+        sellerId: product.userId
+      };
+
+      res.json(enhancedProduct);
     } catch (error: any) {
       console.error("Failed to get product details:", error);
       res.status(500).json({ error: "Failed to fetch product details" });
