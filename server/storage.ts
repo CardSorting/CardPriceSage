@@ -104,7 +104,7 @@ export class DatabaseStorage implements IStorage {
   async createCardAnalysis(insertAnalysis: InsertCardAnalysis): Promise<CardAnalysis> {
     const [analysis] = await db
       .insert(cardAnalyses)
-      .values(insertAnalysis)
+      .values([insertAnalysis])
       .returning();
     return analysis;
   }

@@ -48,7 +48,14 @@ export class MarketplaceService {
     };
 
     return {
-      ...product,
+      id: product.id,
+      cardName: product.cardName,
+      setName: product.setName || undefined,
+      game: product.game || "Unknown",
+      estimatedValue: product.estimatedValue || 0,
+      cardImage: product.cardImage || undefined,
+      rarity: product.rarity || undefined,
+      condition: product.condition || "Near Mint",
       relatedProducts,
       recommendations
     };
