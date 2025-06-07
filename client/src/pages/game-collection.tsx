@@ -34,6 +34,7 @@ interface UserCard {
   forSale: boolean;
   salePrice: number | null;
   notes: string | null;
+  cardImage: string | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -390,9 +391,21 @@ function CardGrid({ cards, viewMode, onToggleListing }: {
                 <div className="space-y-4">
                   {/* Card Image */}
                   <div className="aspect-[3/4] bg-gray-100 rounded-lg overflow-hidden">
-                    <div className="w-full h-full bg-gray-200 dark:bg-gray-700 flex items-center justify-center">
-                      <Package className="h-8 w-8 text-gray-400" />
-                    </div>
+                    {card.cardImage ? (
+                      <img 
+                        src={card.cardImage} 
+                        alt={card.cardName}
+                        className="w-full h-full object-cover"
+                        onError={(e) => {
+                          e.currentTarget.style.display = 'none';
+                          e.currentTarget.parentElement!.innerHTML = '<div class="w-full h-full bg-gray-200 dark:bg-gray-700 flex items-center justify-center"><svg class="h-8 w-8 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" /></svg></div>';
+                        }}
+                      />
+                    ) : (
+                      <div className="w-full h-full bg-gray-200 dark:bg-gray-700 flex items-center justify-center">
+                        <Package className="h-8 w-8 text-gray-400" />
+                      </div>
+                    )}
                   </div>
 
                   {/* Card Details */}
@@ -423,8 +436,22 @@ function CardGrid({ cards, viewMode, onToggleListing }: {
                 // List View
                 <div className="flex items-center space-x-4">
                   {/* Card Image */}
-                  <div className="w-12 h-16 bg-gray-200 dark:bg-gray-700 rounded flex-shrink-0 flex items-center justify-center">
-                    <Package className="h-6 w-6 text-gray-400" />
+                  <div className="w-12 h-16 bg-gray-200 dark:bg-gray-700 rounded flex-shrink-0 overflow-hidden">
+                    {card.cardImage ? (
+                      <img 
+                        src={card.cardImage} 
+                        alt={card.cardName}
+                        className="w-full h-full object-cover"
+                        onError={(e) => {
+                          e.currentTarget.style.display = 'none';
+                          e.currentTarget.parentElement!.innerHTML = '<div class="w-full h-full bg-gray-200 dark:bg-gray-700 flex items-center justify-center"><svg class="h-6 w-6 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" /></svg></div>';
+                        }}
+                      />
+                    ) : (
+                      <div className="w-full h-full bg-gray-200 dark:bg-gray-700 flex items-center justify-center">
+                        <Package className="h-6 w-6 text-gray-400" />
+                      </div>
+                    )}
                   </div>
                   
                   {/* Card Details */}
