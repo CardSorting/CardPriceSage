@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useRoute, Link } from 'wouter';
 import { useQuery } from '@tanstack/react-query';
 import { 
@@ -17,7 +17,20 @@ import {
   Award,
   ChevronRight,
   Minus,
-  Plus
+  Plus,
+  ZoomIn,
+  MessageCircle,
+  Clock,
+  TrendingUp,
+  Eye,
+  ChevronDown,
+  ChevronUp,
+  Globe,
+  CreditCard,
+  Lock,
+  Smartphone,
+  Store,
+  BadgeCheck
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -50,9 +63,15 @@ export default function ProductDetails() {
   const [quantity, setQuantity] = useState(1);
   const [selectedImage, setSelectedImage] = useState(0);
   const [isWishlisted, setIsWishlisted] = useState(false);
+  const [isImageZoomed, setIsImageZoomed] = useState(false);
+  const [showFullDescription, setShowFullDescription] = useState(false);
+  const [addedToCart, setAddedToCart] = useState(false);
+  const [viewCount] = useState(Math.floor(Math.random() * 50) + 10);
+  const [recentViews] = useState(Math.floor(Math.random() * 10) + 2);
+  const imageRef = useRef<HTMLDivElement>(null);
 
   const { data: product, isLoading, error } = useQuery<ProductDetailsData>({
-    queryKey: ['/api/marketplace/product', productId],
+    queryKey: [`/api/marketplace/product/${productId}`],
     enabled: !!productId
   });
 
@@ -129,24 +148,56 @@ export default function ProductDetails() {
 
   return (
     <div className="min-h-screen bg-gray-50">
-      {/* Mobile Header */}
-      <div className="lg:hidden bg-white border-b sticky top-0 z-50">
+      {/* Enhanced Mobile Header */}
+      <div className="lg:hidden bg-white/95 backdrop-blur-md border-b border-gray-100 sticky top-0 z-50 shadow-sm">
         <div className="flex items-center justify-between px-4 py-3">
           <div className="flex items-center space-x-3">
             <Link href="/">
-              <Button variant="ghost" size="sm" className="p-2">
+              <Button variant="ghost" size="sm" className="p-2 hover:bg-gray-100 rounded-full transition-all duration-200 active:scale-95">
                 <ArrowLeft className="h-5 w-5" />
               </Button>
             </Link>
-            <h1 className="font-semibold text-gray-900 truncate">Product Details</h1>
+            <div className="flex flex-col">
+              <h1 className="font-semibold text-gray-900 text-sm truncate">Product Details</h1>
+              <div className="flex items-center space-x-1 text-xs text-gray-500">
+                <Eye className="h-3 w-3" />
+                <span>{viewCount} people viewing</span>
+              </div>
+            </div>
           </div>
-          <div className="flex items-center space-x-2">
-            <Button variant="ghost" size="sm" className="p-2">
+          <div className="flex items-center space-x-1">
+            <Button 
+              variant="ghost" 
+              size="sm" 
+              className="p-2 hover:bg-gray-100 rounded-full transition-all duration-200 active:scale-95"
+              onClick={() => {
+                navigator.share?.({ url: window.location.href, title: product?.cardName });
+              }}
+            >
               <Share2 className="h-5 w-5" />
             </Button>
-            <Button variant="ghost" size="sm" className="p-2">
-              <Heart className={`h-5 w-5 ${isWishlisted ? 'fill-red-500 text-red-500' : ''}`} />
+            <Button 
+              variant="ghost" 
+              size="sm" 
+              className="p-2 hover:bg-gray-100 rounded-full transition-all duration-200 active:scale-95"
+              onClick={() => setIsWishlisted(!isWishlisted)}
+            >
+              <Heart className={`h-5 w-5 transition-all duration-300 ${isWishlisted ? 'fill-red-500 text-red-500 scale-110' : 'text-gray-600'}`} />
             </Button>
+          </div>
+        </div>
+        
+        {/* Live Activity Indicator */}
+        <div className="px-4 pb-2">
+          <div className="flex items-center space-x-4 text-xs">
+            <div className="flex items-center space-x-1 text-green-600">
+              <div className="w-2 h-2 bg-green-500 rounded-full animate-pulse"></div>
+              <span>{recentViews} recent views</span>
+            </div>
+            <div className="flex items-center space-x-1 text-orange-600">
+              <TrendingUp className="h-3 w-3" />
+              <span>Trending in {product?.game}</span>
+            </div>
           </div>
         </div>
       </div>
@@ -164,32 +215,95 @@ export default function ProductDetails() {
 
       <div className="max-w-7xl mx-auto px-4 py-6 lg:px-8">
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-12">
-          {/* Product Images */}
+          {/* Enhanced Product Images */}
           <div className="space-y-4">
-            {/* Main Image */}
-            <div className="aspect-[3/4] bg-white rounded-2xl border shadow-sm overflow-hidden">
+            {/* Main Image with Native App Interactions */}
+            <div 
+              ref={imageRef}
+              className={`relative aspect-[3/4] bg-white rounded-2xl border shadow-lg overflow-hidden transition-all duration-300 ${
+                isImageZoomed ? 'lg:aspect-square' : ''
+              }`}
+            >
               {images.length > 0 ? (
-                <img
-                  src={images[selectedImage] || images[0]}
-                  alt={product.cardName}
-                  className="w-full h-full object-cover"
-                />
+                <div className="relative w-full h-full group">
+                  <img
+                    src={images[selectedImage] || images[0]}
+                    alt={product.cardName}
+                    className={`w-full h-full object-cover transition-transform duration-300 ${
+                      isImageZoomed ? 'scale-150 cursor-zoom-out' : 'cursor-zoom-in'
+                    }`}
+                    onClick={() => setIsImageZoomed(!isImageZoomed)}
+                    onDoubleClick={() => setIsImageZoomed(!isImageZoomed)}
+                  />
+                  
+                  {/* Image Overlay Controls */}
+                  <div className="absolute inset-0 bg-black bg-opacity-0 group-hover:bg-opacity-10 transition-all duration-200">
+                    {/* Zoom Indicator */}
+                    <div className="absolute top-4 right-4 opacity-0 group-hover:opacity-100 transition-opacity duration-200">
+                      <div className="bg-black/50 backdrop-blur-sm rounded-full p-2">
+                        <ZoomIn className="h-4 w-4 text-white" />
+                      </div>
+                    </div>
+                    
+                    {/* Image Navigation for Mobile */}
+                    {images.length > 1 && (
+                      <div className="lg:hidden absolute inset-y-0 left-0 right-0 flex">
+                        <button
+                          className="flex-1"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setSelectedImage(selectedImage > 0 ? selectedImage - 1 : images.length - 1);
+                          }}
+                        />
+                        <button
+                          className="flex-1"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setSelectedImage(selectedImage < images.length - 1 ? selectedImage + 1 : 0);
+                          }}
+                        />
+                      </div>
+                    )}
+                  </div>
+                  
+                  {/* Image Dots Indicator */}
+                  {images.length > 1 && (
+                    <div className="absolute bottom-4 left-1/2 transform -translate-x-1/2">
+                      <div className="flex space-x-2">
+                        {images.map((_, index) => (
+                          <button
+                            key={index}
+                            onClick={() => setSelectedImage(index)}
+                            className={`w-2 h-2 rounded-full transition-all duration-200 ${
+                              selectedImage === index 
+                                ? 'bg-white shadow-lg scale-125' 
+                                : 'bg-white/50'
+                            }`}
+                          />
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                </div>
               ) : (
-                <div className="w-full h-full flex items-center justify-center">
-                  <Package className="h-16 w-16 text-gray-300" />
+                <div className="w-full h-full flex flex-col items-center justify-center text-gray-300">
+                  <Package className="h-16 w-16 mb-2" />
+                  <span className="text-sm">No image available</span>
                 </div>
               )}
             </div>
 
-            {/* Thumbnail Images */}
+            {/* Enhanced Thumbnail Gallery */}
             {images.length > 1 && (
-              <div className="flex space-x-2">
+              <div className="hidden lg:flex space-x-3 overflow-x-auto pb-2">
                 {images.map((image, index) => (
                   <button
                     key={index}
                     onClick={() => setSelectedImage(index)}
-                    className={`w-20 h-28 rounded-lg border-2 overflow-hidden ${
-                      selectedImage === index ? 'border-blue-500' : 'border-gray-200'
+                    className={`flex-shrink-0 w-20 h-28 rounded-xl border-2 overflow-hidden transition-all duration-200 hover:scale-105 ${
+                      selectedImage === index 
+                        ? 'border-blue-500 shadow-lg ring-2 ring-blue-200' 
+                        : 'border-gray-200 hover:border-gray-300'
                     }`}
                   >
                     <img
@@ -201,6 +315,27 @@ export default function ProductDetails() {
                 ))}
               </div>
             )}
+
+            {/* Quick Actions Row */}
+            <div className="lg:hidden flex items-center justify-between bg-white rounded-xl p-3 shadow-sm">
+              <div className="flex items-center space-x-3">
+                <button
+                  onClick={() => setIsWishlisted(!isWishlisted)}
+                  className="flex items-center space-x-2 px-3 py-2 rounded-lg bg-gray-50 hover:bg-gray-100 transition-colors"
+                >
+                  <Heart className={`h-4 w-4 ${isWishlisted ? 'fill-red-500 text-red-500' : 'text-gray-600'}`} />
+                  <span className="text-sm font-medium">Save</span>
+                </button>
+                <button className="flex items-center space-x-2 px-3 py-2 rounded-lg bg-gray-50 hover:bg-gray-100 transition-colors">
+                  <MessageCircle className="h-4 w-4 text-gray-600" />
+                  <span className="text-sm font-medium">Ask</span>
+                </button>
+              </div>
+              <div className="flex items-center space-x-1 text-xs text-gray-500">
+                <Eye className="h-3 w-3" />
+                <span>{viewCount} views</span>
+              </div>
+            </div>
           </div>
 
           {/* Product Information */}
