@@ -140,7 +140,7 @@ export class DatabaseStorage implements IStorage {
 
   async getMarketplaceListedCards(): Promise<UserCard[]> {
     return await db.select().from(userCards)
-      .where(and(eq(userCards.forSale, true)))
+      .where(eq(userCards.forSale, true))
       .orderBy(desc(userCards.createdAt));
   }
 
