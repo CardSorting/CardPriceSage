@@ -754,10 +754,12 @@ export default function ProductDetails() {
         </div>
 
         {/* Personalized Recommendations Section */}
-        <RecommendationSection currentProductId={product.id} />
+        <div className="px-4 lg:px-0">
+          <RecommendationSection currentProductId={product.id} />
+        </div>
 
         {/* Enhanced Product Details Tabs with Native Mobile Design */}
-        <div className="mt-8 lg:mt-12">
+        <div className="mt-8 lg:mt-12 px-4 lg:px-0">
           <Tabs defaultValue="description" className="w-full">
             <TabsList className="grid w-full grid-cols-2 bg-gray-100 rounded-2xl p-1 h-12 lg:h-14 lg:text-lg">
               <TabsTrigger 
@@ -775,7 +777,7 @@ export default function ProductDetails() {
             </TabsList>
             
             <TabsContent value="description" className="mt-6 lg:mt-8">
-              <div className="bg-white rounded-2xl p-6 lg:p-8 shadow-sm border border-gray-100">
+              <div className="bg-white rounded-2xl p-8 lg:p-8 shadow-sm border border-gray-100">
                 <div className="space-y-6 lg:space-y-8">
                   <div>
                     <h3 className="text-xl font-bold text-gray-900 mb-4">Product Details</h3>
@@ -842,7 +844,7 @@ export default function ProductDetails() {
             </TabsContent>
             
             <TabsContent value="reviews" className="mt-6 lg:mt-8">
-              <div className="bg-white rounded-2xl p-6 lg:p-8 shadow-sm border border-gray-100">
+              <div className="bg-white rounded-2xl p-8 lg:p-8 shadow-sm border border-gray-100">
                 <div className="space-y-6 lg:space-y-8">
                   <div className="text-center">
                     <div className="text-4xl font-bold text-gray-900">4.8</div>
