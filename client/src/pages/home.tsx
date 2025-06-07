@@ -503,12 +503,12 @@ export default function Home() {
                       </div>
 
                       {/* Desktop Product Info */}
-                      <div className="p-4 space-y-3">
-                        <div className="bg-orange-100 text-orange-800 px-2 py-1 rounded text-xs font-medium inline-block">
+                      <div className="p-4 space-y-3 flex-1 flex flex-col">
+                        <div className="bg-orange-100 text-orange-800 px-2 py-1 rounded text-xs font-medium inline-block w-fit">
                           {item.game}
                         </div>
 
-                        <h3 className="font-semibold text-gray-900 leading-tight line-clamp-2">
+                        <h3 className="font-semibold text-gray-900 leading-tight line-clamp-2 flex-1">
                           {item.cardName}
                         </h3>
                         
@@ -516,16 +516,16 @@ export default function Home() {
                           {item.setName !== 'Unknown' ? item.setName : 'Unknown Set'}
                         </p>
 
-                        <div className="text-xl font-bold text-gray-900">
-                          {formatPrice(item.salePrice || item.estimatedValue)}
-                        </div>
+                        <div className="mt-auto space-y-3">
+                          <div className="text-xl font-bold text-gray-900">
+                            {formatPrice(item.salePrice || item.estimatedValue)}
+                          </div>
 
-                        <div className="flex items-center text-sm text-gray-500">
-                          <User className="h-3 w-3 mr-1" />
-                          {item.sellerName}
-                        </div>
+                          <div className="flex items-center text-sm text-gray-500">
+                            <User className="h-3 w-3 mr-1" />
+                            {item.sellerName}
+                          </div>
 
-                        <div>
                           <Button 
                             className="w-full bg-orange-500 hover:bg-orange-600 text-white rounded-lg py-3 font-medium"
                             onClick={(e) => {

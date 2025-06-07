@@ -154,7 +154,13 @@ export class DatabaseStorage implements IStorage {
   }
 
   async getAllMarketplaceCards(): Promise<UserCard[]> {
-    return await db.select().from(userCards).orderBy(desc(userCards.createdAt));
+    const cards = await db.select().from(userCards).orderBy(desc(userCards.createdAt));
+    
+    // Transform cards to indicate image presence without including large Base64 data
+    return cards.map(card => ({
+      ...card,
+      cardImage: card.cardImage ? 'has_image' : null
+    }));
   }
 
   async getMarketplaceListedCards(): Promise<UserCard[]> {
