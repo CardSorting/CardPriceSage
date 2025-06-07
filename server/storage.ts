@@ -353,7 +353,7 @@ export class DatabaseStorage implements IStorage {
     return await db
       .select()
       .from(userCards)
-      .where(eq(userCards.userId, sellerId))
+      .where(and(eq(userCards.userId, sellerId), eq(userCards.forSale, true)))
       .orderBy(desc(userCards.createdAt));
   }
 }
