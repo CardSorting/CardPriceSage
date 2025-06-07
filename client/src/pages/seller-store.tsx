@@ -23,7 +23,10 @@ import {
   Share2,
   MoreHorizontal,
   CheckCircle,
-  ThumbsUp
+  ThumbsUp,
+  ShoppingCart,
+  User,
+  LogOut
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -70,6 +73,8 @@ export default function SellerStore() {
   const [filterCondition, setFilterCondition] = useState('all');
   const [priceRange, setPriceRange] = useState('all');
   const [isFollowing, setIsFollowing] = useState(false);
+
+  const { data: user } = useQuery({ queryKey: ['/api/auth/user'] });
 
   const { data: seller, isLoading: sellerLoading } = useQuery<SellerData>({
     queryKey: [`/api/sellers/${sellerId}`],
@@ -143,8 +148,107 @@ export default function SellerStore() {
 
   return (
     <div className="min-h-screen bg-gray-50 dark:bg-gray-900">
-      {/* Premium Mobile Header */}
-      <div className="lg:hidden sticky top-0 z-50 bg-white/90 dark:bg-gray-900/90 backdrop-blur-xl border-b border-gray-200 dark:border-gray-700">
+      {/* Main Navigation Header */}
+      <nav className="bg-white dark:bg-gray-900 sticky top-0 z-50 border-b border-gray-100 dark:border-gray-700">
+        {/* Mobile Navigation */}
+        <div className="lg:hidden px-4 py-2">
+          <div className="flex items-center justify-between h-12">
+            <div className="flex items-center space-x-2">
+              <Link href="/">
+                <div className="w-8 h-8 bg-gradient-to-r from-blue-600 to-purple-600 rounded-xl flex items-center justify-center">
+                  <Package className="text-white" size={16} />
+                </div>
+              </Link>
+              <Link href="/">
+                <span className="text-xl font-bold text-gray-900 dark:text-white">CardSync</span>
+              </Link>
+            </div>
+            <div className="flex items-center space-x-1">
+              <Button variant="ghost" size="sm" className="p-3 rounded-full">
+                <ShoppingCart className="h-6 w-6" />
+              </Button>
+              {user ? (
+                <Button 
+                  variant="ghost" 
+                  size="sm"
+                  onClick={() => window.location.href = "/api/logout"}
+                  className="p-3 rounded-full"
+                >
+                  <LogOut className="h-6 w-6" />
+                </Button>
+              ) : (
+                <Button variant="ghost" size="sm" className="p-3 rounded-full">
+                  <User className="h-6 w-6" />
+                </Button>
+              )}
+            </div>
+          </div>
+        </div>
+
+        {/* Desktop Navigation */}
+        <div className="hidden lg:block">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div className="flex justify-between h-16">
+              <div className="flex items-center space-x-8">
+                <Link href="/" className="flex items-center space-x-2">
+                  <div className="w-8 h-8 bg-gradient-to-r from-blue-600 to-purple-600 rounded-xl flex items-center justify-center">
+                    <Package className="text-white" size={16} />
+                  </div>
+                  <span className="text-xl font-bold text-gray-900 dark:text-white">CardSync</span>
+                </Link>
+                
+                <nav className="flex space-x-8">
+                  <Link href="/" className="text-gray-700 dark:text-gray-300 hover:text-blue-600 dark:hover:text-blue-400 font-medium">
+                    Marketplace
+                  </Link>
+                  <Link href="/collection" className="text-gray-700 dark:text-gray-300 hover:text-blue-600 dark:hover:text-blue-400 font-medium">
+                    My Collection
+                  </Link>
+                  <Link href="/manage" className="text-gray-700 dark:text-gray-300 hover:text-blue-600 dark:hover:text-blue-400 font-medium">
+                    Sell
+                  </Link>
+                </nav>
+              </div>
+
+              <div className="flex items-center space-x-4">
+                <div className="relative">
+                  <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-4 w-4" />
+                  <Input
+                    placeholder="Search cards, sets, games..."
+                    className="pl-10 w-64"
+                  />
+                </div>
+                
+                <Button variant="ghost" size="sm">
+                  <ShoppingCart className="h-5 w-5" />
+                </Button>
+                
+                {user ? (
+                  <div className="flex items-center space-x-2">
+                    <span className="text-sm text-gray-700 dark:text-gray-300">
+                      {user.firstName || 'User'}
+                    </span>
+                    <Button 
+                      variant="ghost" 
+                      size="sm"
+                      onClick={() => window.location.href = "/api/logout"}
+                    >
+                      <LogOut className="h-4 w-4" />
+                    </Button>
+                  </div>
+                ) : (
+                  <Button variant="outline">
+                    Sign In
+                  </Button>
+                )}
+              </div>
+            </div>
+          </div>
+        </div>
+      </nav>
+
+      {/* Seller Store Mobile Header */}
+      <div className="lg:hidden sticky top-16 z-40 bg-white/90 dark:bg-gray-900/90 backdrop-blur-xl border-b border-gray-200 dark:border-gray-700">
         <div className="px-4 py-3">
           <div className="flex items-center justify-between mb-3">
             <div className="flex items-center space-x-3">
