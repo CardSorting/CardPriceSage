@@ -39,6 +39,11 @@ import {
 } from "lucide-react";
 import { SidebarNavigation } from "@/components/seller-dashboard/sidebar-navigation";
 
+// Helper function to format prices from cents to dollars
+const formatPrice = (cents: number) => {
+  return `$${(cents / 100).toFixed(2)}`;
+};
+
 // Domain Types
 interface UserCard {
   id: number;
@@ -109,11 +114,6 @@ function CollectionManagement() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const [location, setLocation] = useLocation();
-
-  // Helper function to format prices from cents to dollars
-  const formatPrice = (cents: number) => {
-    return `$${(cents / 100).toFixed(2)}`;
-  };
   
   // Extract section from URL path
   const pathSegments = location.split('/');
