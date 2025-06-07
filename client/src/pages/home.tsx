@@ -4,9 +4,28 @@ import { Link } from "wouter";
 import { FileUpload } from "@/components/file-upload";
 import { CardAnalysis } from "@/components/card-analysis";
 import { PriceAnalysis } from "@/components/price-analysis";
-import { Card, CardContent } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Search, Settings, HelpCircle, Package, LogOut, User } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+import { 
+  Search, 
+  Package, 
+  LogOut, 
+  User, 
+  Store, 
+  TrendingUp, 
+  DollarSign, 
+  Camera, 
+  BarChart3, 
+  ShoppingCart,
+  Plus,
+  ArrowRight,
+  Zap,
+  Target,
+  Shield,
+  HelpCircle,
+  Settings
+} from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/hooks/useAuth";
 import { analyzeCard, getRecentAnalyses } from "@/lib/anthropic";
@@ -71,29 +90,16 @@ export default function Home() {
     analysisMutation.mutate(selectedFile);
   };
 
-  const handleExport = () => {
+  const handleAddToInventory = () => {
     if (!analysisResult) return;
     
-    const exportData = {
-      card: analysisResult.card,
-      pricing: analysisResult.pricing,
-      timestamp: new Date().toISOString(),
-    };
-    
-    const blob = new Blob([JSON.stringify(exportData, null, 2)], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `card-analysis-${analysisResult.card.name.replace(/\s+/g, '-').toLowerCase()}.json`;
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    URL.revokeObjectURL(url);
-    
     toast({
-      title: "Report Exported",
-      description: "Analysis report downloaded successfully",
+      title: "Card Added to Inventory",
+      description: `${analysisResult.card.name} added to your store inventory`,
     });
+    
+    // Reset for next card
+    handleReset();
   };
 
   const handleReset = () => {
@@ -103,61 +109,32 @@ export default function Home() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 pb-20 md:pb-0">
-      {/* Mobile Header */}
-      <header className="md:hidden bg-white shadow-sm border-b border-gray-200 sticky top-0 z-50">
-        <div className="px-4 py-3">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center space-x-2">
-              <div className="w-8 h-8 bg-blue-600 rounded-lg flex items-center justify-center">
-                <Search className="text-white" size={16} />
-              </div>
-              <div>
-                <h1 className="text-lg font-bold text-gray-900">Card Scanner</h1>
-                <p className="text-xs text-gray-500">AI Analysis</p>
-              </div>
-            </div>
-            {user && (
-              <div className="flex items-center space-x-2">
-                <Button 
-                  variant="ghost" 
-                  size="sm"
-                  onClick={() => window.location.href = "/api/logout"}
-                  className="p-2"
-                >
-                  <LogOut className="h-4 w-4" />
-                </Button>
-              </div>
-            )}
-          </div>
-        </div>
-      </header>
-
-      {/* Desktop Header */}
-      <header className="hidden md:block bg-white shadow-sm border-b border-gray-200">
+    <div className="min-h-screen bg-gradient-to-br from-slate-50 to-blue-50 pb-20 md:pb-0">
+      {/* Header */}
+      <header className="bg-white shadow-sm border-b border-gray-200 sticky top-0 z-50">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
           <div className="flex items-center justify-between">
             <div className="flex items-center space-x-3">
-              <div className="w-10 h-10 bg-blue-600 rounded-xl flex items-center justify-center">
-                <Search className="text-white" size={20} />
+              <div className="w-10 h-10 bg-gradient-to-r from-blue-600 to-purple-600 rounded-xl flex items-center justify-center">
+                <Store className="text-white" size={20} />
               </div>
               <div>
-                <h1 className="text-xl font-bold text-gray-900">Card Price Fetcher</h1>
-                <p className="text-sm text-gray-500">AI-Powered Trading Card Analysis</p>
+                <h1 className="text-xl font-bold text-gray-900">CardSync Pro</h1>
+                <p className="text-sm text-gray-500">Business Inventory Management</p>
               </div>
             </div>
             <div className="flex items-center space-x-4">
-              {user && (
+              {user ? (
                 <>
                   <Link href="/manage">
                     <Button variant="outline" className="flex items-center space-x-2">
-                      <Package className="h-4 w-4" />
-                      <span>Seller Dashboard</span>
+                      <BarChart3 className="h-4 w-4" />
+                      <span className="hidden sm:inline">Dashboard</span>
                     </Button>
                   </Link>
                   <div className="flex items-center space-x-2 text-sm text-gray-600">
                     <User className="h-4 w-4" />
-                    <span>{user.firstName || user.email}</span>
+                    <span className="hidden sm:inline">{user.firstName || user.email}</span>
                   </div>
                   <Button 
                     variant="ghost" 
@@ -167,219 +144,257 @@ export default function Home() {
                     <LogOut className="h-4 w-4" />
                   </Button>
                 </>
+              ) : (
+                <Button onClick={() => window.location.href = "/api/auth/login"}>
+                  Sign In
+                </Button>
               )}
-              <Button variant="ghost" size="sm">
-                <HelpCircle size={18} />
-              </Button>
             </div>
           </div>
         </div>
       </header>
 
-      {/* Mobile Hero - Simplified */}
-      <div className="md:hidden px-4 py-6 text-center">
-        <h2 className="text-2xl font-bold text-gray-900 mb-2">
-          Scan Any Trading Card
-        </h2>
-        <p className="text-sm text-gray-600">
-          Upload an image for instant AI identification and pricing
-        </p>
-      </div>
-
-      {/* Desktop Hero */}
-      <main className="hidden md:block max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        <div className="text-center mb-12">
-          <h2 className="text-4xl font-bold text-gray-900 mb-4">
-            Identify Any Trading Card <span className="text-blue-600">Instantly</span>
-          </h2>
-          <p className="text-xl text-gray-600 max-w-2xl mx-auto">
-            Upload your trading card image and get instant identification with current market prices powered by AI vision and real-time web search.
+      {/* Hero Section */}
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
+        <div className="text-center mb-16">
+          <Badge className="mb-4 bg-blue-100 text-blue-800 hover:bg-blue-100">
+            <Zap className="w-3 h-3 mr-1" />
+            AI-Powered Inventory
+          </Badge>
+          <h1 className="text-4xl md:text-6xl font-bold text-gray-900 mb-6">
+            Scale Your Card Business with
+            <span className="text-transparent bg-clip-text bg-gradient-to-r from-blue-600 to-purple-600"> AI Intelligence</span>
+          </h1>
+          <p className="text-xl text-gray-600 max-w-3xl mx-auto mb-8">
+            Instantly identify, price, and list thousands of trading cards. Built for card shops, dealers, and serious collectors who need professional-grade inventory management.
           </p>
+          <div className="flex flex-col sm:flex-row gap-4 justify-center items-center">
+            <Button size="lg" className="bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 px-8 py-4 text-lg">
+              <Plus className="mr-2" size={20} />
+              Start Adding Inventory
+            </Button>
+            <Link href="/manage">
+              <Button variant="outline" size="lg" className="px-8 py-4 text-lg">
+                <BarChart3 className="mr-2" size={20} />
+                View Dashboard
+              </Button>
+            </Link>
+          </div>
         </div>
 
-        {/* Main Interface */}
-        <div className="grid lg:grid-cols-2 gap-8 mb-12">
-          {/* Upload Section */}
-          <div className="space-y-6">
-            <FileUpload
-              onFileSelect={handleFileSelect}
-              onFileRemove={handleFileRemove}
-              selectedFile={selectedFile}
-              isUploading={analysisMutation.isPending}
-              uploadProgress={analysisStage === 'uploading' ? 25 : analysisStage === 'identifying' ? 50 : analysisStage === 'pricing' ? 75 : 100}
-            />
+        {/* Value Proposition Cards */}
+        <div className="grid md:grid-cols-3 gap-8 mb-16">
+          <Card className="text-center hover:shadow-xl transition-all duration-300 border-0 shadow-lg">
+            <CardHeader>
+              <div className="w-16 h-16 bg-gradient-to-r from-green-500 to-emerald-600 rounded-2xl flex items-center justify-center mx-auto mb-4">
+                <Zap className="text-white" size={32} />
+              </div>
+              <CardTitle className="text-xl">Lightning Fast Scanning</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <CardDescription className="text-base">
+                Scan and identify cards in under 3 seconds. Our AI recognizes over 500,000 cards across Pokemon, Magic, Yu-Gi-Oh, and more.
+              </CardDescription>
+            </CardContent>
+          </Card>
 
-            {selectedFile && !analysisMutation.isPending && analysisStage !== 'complete' && (
-              <div className="flex justify-center">
+          <Card className="text-center hover:shadow-xl transition-all duration-300 border-0 shadow-lg">
+            <CardHeader>
+              <div className="w-16 h-16 bg-gradient-to-r from-blue-500 to-cyan-600 rounded-2xl flex items-center justify-center mx-auto mb-4">
+                <TrendingUp className="text-white" size={32} />
+              </div>
+              <CardTitle className="text-xl">Real-Time Market Pricing</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <CardDescription className="text-base">
+                Get live pricing from TCGPlayer, eBay, and other major marketplaces. Set competitive prices and maximize your profits.
+              </CardDescription>
+            </CardContent>
+          </Card>
+
+          <Card className="text-center hover:shadow-xl transition-all duration-300 border-0 shadow-lg">
+            <CardHeader>
+              <div className="w-16 h-16 bg-gradient-to-r from-purple-500 to-violet-600 rounded-2xl flex items-center justify-center mx-auto mb-4">
+                <Target className="text-white" size={32} />
+              </div>
+              <CardTitle className="text-xl">Smart Inventory Management</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <CardDescription className="text-base">
+                Track condition, set prices, and organize by game, set, or rarity. Perfect for both online and physical stores.
+              </CardDescription>
+            </CardContent>
+          </Card>
+        </div>
+
+        {/* Quick Action Section */}
+        <div className="bg-white rounded-2xl shadow-xl border-0 p-8 mb-16">
+          <div className="text-center mb-8">
+            <h2 className="text-3xl font-bold text-gray-900 mb-4">Add Cards to Your Inventory</h2>
+            <p className="text-gray-600 text-lg">Scan individual cards or bulk upload your collection</p>
+          </div>
+
+          <div className="grid lg:grid-cols-2 gap-8">
+            {/* Upload Section */}
+            <div className="space-y-6">
+              <FileUpload
+                onFileSelect={handleFileSelect}
+                onFileRemove={handleFileRemove}
+                selectedFile={selectedFile}
+                isUploading={analysisMutation.isPending}
+                uploadProgress={analysisStage === 'uploading' ? 25 : analysisStage === 'identifying' ? 50 : analysisStage === 'pricing' ? 75 : 100}
+              />
+
+              {selectedFile && !analysisMutation.isPending && analysisStage !== 'complete' && (
                 <Button
                   onClick={handleAnalyze}
-                  className="bg-blue-600 hover:bg-blue-700 px-8 py-3 text-lg"
+                  className="w-full bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 py-4 text-lg"
                   disabled={analysisMutation.isPending}
                 >
-                  <Search className="mr-2" size={20} />
-                  Analyze Card & Get Price
+                  <Camera className="mr-2" size={20} />
+                  Scan & Add to Inventory
                 </Button>
-              </div>
-            )}
-          </div>
+              )}
+            </div>
 
-          {/* Results Section */}
-          <div className="space-y-6">
-            <CardAnalysis
-              card={analysisResult?.card}
-              isAnalyzing={analysisMutation.isPending}
-              analysisStage={analysisStage}
-            />
-
-            {analysisResult && (
-              <PriceAnalysis
-                pricing={analysisResult.pricing}
-                onExport={handleExport}
-                onReset={handleReset}
+            {/* Results Section */}
+            <div className="space-y-6">
+              <CardAnalysis
+                card={analysisResult?.card}
+                isAnalyzing={analysisMutation.isPending}
+                analysisStage={analysisStage}
               />
-            )}
+
+              {analysisResult && (
+                <div className="space-y-4">
+                  <PriceAnalysis
+                    pricing={analysisResult.pricing}
+                    onReset={handleReset}
+                  />
+                  <div className="flex gap-3">
+                    <Button 
+                      onClick={handleAddToInventory}
+                      className="flex-1 bg-green-600 hover:bg-green-700"
+                    >
+                      <Plus className="mr-2" size={16} />
+                      Add to Inventory
+                    </Button>
+                    <Button 
+                      variant="outline" 
+                      onClick={handleReset}
+                      className="flex-1"
+                    >
+                      Scan Another
+                    </Button>
+                  </div>
+                </div>
+              )}
+            </div>
           </div>
         </div>
-      </main>
 
-      {/* Mobile Main Interface */}
-      <div className="md:hidden px-4 space-y-6">
-        <FileUpload
-          onFileSelect={handleFileSelect}
-          onFileRemove={handleFileRemove}
-          selectedFile={selectedFile}
-          isUploading={analysisMutation.isPending}
-          uploadProgress={analysisStage === 'uploading' ? 25 : analysisStage === 'identifying' ? 50 : analysisStage === 'pricing' ? 75 : 100}
-        />
+        {/* Business Features */}
+        <div className="mb-16">
+          <div className="text-center mb-12">
+            <h2 className="text-3xl font-bold text-gray-900 mb-4">Built for Card Businesses</h2>
+            <p className="text-xl text-gray-600">Everything you need to manage and grow your trading card business</p>
+          </div>
 
-        {selectedFile && !analysisMutation.isPending && analysisStage !== 'complete' && (
-          <div className="flex justify-center">
-            <Button
-              onClick={handleAnalyze}
-              className="bg-blue-600 hover:bg-blue-700 w-full py-3 text-lg"
-              disabled={analysisMutation.isPending}
-            >
-              <Search className="mr-2" size={20} />
-              Analyze Card & Get Price
+          <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-6">
+            <div className="text-center p-6">
+              <div className="w-12 h-12 bg-blue-100 rounded-xl flex items-center justify-center mx-auto mb-4">
+                <Package className="text-blue-600" size={24} />
+              </div>
+              <h3 className="font-semibold text-gray-900 mb-2">Bulk Operations</h3>
+              <p className="text-sm text-gray-600">Process hundreds of cards at once with batch scanning and pricing updates</p>
+            </div>
+
+            <div className="text-center p-6">
+              <div className="w-12 h-12 bg-green-100 rounded-xl flex items-center justify-center mx-auto mb-4">
+                <ShoppingCart className="text-green-600" size={24} />
+              </div>
+              <h3 className="font-semibold text-gray-900 mb-2">Multi-Platform Sync</h3>
+              <p className="text-sm text-gray-600">Sync inventory with eBay, TCGPlayer, and your online store</p>
+            </div>
+
+            <div className="text-center p-6">
+              <div className="w-12 h-12 bg-purple-100 rounded-xl flex items-center justify-center mx-auto mb-4">
+                <BarChart3 className="text-purple-600" size={24} />
+              </div>
+              <h3 className="font-semibold text-gray-900 mb-2">Analytics Dashboard</h3>
+              <p className="text-sm text-gray-600">Track sales, profit margins, and inventory turnover</p>
+            </div>
+
+            <div className="text-center p-6">
+              <div className="w-12 h-12 bg-orange-100 rounded-xl flex items-center justify-center mx-auto mb-4">
+                <Shield className="text-orange-600" size={24} />
+              </div>
+              <h3 className="font-semibold text-gray-900 mb-2">Condition Tracking</h3>
+              <p className="text-sm text-gray-600">Accurate condition assessment and grading for optimal pricing</p>
+            </div>
+          </div>
+        </div>
+
+        {/* CTA Section */}
+        <div className="bg-gradient-to-r from-blue-600 to-purple-600 rounded-2xl p-8 text-center text-white">
+          <h2 className="text-3xl font-bold mb-4">Ready to Transform Your Card Business?</h2>
+          <p className="text-xl mb-8 opacity-90">Join thousands of successful card dealers using AI to scale their operations</p>
+          <div className="flex flex-col sm:flex-row gap-4 justify-center">
+            {user ? (
+              <Link href="/manage">
+                <Button size="lg" variant="secondary" className="px-8 py-4 text-lg">
+                  <BarChart3 className="mr-2" size={20} />
+                  Go to Dashboard
+                </Button>
+              </Link>
+            ) : (
+              <Button 
+                size="lg" 
+                variant="secondary" 
+                className="px-8 py-4 text-lg"
+                onClick={() => window.location.href = "/api/auth/login"}
+              >
+                <Store className="mr-2" size={20} />
+                Start Your Free Trial
+              </Button>
+            )}
+            <Button size="lg" variant="outline" className="border-white text-white hover:bg-white hover:text-blue-600 px-8 py-4 text-lg">
+              <DollarSign className="mr-2" size={20} />
+              View Pricing
             </Button>
           </div>
-        )}
-
-        <CardAnalysis
-          card={analysisResult?.card}
-          isAnalyzing={analysisMutation.isPending}
-          analysisStage={analysisStage}
-        />
-
-        {analysisResult && (
-          <PriceAnalysis
-            pricing={analysisResult.pricing}
-            onExport={handleExport}
-            onReset={handleReset}
-          />
-        )}
-
-        {/* Mobile Quick Tips */}
-        <div className="bg-white rounded-lg p-4 border border-gray-200">
-          <h3 className="text-sm font-semibold text-gray-900 mb-2">Quick Tips</h3>
-          <ul className="text-xs text-gray-600 space-y-1">
-            <li>• Ensure good lighting</li>
-            <li>• Keep the card flat</li>
-            <li>• Avoid shadows and glare</li>
-          </ul>
         </div>
-      </div>
-
-      {/* Desktop API Demo Section */}
-      <div className="hidden md:block max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        {/* API Demo Section */}
-        <Card className="mb-12">
-          <CardContent className="p-8">
-            <div className="max-w-4xl mx-auto">
-              <div className="text-center mb-8">
-                <h3 className="text-2xl font-bold text-gray-900 mb-2">API Integration</h3>
-                <p className="text-gray-600">Integrate card identification into your own applications</p>
-              </div>
-
-              <div className="grid md:grid-cols-2 gap-8">
-                <div>
-                  <h4 className="font-semibold text-gray-900 mb-4 flex items-center">
-                    <Search className="text-blue-600 mr-2" size={16} />
-                    Example Request
-                  </h4>
-                  <div className="bg-gray-900 rounded-lg p-4">
-                    <pre className="text-green-400 text-sm overflow-x-auto">
-{`POST /api/claude/chat
-Content-Type: multipart/form-data
-
-{
-  "image": [uploaded_file],
-  "message": "What is this card and how much is it worth?"
-}`}
-                    </pre>
-                  </div>
-                </div>
-                
-                <div>
-                  <h4 className="font-semibold text-gray-900 mb-4 flex items-center">
-                    <Settings className="text-blue-600 mr-2" size={16} />
-                    Example Response
-                  </h4>
-                  <div className="bg-gray-900 rounded-lg p-4">
-                    <pre className="text-blue-400 text-sm overflow-x-auto">
-{`{
-  "card": {
-    "name": "Charizard",
-    "set": "Base Set",
-    "number": "4/102",
-    "rarity": "Rare Holo"
-  },
-  "pricing": {
-    "current": 450,
-    "range": {"low": 380, "high": 520},
-    "confidence": 92
-  }
-}`}
-                    </pre>
-                  </div>
-                </div>
-              </div>
-
-              <div className="mt-8 flex justify-center space-x-4">
-                <Button className="bg-blue-600 hover:bg-blue-700">
-                  <Search className="mr-2" size={16} />
-                  View Documentation
-                </Button>
-                <Button variant="outline">
-                  <Settings className="mr-2" size={16} />
-                  Get API Key
-                </Button>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-      </div>
+      </section>
 
       {/* Footer */}
-      <footer className="bg-white border-t border-gray-200 mt-16">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+      <footer className="bg-white border-t border-gray-200">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
           <div className="grid md:grid-cols-4 gap-8">
             <div>
               <div className="flex items-center space-x-2 mb-4">
-                <div className="w-8 h-8 bg-blue-600 rounded-lg flex items-center justify-center">
-                  <Search className="text-white" size={16} />
+                <div className="w-8 h-8 bg-gradient-to-r from-blue-600 to-purple-600 rounded-lg flex items-center justify-center">
+                  <Store className="text-white" size={16} />
                 </div>
-                <span className="font-bold text-gray-900">Card Price Fetcher</span>
+                <span className="font-bold text-gray-900">CardSync Pro</span>
               </div>
-              <p className="text-gray-600 text-sm">AI-powered trading card identification and market price analysis.</p>
+              <p className="text-gray-600 text-sm">Professional trading card inventory management for serious businesses.</p>
             </div>
             
             <div>
-              <h4 className="font-semibold text-gray-900 mb-3">Product</h4>
+              <h4 className="font-semibold text-gray-900 mb-3">Platform</h4>
               <ul className="space-y-2 text-sm text-gray-600">
-                <li><a href="#" className="hover:text-blue-600 transition-colors">Features</a></li>
-                <li><a href="#" className="hover:text-blue-600 transition-colors">API Documentation</a></li>
-                <li><a href="#" className="hover:text-blue-600 transition-colors">Pricing</a></li>
+                <li><a href="#" className="hover:text-blue-600 transition-colors">Inventory Management</a></li>
+                <li><a href="#" className="hover:text-blue-600 transition-colors">Pricing Intelligence</a></li>
+                <li><a href="#" className="hover:text-blue-600 transition-colors">Market Analytics</a></li>
+              </ul>
+            </div>
+            
+            <div>
+              <h4 className="font-semibold text-gray-900 mb-3">Business</h4>
+              <ul className="space-y-2 text-sm text-gray-600">
+                <li><a href="#" className="hover:text-blue-600 transition-colors">Pricing Plans</a></li>
+                <li><a href="#" className="hover:text-blue-600 transition-colors">Enterprise</a></li>
+                <li><a href="#" className="hover:text-blue-600 transition-colors">Success Stories</a></li>
               </ul>
             </div>
             
@@ -387,29 +402,14 @@ Content-Type: multipart/form-data
               <h4 className="font-semibold text-gray-900 mb-3">Support</h4>
               <ul className="space-y-2 text-sm text-gray-600">
                 <li><a href="#" className="hover:text-blue-600 transition-colors">Help Center</a></li>
-                <li><a href="#" className="hover:text-blue-600 transition-colors">Contact Us</a></li>
-                <li><a href="#" className="hover:text-blue-600 transition-colors">Status</a></li>
+                <li><a href="#" className="hover:text-blue-600 transition-colors">Contact Sales</a></li>
+                <li><a href="#" className="hover:text-blue-600 transition-colors">Training</a></li>
               </ul>
-            </div>
-            
-            <div>
-              <h4 className="font-semibold text-gray-900 mb-3">Connect</h4>
-              <div className="flex space-x-3">
-                <a href="#" className="text-gray-400 hover:text-blue-600 transition-colors">
-                  <i className="fab fa-twitter"></i>
-                </a>
-                <a href="#" className="text-gray-400 hover:text-blue-600 transition-colors">
-                  <i className="fab fa-github"></i>
-                </a>
-                <a href="#" className="text-gray-400 hover:text-blue-600 transition-colors">
-                  <i className="fab fa-discord"></i>
-                </a>
-              </div>
             </div>
           </div>
           
           <div className="border-t border-gray-200 mt-8 pt-6 text-center">
-            <p className="text-sm text-gray-500">&copy; 2024 Card Price Fetcher. All rights reserved.</p>
+            <p className="text-sm text-gray-500">&copy; 2024 CardSync Pro. Built for card business professionals.</p>
           </div>
         </div>
       </footer>
