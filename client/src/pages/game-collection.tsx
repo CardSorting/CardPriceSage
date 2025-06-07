@@ -3,23 +3,37 @@ import { useLocation, Link } from 'wouter';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '@/hooks/useAuth';
 import { useToast } from '@/hooks/use-toast';
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { z } from 'zod';
 
 // UI Components
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
+import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Switch } from '@/components/ui/switch';
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 
 // Icons
 import { 
   Package, 
   ShoppingCart, 
   ArrowLeft,
-  Grid3X3,
-  List,
   AlertTriangle,
   CheckCircle,
   Filter,
-  SortAsc
+  SortAsc,
+  ChevronDown,
+  ChevronUp,
+  Edit,
+  Save,
+  X,
+  DollarSign,
+  Trash2
 } from 'lucide-react';
 
 interface UserCard {
@@ -51,68 +65,277 @@ const VALID_GAMES = [
   'Digimon'
 ];
 
-// Horizontal Card Management Component
-function HorizontalCardRow({ card, onToggleListing }: {
+// Form schema for card editing
+const cardEditSchema = z.object({
+  quantity: z.number().min(1, "Quantity must be at least 1"),
+  condition: z.string().min(1, "Condition is required"),
+  salePrice: z.number().min(0, "Price must be positive").optional(),
+  forSale: z.boolean(),
+  personalNotes: z.string().optional(),
+});
+
+type CardEditForm = z.infer<typeof cardEditSchema>;
+
+// Expandable Card Management Component
+function HorizontalCardRow({ card, onToggleListing, onUpdateCard, onDeleteCard }: {
   card: UserCard;
   onToggleListing: (cardId: number, forSale: boolean) => void;
+  onUpdateCard: (cardId: number, updates: Partial<UserCard>) => void;
+  onDeleteCard: (cardId: number) => void;
 }) {
+  const [isExpanded, setIsExpanded] = useState(false);
+  const [isEditing, setIsEditing] = useState(false);
+  const { toast } = useToast();
+
+  const form = useForm<CardEditForm>({
+    resolver: zodResolver(cardEditSchema),
+    defaultValues: {
+      quantity: card.quantity,
+      condition: card.condition,
+      salePrice: card.salePrice ? card.salePrice / 100 : undefined,
+      forSale: card.forSale,
+      personalNotes: card.notes || '',
+    },
+  });
+
+  const handleSave = (data: CardEditForm) => {
+    const updates = {
+      quantity: data.quantity,
+      condition: data.condition,
+      salePrice: data.salePrice ? Math.round(data.salePrice * 100) : null,
+      forSale: data.forSale,
+      notes: data.personalNotes || null,
+    };
+    
+    onUpdateCard(card.id, updates);
+    setIsEditing(false);
+    toast({ title: "Success", description: "Card updated successfully" });
+  };
+
+  const handleDelete = () => {
+    if (confirm(`Are you sure you want to delete ${card.cardName}?`)) {
+      onDeleteCard(card.id);
+      toast({ title: "Success", description: "Card deleted successfully" });
+    }
+  };
+
   return (
-    <Card className="overflow-hidden hover:shadow-md transition-all duration-200 border-l-4 border-l-blue-500">
-      <CardContent className="p-4">
-        <div className="flex items-center space-x-4">
-          {/* Card Image */}
-          <div className="w-16 h-20 bg-gray-200 dark:bg-gray-700 rounded-lg flex-shrink-0 overflow-hidden">
-            {card.cardImage && card.cardImage !== 'null' ? (
-              <img 
-                src={`/api/images/card/${card.id}`} 
-                alt={card.cardName}
-                className="w-full h-full object-cover"
-                onError={(e) => {
-                  e.currentTarget.style.display = 'none';
-                  e.currentTarget.parentElement!.innerHTML = '<div class="w-full h-full bg-gray-200 dark:bg-gray-700 flex items-center justify-center"><svg class="h-6 w-6 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" /></svg></div>';
-                }}
-              />
-            ) : (
-              <div className="w-full h-full bg-gray-200 dark:bg-gray-700 flex items-center justify-center">
-                <Package className="h-6 w-6 text-gray-400" />
-              </div>
-            )}
-          </div>
-          
-          {/* Card Details */}
-          <div className="flex-1 min-w-0">
-            <div className="flex items-start justify-between">
-              <div className="flex-1 min-w-0">
-                <h3 className="font-semibold text-lg text-gray-900 dark:text-gray-100 truncate">
-                  {card.cardName}
-                </h3>
-                <p className="text-sm text-gray-500 truncate">
-                  {card.setName || 'Unknown Set'} • {card.condition}
-                </p>
-                <div className="flex items-center space-x-3 mt-1">
-                  <span className="text-sm text-gray-600">Qty: {card.quantity}</span>
-                  <Badge variant={card.forSale ? "default" : "secondary"} className="text-xs">
-                    {card.forSale ? "Listed" : "Inventory"}
-                  </Badge>
-                  {card.quantity <= 2 && (
-                    <Badge variant="destructive" className="text-xs">Low Stock</Badge>
-                  )}
-                </div>
+    <Collapsible open={isExpanded} onOpenChange={setIsExpanded}>
+      <Card className="overflow-hidden hover:shadow-md transition-all duration-200 border-l-4 border-l-blue-500">
+        <CollapsibleTrigger asChild>
+          <CardContent className="p-4 cursor-pointer">
+            <div className="flex items-center space-x-4">
+              {/* Card Image */}
+              <div className="w-16 h-20 bg-gray-200 dark:bg-gray-700 rounded-lg flex-shrink-0 overflow-hidden">
+                {card.cardImage && card.cardImage !== 'null' ? (
+                  <img 
+                    src={`/api/images/card/${card.id}`} 
+                    alt={card.cardName}
+                    className="w-full h-full object-cover"
+                    onError={(e) => {
+                      e.currentTarget.style.display = 'none';
+                      e.currentTarget.parentElement!.innerHTML = '<div class="w-full h-full bg-gray-200 dark:bg-gray-700 flex items-center justify-center"><svg class="h-6 w-6 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" /></svg></div>';
+                    }}
+                  />
+                ) : (
+                  <div className="w-full h-full bg-gray-200 dark:bg-gray-700 flex items-center justify-center">
+                    <Package className="h-6 w-6 text-gray-400" />
+                  </div>
+                )}
               </div>
               
-              {/* Price and Actions */}
-              <div className="text-right ml-4 flex-shrink-0">
-                <p className="text-xl font-bold text-green-600">
-                  ${((card.estimatedValue || 0) / 100).toFixed(2)}
-                </p>
-                {card.forSale && card.salePrice && (
-                  <p className="text-sm text-blue-600">
-                    Listed: ${((card.salePrice || 0) / 100).toFixed(2)}
-                  </p>
-                )}
+              {/* Card Details */}
+              <div className="flex-1 min-w-0">
+                <div className="flex items-start justify-between">
+                  <div className="flex-1 min-w-0">
+                    <h3 className="font-semibold text-lg text-gray-900 dark:text-gray-100 truncate">
+                      {card.cardName}
+                    </h3>
+                    <p className="text-sm text-gray-500 truncate">
+                      {card.setName || 'Unknown Set'} • {card.condition}
+                    </p>
+                    <div className="flex items-center space-x-3 mt-1">
+                      <span className="text-sm text-gray-600">Qty: {card.quantity}</span>
+                      <Badge variant={card.forSale ? "default" : "secondary"} className="text-xs">
+                        {card.forSale ? "Listed" : "Inventory"}
+                      </Badge>
+                      {card.quantity <= 2 && (
+                        <Badge variant="destructive" className="text-xs">Low Stock</Badge>
+                      )}
+                    </div>
+                  </div>
+                  
+                  {/* Price and Expand Icon */}
+                  <div className="text-right ml-4 flex-shrink-0 flex items-center space-x-3">
+                    <div>
+                      <p className="text-xl font-bold text-green-600">
+                        ${((card.estimatedValue || 0) / 100).toFixed(2)}
+                      </p>
+                      {card.forSale && card.salePrice && (
+                        <p className="text-sm text-blue-600">
+                          Listed: ${((card.salePrice || 0) / 100).toFixed(2)}
+                        </p>
+                      )}
+                    </div>
+                    {isExpanded ? <ChevronUp className="h-5 w-5" /> : <ChevronDown className="h-5 w-5" />}
+                  </div>
+                </div>
+              </div>
+            </div>
+          </CardContent>
+        </CollapsibleTrigger>
+
+        <CollapsibleContent>
+          <CardContent className="px-4 pb-4 pt-0 border-t bg-gray-50 dark:bg-gray-800">
+            {isEditing ? (
+              <Form {...form}>
+                <form onSubmit={form.handleSubmit(handleSave)} className="space-y-4">
+                  <div className="grid grid-cols-2 gap-4">
+                    <FormField
+                      control={form.control}
+                      name="quantity"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Quantity</FormLabel>
+                          <FormControl>
+                            <Input 
+                              type="number" 
+                              {...field} 
+                              onChange={e => field.onChange(parseInt(e.target.value))}
+                            />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    <FormField
+                      control={form.control}
+                      name="condition"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Condition</FormLabel>
+                          <Select onValueChange={field.onChange} defaultValue={field.value}>
+                            <FormControl>
+                              <SelectTrigger>
+                                <SelectValue placeholder="Select condition" />
+                              </SelectTrigger>
+                            </FormControl>
+                            <SelectContent>
+                              <SelectItem value="Near Mint">Near Mint</SelectItem>
+                              <SelectItem value="Lightly Played">Lightly Played</SelectItem>
+                              <SelectItem value="Moderately Played">Moderately Played</SelectItem>
+                              <SelectItem value="Heavily Played">Heavily Played</SelectItem>
+                              <SelectItem value="Damaged">Damaged</SelectItem>
+                            </SelectContent>
+                          </Select>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-4">
+                    <FormField
+                      control={form.control}
+                      name="forSale"
+                      render={({ field }) => (
+                        <FormItem className="flex flex-row items-center justify-between rounded-lg border p-3">
+                          <div className="space-y-0.5">
+                            <FormLabel>List for Sale</FormLabel>
+                            <div className="text-sm text-muted-foreground">
+                              Make this card available on marketplace
+                            </div>
+                          </div>
+                          <FormControl>
+                            <Switch checked={field.value} onCheckedChange={field.onChange} />
+                          </FormControl>
+                        </FormItem>
+                      )}
+                    />
+                    <FormField
+                      control={form.control}
+                      name="salePrice"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Sale Price ($)</FormLabel>
+                          <FormControl>
+                            <Input 
+                              type="number" 
+                              step="0.01"
+                              placeholder="0.00"
+                              {...field} 
+                              onChange={e => field.onChange(parseFloat(e.target.value))}
+                            />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                  </div>
+
+                  <FormField
+                    control={form.control}
+                    name="personalNotes"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Personal Notes</FormLabel>
+                        <FormControl>
+                          <Textarea 
+                            placeholder="Add notes about this card..."
+                            className="resize-none"
+                            {...field}
+                          />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+
+                  <div className="flex items-center space-x-2">
+                    <Button type="submit" size="sm">
+                      <Save className="h-4 w-4 mr-2" />
+                      Save Changes
+                    </Button>
+                    <Button 
+                      type="button" 
+                      variant="outline" 
+                      size="sm"
+                      onClick={() => {
+                        setIsEditing(false);
+                        form.reset();
+                      }}
+                    >
+                      <X className="h-4 w-4 mr-2" />
+                      Cancel
+                    </Button>
+                  </div>
+                </form>
+              </Form>
+            ) : (
+              <div className="space-y-4">
+                <div className="grid grid-cols-2 gap-4 text-sm">
+                  <div>
+                    <span className="font-medium">Estimated Value:</span> ${((card.estimatedValue || 0) / 100).toFixed(2)}
+                  </div>
+                  <div>
+                    <span className="font-medium">Set:</span> {card.setName || 'Unknown'}
+                  </div>
+                  <div>
+                    <span className="font-medium">Added:</span> {new Date(card.createdAt).toLocaleDateString()}
+                  </div>
+                  <div>
+                    <span className="font-medium">Updated:</span> {new Date(card.updatedAt).toLocaleDateString()}
+                  </div>
+                </div>
                 
-                {/* Quick Actions */}
-                <div className="flex items-center space-x-2 mt-2">
+                {card.notes && (
+                  <div>
+                    <span className="font-medium text-sm">Notes:</span>
+                    <p className="text-sm text-gray-600 mt-1">{card.notes}</p>
+                  </div>
+                )}
+
+                <div className="flex items-center space-x-2 pt-2">
                   <Button
                     size="sm"
                     variant={card.forSale ? "destructive" : "default"}
@@ -120,22 +343,33 @@ function HorizontalCardRow({ card, onToggleListing }: {
                       e.preventDefault();
                       onToggleListing(card.id, !card.forSale);
                     }}
-                    className="text-xs"
                   >
-                    {card.forSale ? "Unlist" : "List"}
+                    <DollarSign className="h-4 w-4 mr-2" />
+                    {card.forSale ? "Unlist" : "List for Sale"}
                   </Button>
-                  <Link href={`/manage/product/${card.id}`}>
-                    <Button size="sm" variant="outline" className="text-xs">
-                      Manage
-                    </Button>
-                  </Link>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={() => setIsEditing(true)}
+                  >
+                    <Edit className="h-4 w-4 mr-2" />
+                    Edit
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="destructive"
+                    onClick={handleDelete}
+                  >
+                    <Trash2 className="h-4 w-4 mr-2" />
+                    Delete
+                  </Button>
                 </div>
               </div>
-            </div>
-          </div>
-        </div>
-      </CardContent>
-    </Card>
+            )}
+          </CardContent>
+        </CollapsibleContent>
+      </Card>
+    </Collapsible>
   );
 }
 
@@ -192,6 +426,42 @@ function GameCollection() {
     }
   });
 
+  // Update card mutation
+  const updateCardMutation = useMutation({
+    mutationFn: async ({ cardId, updates }: { cardId: number; updates: Partial<UserCard> }) => {
+      const response = await fetch(`/api/cards/${cardId}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(updates)
+      });
+      if (!response.ok) throw new Error('Failed to update card');
+      return response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/cards', 'game', currentGame] });
+    },
+    onError: () => {
+      toast({ title: 'Error', description: 'Failed to update card', variant: 'destructive' });
+    }
+  });
+
+  // Delete card mutation
+  const deleteCardMutation = useMutation({
+    mutationFn: async (cardId: number) => {
+      const response = await fetch(`/api/cards/${cardId}`, {
+        method: 'DELETE'
+      });
+      if (!response.ok) throw new Error('Failed to delete card');
+      return response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/cards', 'game', currentGame] });
+    },
+    onError: () => {
+      toast({ title: 'Error', description: 'Failed to delete card', variant: 'destructive' });
+    }
+  });
+
   // Get unique values for filters
   const conditions = Array.from(new Set(gameCards.map(card => card.condition).filter(Boolean))).sort();
 
@@ -233,6 +503,14 @@ function GameCollection() {
 
   const handleQuickToggleListing = (cardId: number, forSale: boolean) => {
     toggleListingMutation.mutate({ cardId, forSale });
+  };
+
+  const handleUpdateCard = (cardId: number, updates: Partial<UserCard>) => {
+    updateCardMutation.mutate({ cardId, updates });
+  };
+
+  const handleDeleteCard = (cardId: number) => {
+    deleteCardMutation.mutate(cardId);
   };
 
   if (!isAuthenticated) {
@@ -430,6 +708,8 @@ function GameCollection() {
                 key={card.id}
                 card={card}
                 onToggleListing={handleQuickToggleListing}
+                onUpdateCard={handleUpdateCard}
+                onDeleteCard={handleDeleteCard}
               />
             ))}
           </div>
