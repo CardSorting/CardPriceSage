@@ -1,6 +1,9 @@
 import { useState, useEffect, useRef } from 'react';
 import { useRoute, Link } from 'wouter';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { z } from 'zod';
 import { 
   ArrowLeft, 
   ShoppingCart, 
@@ -38,6 +41,11 @@ import { Badge } from '@/components/ui/badge';
 import { Card, CardContent } from '@/components/ui/card';
 import { Separator } from '@/components/ui/separator';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
+import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
+import { useToast } from '@/hooks/use-toast';
+import { apiRequest } from '@/lib/queryClient';
 import { RecommendationSidebar } from '@/components/recommendation-sidebar';
 import { RecommendationSection } from '@/components/recommendation-section';
 
@@ -59,6 +67,32 @@ interface ProductDetailsData {
   createdAt: string;
   originalImage?: string;
 }
+
+interface Review {
+  id: number;
+  rating: number;
+  title: string;
+  comment: string;
+  reviewerFirstName: string;
+  reviewerLastName: string;
+  purchaseVerified: boolean;
+  helpful: number;
+  createdAt: string;
+}
+
+interface ReviewData {
+  reviews: Review[];
+  rating: {
+    averageRating: number;
+    totalReviews: number;
+  };
+}
+
+const reviewSchema = z.object({
+  rating: z.number().min(1).max(5),
+  title: z.string().min(5, "Title must be at least 5 characters"),
+  comment: z.string().min(10, "Comment must be at least 10 characters"),
+});
 
 export default function ProductDetails() {
   const [, params] = useRoute('/product/:id');

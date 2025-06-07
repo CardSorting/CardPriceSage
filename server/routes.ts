@@ -792,6 +792,47 @@ If information is not clearly visible, use "Unknown" rather than guessing, but p
     }
   });
 
+  // Review API routes
+  app.get("/api/reviews/:cardId", async (req, res) => {
+    try {
+      const cardId = parseInt(req.params.cardId);
+      const reviews = await storage.getCardReviews(cardId);
+      const rating = await storage.getCardRating(cardId);
+      
+      res.json({
+        reviews,
+        rating
+      });
+    } catch (error: any) {
+      console.error("Error fetching reviews:", error);
+      res.status(500).json({ error: "Failed to fetch reviews" });
+    }
+  });
+
+  app.post("/api/reviews", async (req, res) => {
+    try {
+      if (!req.session.user?.id) {
+        return res.status(401).json({ error: "Authentication required" });
+      }
+
+      const reviewData = {
+        cardId: req.body.cardId,
+        reviewerId: req.session.user.id,
+        sellerId: req.body.sellerId,
+        rating: req.body.rating,
+        title: req.body.title,
+        comment: req.body.comment,
+        purchaseVerified: req.body.purchaseVerified || false,
+      };
+
+      const review = await storage.createReview(reviewData);
+      res.json(review);
+    } catch (error: any) {
+      console.error("Error creating review:", error);
+      res.status(500).json({ error: "Failed to create review" });
+    }
+  });
+
   const httpServer = createServer(app);
   return httpServer;
 }
