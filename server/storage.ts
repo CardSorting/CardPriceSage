@@ -228,6 +228,62 @@ export class DatabaseStorage implements IStorage {
       .returning();
     return newSet;
   }
+
+  // Review operations
+  async getCardReviews(cardId: number): Promise<any[]> {
+    return await db
+      .select({
+        id: reviews.id,
+        cardId: reviews.cardId,
+        reviewerId: reviews.reviewerId,
+        sellerId: reviews.sellerId,
+        rating: reviews.rating,
+        title: reviews.title,
+        comment: reviews.comment,
+        purchaseVerified: reviews.purchaseVerified,
+        helpful: reviews.helpful,
+        createdAt: reviews.createdAt,
+        updatedAt: reviews.updatedAt,
+        reviewerFirstName: users.firstName,
+        reviewerLastName: users.lastName,
+      })
+      .from(reviews)
+      .innerJoin(users, eq(reviews.reviewerId, users.id))
+      .where(eq(reviews.cardId, cardId))
+      .orderBy(desc(reviews.createdAt));
+  }
+
+  async createReview(review: InsertReview): Promise<Review> {
+    const [newReview] = await db
+      .insert(reviews)
+      .values(review)
+      .returning();
+    return newReview;
+  }
+
+  async getCardRating(cardId: number): Promise<{ averageRating: number; totalReviews: number }> {
+    const result = await db
+      .select({
+        averageRating: avg(reviews.rating),
+        totalReviews: count(reviews.id),
+      })
+      .from(reviews)
+      .where(eq(reviews.cardId, cardId));
+
+    return {
+      averageRating: result[0]?.averageRating ? Number(result[0].averageRating) : 0,
+      totalReviews: result[0]?.totalReviews ? Number(result[0].totalReviews) : 0,
+    };
+  }
+
+  async getUserReviews(userId: string, limit: number = 10): Promise<Review[]> {
+    return await db
+      .select()
+      .from(reviews)
+      .where(eq(reviews.reviewerId, userId))
+      .orderBy(desc(reviews.createdAt))
+      .limit(limit);
+  }
 }
 
 export const storage = new DatabaseStorage();
