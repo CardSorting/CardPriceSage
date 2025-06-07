@@ -73,7 +73,6 @@ export default function SellerStore() {
   const [filterCondition, setFilterCondition] = useState('all');
   const [priceRange, setPriceRange] = useState('all');
   const [selectedCategory, setSelectedCategory] = useState('all');
-  const [showAdvancedFilters, setShowAdvancedFilters] = useState(false);
   const [isFollowing, setIsFollowing] = useState(false);
 
   const { data: user } = useQuery({ queryKey: ['/api/auth/user'] });
@@ -239,7 +238,7 @@ export default function SellerStore() {
                 {user ? (
                   <div className="flex items-center space-x-2">
                     <span className="text-sm text-gray-700 dark:text-gray-300">
-                      {user.firstName || 'User'}
+                      {(user as any).firstName || 'User'}
                     </span>
                     <Button 
                       variant="ghost" 
@@ -483,7 +482,7 @@ export default function SellerStore() {
             </div>
           </div>
 
-          {/* Mobile Category Filters - Amazon Style */}
+          {/* Mobile Category Filters */}
           <div className="mb-4">
             <div className="flex overflow-x-auto pb-3 gap-2 scrollbar-hide px-4 -mx-4">
               {[
@@ -560,22 +559,7 @@ export default function SellerStore() {
                   </div>
 
                   <div>
-                    <label className="text-sm font-semibold mb-3 block text-gray-900 dark:text-white">Specific Game</label>
-                    <Select value={filterGame} onValueChange={setFilterGame}>
-                      <SelectTrigger className="h-12 rounded-xl">
-                        <SelectValue placeholder="All Games" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="all">🎮 All Games</SelectItem>
-                        {uniqueGames.map(game => (
-                          <SelectItem key={game} value={game}>{game}</SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </div>
-                  
-                  <div>
-                    <label className="text-sm font-semibold mb-3 block text-gray-900 dark:text-white">Card Condition</label>
+                    <label className="text-sm font-semibold mb-3 block text-gray-900 dark:text-white">Condition</label>
                     <Select value={filterCondition} onValueChange={setFilterCondition}>
                       <SelectTrigger className="h-12 rounded-xl">
                         <SelectValue placeholder="All Conditions" />
@@ -586,10 +570,6 @@ export default function SellerStore() {
                         <SelectItem value="Lightly Played">⭐ Lightly Played</SelectItem>
                         <SelectItem value="Moderately Played">📋 Moderately Played</SelectItem>
                         <SelectItem value="Heavily Played">🔧 Heavily Played</SelectItem>
-                        {uniqueConditions.filter(condition => !['Near Mint', 'Lightly Played', 'Moderately Played', 'Heavily Played'].includes(condition))
-                          .map(condition => (
-                            <SelectItem key={condition} value={condition}>{condition}</SelectItem>
-                          ))}
                       </SelectContent>
                     </Select>
                   </div>
@@ -610,8 +590,7 @@ export default function SellerStore() {
                     </Select>
                   </div>
 
-                  {/* Clear Filters Button */}
-                  {(selectedCategory !== 'all' || filterGame !== 'all' || filterCondition !== 'all' || priceRange !== 'all' || searchQuery) && (
+                  {(selectedCategory !== 'all' || filterCondition !== 'all' || priceRange !== 'all' || searchQuery) && (
                     <div className="pt-4 border-t border-gray-200 dark:border-gray-700">
                       <Button 
                         variant="outline" 
@@ -637,69 +616,314 @@ export default function SellerStore() {
           </div>
         </div>
 
-        {/* Desktop Navigation */}
-        <Tabs defaultValue="items" className="space-y-6">
-          <div className="hidden lg:block bg-white dark:bg-gray-800 rounded-2xl p-6 border border-gray-200 dark:border-gray-700 shadow-sm">
-            <div className="flex items-center justify-between">
-              <TabsList className="grid w-full max-w-md grid-cols-3 h-12 bg-gray-100 dark:bg-gray-700 rounded-xl">
-                <TabsTrigger value="items" className="relative font-medium rounded-lg">
-                  Items ({filteredCards.length})
-                  {filteredCards.length !== sellerCards.length && (
-                    <Badge className="ml-2 bg-blue-100 text-blue-800 text-xs">
-                      Filtered
-                    </Badge>
-                  )}
-                </TabsTrigger>
-                <TabsTrigger value="reviews" className="font-medium rounded-lg">Reviews ({seller.reviewCount})</TabsTrigger>
-                <TabsTrigger value="about" className="font-medium rounded-lg">About Store</TabsTrigger>
-              </TabsList>
+        {/* Desktop Layout with Sidebar */}
+        <div className="hidden lg:flex gap-8">
+          {/* Desktop Filter Sidebar */}
+          <div className="w-80 flex-shrink-0">
+            <div className="bg-white dark:bg-gray-800 rounded-2xl p-6 border border-gray-200 dark:border-gray-700 shadow-sm sticky top-8">
+              <div className="flex items-center justify-between mb-6">
+                <h2 className="text-lg font-semibold text-gray-900 dark:text-white">Filters</h2>
+                {(searchQuery || filterGame !== 'all' || filterCondition !== 'all' || priceRange !== 'all' || selectedCategory !== 'all') && (
+                  <Button variant="ghost" size="sm" onClick={clearAllFilters}>
+                    Clear All
+                  </Button>
+                )}
+              </div>
 
-              <div className="hidden lg:flex items-center space-x-3">
-                <div className="relative">
-                  <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
-                  <Input
-                    placeholder="Search items..."
-                    value={searchQuery}
-                    onChange={(e) => setSearchQuery(e.target.value)}
-                    className="pl-10 w-64"
-                  />
+              <div className="space-y-6">
+                <div>
+                  <label className="text-sm font-medium text-gray-900 dark:text-white mb-3 block">Search</label>
+                  <div className="relative">
+                    <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
+                    <Input
+                      placeholder="Search items..."
+                      value={searchQuery}
+                      onChange={(e) => setSearchQuery(e.target.value)}
+                      className="pl-10"
+                    />
+                  </div>
                 </div>
-                
-                <Select value={sortBy} onValueChange={setSortBy}>
-                  <SelectTrigger className="w-40">
-                    <SelectValue placeholder="Sort by" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="newest">Newest First</SelectItem>
-                    <SelectItem value="oldest">Oldest First</SelectItem>
-                    <SelectItem value="price-low">Price: Low to High</SelectItem>
-                    <SelectItem value="price-high">Price: High to Low</SelectItem>
-                    <SelectItem value="name">Name A-Z</SelectItem>
-                  </SelectContent>
-                </Select>
 
-                <div className="flex items-center space-x-1 border rounded-lg p-1">
-                  <Button
-                    variant={viewMode === 'grid' ? 'default' : 'ghost'}
-                    size="sm"
-                    onClick={() => setViewMode('grid')}
-                    className="px-3"
-                  >
-                    <Grid3X3 className="h-4 w-4" />
-                  </Button>
-                  <Button
-                    variant={viewMode === 'list' ? 'default' : 'ghost'}
-                    size="sm"
-                    onClick={() => setViewMode('list')}
-                    className="px-3"
-                  >
-                    <List className="h-4 w-4" />
-                  </Button>
+                <div>
+                  <label className="text-sm font-medium text-gray-900 dark:text-white mb-3 block">Category</label>
+                  <Select value={selectedCategory} onValueChange={setSelectedCategory}>
+                    <SelectTrigger>
+                      <SelectValue placeholder="All Categories" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="all">All Games</SelectItem>
+                      <SelectItem value="Pokemon">Pokémon</SelectItem>
+                      <SelectItem value="Magic: The Gathering">Magic: The Gathering</SelectItem>
+                      <SelectItem value="Yu-Gi-Oh!">Yu-Gi-Oh!</SelectItem>
+                      <SelectItem value="Flesh and Blood">Flesh and Blood</SelectItem>
+                      <SelectItem value="Disney Lorcana">Disney Lorcana</SelectItem>
+                      <SelectItem value="One Piece">One Piece</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+
+                <div>
+                  <label className="text-sm font-medium text-gray-900 dark:text-white mb-3 block">Condition</label>
+                  <Select value={filterCondition} onValueChange={setFilterCondition}>
+                    <SelectTrigger>
+                      <SelectValue placeholder="All Conditions" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="all">All Conditions</SelectItem>
+                      <SelectItem value="Near Mint">Near Mint</SelectItem>
+                      <SelectItem value="Lightly Played">Lightly Played</SelectItem>
+                      <SelectItem value="Moderately Played">Moderately Played</SelectItem>
+                      <SelectItem value="Heavily Played">Heavily Played</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+
+                <div>
+                  <label className="text-sm font-medium text-gray-900 dark:text-white mb-3 block">Price Range</label>
+                  <Select value={priceRange} onValueChange={setPriceRange}>
+                    <SelectTrigger>
+                      <SelectValue placeholder="All Prices" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="all">All Prices</SelectItem>
+                      <SelectItem value="under-25">Under $25</SelectItem>
+                      <SelectItem value="25-100">$25 - $100</SelectItem>
+                      <SelectItem value="100-500">$100 - $500</SelectItem>
+                      <SelectItem value="over-500">Over $500</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+
+                <div>
+                  <label className="text-sm font-medium text-gray-900 dark:text-white mb-3 block">Sort By</label>
+                  <Select value={sortBy} onValueChange={setSortBy}>
+                    <SelectTrigger>
+                      <SelectValue placeholder="Sort by" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="newest">Newest First</SelectItem>
+                      <SelectItem value="oldest">Oldest First</SelectItem>
+                      <SelectItem value="price-low">Price: Low to High</SelectItem>
+                      <SelectItem value="price-high">Price: High to Low</SelectItem>
+                      <SelectItem value="name">Name A-Z</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+
+                <div>
+                  <label className="text-sm font-medium text-gray-900 dark:text-white mb-3 block">View Mode</label>
+                  <div className="flex items-center space-x-1 border rounded-lg p-1">
+                    <Button
+                      variant={viewMode === 'grid' ? 'default' : 'ghost'}
+                      size="sm"
+                      onClick={() => setViewMode('grid')}
+                      className="flex-1"
+                    >
+                      <Grid3X3 className="h-4 w-4 mr-2" />
+                      Grid
+                    </Button>
+                    <Button
+                      variant={viewMode === 'list' ? 'default' : 'ghost'}
+                      size="sm"
+                      onClick={() => setViewMode('list')}
+                      className="flex-1"
+                    >
+                      <List className="h-4 w-4 mr-2" />
+                      List
+                    </Button>
+                  </div>
                 </div>
               </div>
             </div>
           </div>
 
+          {/* Main Content Area */}
+          <div className="flex-1">
+            <Tabs defaultValue="items" className="space-y-6">
+              <div className="bg-white dark:bg-gray-800 rounded-2xl p-6 border border-gray-200 dark:border-gray-700 shadow-sm">
+                <TabsList className="grid w-full max-w-md grid-cols-3 h-12 bg-gray-100 dark:bg-gray-700 rounded-xl">
+                  <TabsTrigger value="items" className="relative font-medium rounded-lg">
+                    Items ({filteredCards.length})
+                    {filteredCards.length !== sellerCards.length && (
+                      <Badge className="ml-2 bg-blue-100 text-blue-800 text-xs">
+                        Filtered
+                      </Badge>
+                    )}
+                  </TabsTrigger>
+                  <TabsTrigger value="reviews" className="font-medium rounded-lg">Reviews ({seller.reviewCount})</TabsTrigger>
+                  <TabsTrigger value="about" className="font-medium rounded-lg">About Store</TabsTrigger>
+                </TabsList>
+              </div>
+
+              <TabsContent value="items">
+                {cardsLoading ? (
+                  <div className="text-center py-12">
+                    <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600 mx-auto"></div>
+                    <p className="text-gray-600 mt-4">Loading cards...</p>
+                  </div>
+                ) : filteredCards.length > 0 ? (
+                  <>
+                    <div className="flex items-center justify-between mb-6 px-1">
+                      <p className="text-sm text-gray-600">
+                        Showing {filteredCards.length} of {sellerCards.length} items
+                        {searchQuery && ` for "${searchQuery}"`}
+                      </p>
+                      {(searchQuery || filterGame !== 'all' || filterCondition !== 'all' || priceRange !== 'all' || selectedCategory !== 'all') && (
+                        <Button 
+                          variant="ghost" 
+                          size="sm"
+                          onClick={clearAllFilters}
+                        >
+                          Clear Filters
+                        </Button>
+                      )}
+                    </div>
+
+                    <div className={`grid gap-4 ${
+                      viewMode === 'grid' 
+                        ? 'grid-cols-2 md:grid-cols-3 lg:grid-cols-2 xl:grid-cols-3' 
+                        : 'grid-cols-1'
+                    }`}>
+                      {filteredCards.map((card) => (
+                        <Link key={card.id} href={`/product/${card.id}`}>
+                          <Card className={`group hover:shadow-xl transition-all duration-300 hover:scale-[1.02] cursor-pointer border-0 shadow-md ${
+                            viewMode === 'list' ? 'flex-row flex overflow-hidden' : ''
+                          }`}>
+                            <div className={`${viewMode === 'list' ? 'w-32 h-32 flex-shrink-0' : 'aspect-[3/4]'} bg-gray-100 rounded-lg overflow-hidden relative`}>
+                              {card.cardImage ? (
+                                <img
+                                  src={card.cardImage}
+                                  alt={card.cardName}
+                                  className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                                />
+                              ) : (
+                                <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-gray-100 to-gray-200">
+                                  <Package className="h-8 w-8 text-gray-400" />
+                                </div>
+                              )}
+                              
+                              <div className="absolute top-2 left-2">
+                                <Badge className="bg-green-500 text-white text-xs px-2 py-1">
+                                  <TrendingUp className="h-3 w-3 mr-1" />
+                                  New
+                                </Badge>
+                              </div>
+                            </div>
+                            
+                            <CardContent className={`${viewMode === 'list' ? 'flex-1 p-4' : 'p-3'}`}>
+                              <div className={`${viewMode === 'list' ? 'flex items-center justify-between h-full' : 'space-y-2'}`}>
+                                <div className={`${viewMode === 'list' ? 'flex-1' : ''}`}>
+                                  <h3 className={`font-semibold text-gray-900 group-hover:text-blue-600 transition-colors line-clamp-2 ${
+                                    viewMode === 'list' ? 'text-lg mb-1' : 'text-sm mb-1'
+                                  }`}>
+                                    {card.cardName}
+                                  </h3>
+                                  
+                                  <div className="flex items-center space-x-2 mb-2">
+                                    <Badge variant="outline" className="text-xs">
+                                      {card.game}
+                                    </Badge>
+                                    <span className="text-xs text-gray-500">•</span>
+                                    <span className="text-xs text-gray-500">{card.setName}</span>
+                                  </div>
+                                  
+                                  {viewMode === 'list' && (
+                                    <p className="text-sm text-gray-600 mb-2">
+                                      Condition: {card.condition}
+                                    </p>
+                                  )}
+                                </div>
+                                
+                                <div className={`${viewMode === 'list' ? 'text-right ml-4' : 'flex items-center justify-between'}`}>
+                                  <div className={`${viewMode === 'list' ? 'mb-2' : ''}`}>
+                                    <span className={`font-bold text-gray-900 ${viewMode === 'list' ? 'text-xl' : 'text-lg'}`}>
+                                      ${(card.salePrice || card.estimatedValue / 100).toFixed(2)}
+                                    </span>
+                                    {viewMode === 'list' && (
+                                      <p className="text-sm text-gray-500">Free shipping</p>
+                                    )}
+                                  </div>
+                                  
+                                  {viewMode === 'grid' && (
+                                    <Badge 
+                                      variant="secondary" 
+                                      className={`${
+                                        card.condition === 'Near Mint' ? 'bg-green-100 text-green-800' :
+                                        card.condition === 'Lightly Played' ? 'bg-yellow-100 text-yellow-800' :
+                                        card.condition === 'Moderately Played' ? 'bg-orange-100 text-orange-800' :
+                                        'bg-red-100 text-red-800'
+                                      } text-xs`}
+                                    >
+                                      {card.condition}
+                                    </Badge>
+                                  )}
+                                </div>
+                              </div>
+                              
+                              {viewMode === 'list' && (
+                                <div className="flex items-center justify-between mt-3 pt-3 border-t border-gray-100">
+                                  <div className="flex items-center space-x-4 text-xs text-gray-500">
+                                    <div className="flex items-center space-x-1">
+                                      <Clock className="h-3 w-3" />
+                                      <span>Listed {new Date(card.createdAt).toLocaleDateString()}</span>
+                                    </div>
+                                    <div className="flex items-center space-x-1">
+                                      <ThumbsUp className="h-3 w-3" />
+                                      <span>99% positive</span>
+                                    </div>
+                                  </div>
+                                  <Button size="sm" className="bg-blue-600 hover:bg-blue-700 text-white">
+                                    Buy Now
+                                  </Button>
+                                </div>
+                              )}
+                            </CardContent>
+                          </Card>
+                        </Link>
+                      ))}
+                    </div>
+                  </>
+                ) : (
+                  <div className="text-center py-16">
+                    <Package className="h-16 w-16 text-gray-300 mx-auto mb-4" />
+                    <h3 className="text-xl font-semibold text-gray-900 mb-2">No Items Listed</h3>
+                    <p className="text-gray-600">This seller hasn't listed any cards yet.</p>
+                  </div>
+                )}
+              </TabsContent>
+
+              <TabsContent value="reviews">
+                <div className="text-center py-12">
+                  <Users className="h-16 w-16 text-gray-300 mx-auto mb-4" />
+                  <h3 className="text-xl font-semibold text-gray-900 mb-2">No Reviews Yet</h3>
+                  <p className="text-gray-600">Be the first to review this seller.</p>
+                </div>
+              </TabsContent>
+
+              <TabsContent value="about">
+                <div className="bg-white rounded-xl p-6 border border-gray-200 shadow-sm">
+                  <h3 className="text-xl font-bold text-gray-900 mb-4">About This Store</h3>
+                  <div className="space-y-4 text-gray-600">
+                    <p>Professional trading card dealer specializing in high-quality collectibles across multiple gaming franchises.</p>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-6">
+                      <div>
+                        <h4 className="font-semibold text-gray-900 mb-2">Shipping Policy</h4>
+                        <p className="text-sm">Fast and secure shipping with tracking. Most orders ship within 24 hours.</p>
+                      </div>
+                      <div>
+                        <h4 className="font-semibold text-gray-900 mb-2">Return Policy</h4>
+                        <p className="text-sm">30-day return policy for items not as described. Customer satisfaction guaranteed.</p>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </TabsContent>
+            </Tabs>
+          </div>
+        </div>
+
+        {/* Mobile Content */}
+        <Tabs defaultValue="items" className="lg:hidden space-y-6">
           <TabsContent value="items">
             {cardsLoading ? (
               <div className="text-center py-12">
@@ -713,7 +937,7 @@ export default function SellerStore() {
                     Showing {filteredCards.length} of {sellerCards.length} items
                     {searchQuery && ` for "${searchQuery}"`}
                   </p>
-                  {(searchQuery || filterGame !== 'all' || filterCondition !== 'all' || priceRange !== 'all' || selectedCategory !== 'all') && (
+                  {(searchQuery || filterCondition !== 'all' || priceRange !== 'all' || selectedCategory !== 'all') && (
                     <Button 
                       variant="ghost" 
                       size="sm"
@@ -726,8 +950,8 @@ export default function SellerStore() {
 
                 <div className={`grid gap-4 ${
                   viewMode === 'grid' 
-                    ? 'grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5' 
-                    : 'grid-cols-1 max-w-4xl mx-auto'
+                    ? 'grid-cols-2 sm:grid-cols-2 md:grid-cols-3' 
+                    : 'grid-cols-1'
                 }`}>
                   {filteredCards.map((card) => (
                     <Link key={card.id} href={`/product/${card.id}`}>
@@ -835,33 +1059,6 @@ export default function SellerStore() {
                 <p className="text-gray-600">This seller hasn't listed any cards yet.</p>
               </div>
             )}
-          </TabsContent>
-
-          <TabsContent value="reviews">
-            <div className="text-center py-12">
-              <Users className="h-16 w-16 text-gray-300 mx-auto mb-4" />
-              <h3 className="text-xl font-semibold text-gray-900 mb-2">No Reviews Yet</h3>
-              <p className="text-gray-600">Be the first to review this seller.</p>
-            </div>
-          </TabsContent>
-
-          <TabsContent value="about">
-            <div className="bg-white rounded-xl p-6 border border-gray-200 shadow-sm">
-              <h3 className="text-xl font-bold text-gray-900 mb-4">About This Store</h3>
-              <div className="space-y-4 text-gray-600">
-                <p>Professional trading card dealer specializing in high-quality collectibles across multiple gaming franchises.</p>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-6">
-                  <div>
-                    <h4 className="font-semibold text-gray-900 mb-2">Shipping Policy</h4>
-                    <p className="text-sm">Fast and secure shipping with tracking. Most orders ship within 24 hours.</p>
-                  </div>
-                  <div>
-                    <h4 className="font-semibold text-gray-900 mb-2">Return Policy</h4>
-                    <p className="text-sm">30-day return policy for items not as described. Customer satisfaction guaranteed.</p>
-                  </div>
-                </div>
-              </div>
-            </div>
           </TabsContent>
         </Tabs>
       </div>
