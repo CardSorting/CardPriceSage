@@ -10,11 +10,7 @@ import {
   Camera, 
   Plus, 
   ArrowLeft,
-  Package,
-  Search,
-  ShoppingCart,
-  Eye,
-  DollarSign
+  Package
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/hooks/useAuth";
@@ -22,13 +18,11 @@ import { analyzeCard } from "@/lib/anthropic";
 import { type AnalysisResponse } from "@shared/schema";
 
 type AnalysisStage = 'idle' | 'uploading' | 'identifying' | 'pricing' | 'complete';
-type ScanMode = 'check' | 'sell';
 
 export default function Scanner() {
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [analysisStage, setAnalysisStage] = useState<AnalysisStage>('idle');
   const [analysisResult, setAnalysisResult] = useState<AnalysisResponse | null>(null);
-  const [scanMode, setScanMode] = useState<ScanMode>('check');
   const { toast } = useToast();
   const { user } = useAuth();
 
@@ -75,18 +69,6 @@ export default function Scanner() {
     setTimeout(() => setAnalysisStage('pricing'), 2000);
     
     analysisMutation.mutate(selectedFile);
-  };
-
-  const handleAddToCollection = () => {
-    if (!analysisResult) return;
-    
-    toast({
-      title: "Card Added to Collection",
-      description: `${analysisResult.card.name} added to your personal collection`,
-    });
-    
-    // Reset for next card
-    handleReset();
   };
 
   const handleAddToInventory = () => {
@@ -144,71 +126,16 @@ export default function Scanner() {
         </div>
       </header>
 
-      {/* Tab Navigation */}
-      <div className="bg-white border-b border-gray-200">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex space-x-8">
-            <button
-              onClick={() => setScanMode('check')}
-              className={`py-4 px-1 border-b-2 font-medium text-sm transition-colors duration-200 ${
-                scanMode === 'check'
-                  ? 'border-blue-500 text-blue-600'
-                  : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
-              }`}
-            >
-              <div className="flex items-center space-x-2">
-                <Eye className="h-4 w-4" />
-                <span>Quick Price Check</span>
-              </div>
-            </button>
-            <button
-              onClick={() => setScanMode('sell')}
-              className={`py-4 px-1 border-b-2 font-medium text-sm transition-colors duration-200 ${
-                scanMode === 'sell'
-                  ? 'border-blue-500 text-blue-600'
-                  : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
-              }`}
-            >
-              <div className="flex items-center space-x-2">
-                <ShoppingCart className="h-4 w-4" />
-                <span>Sell Cards</span>
-              </div>
-            </button>
-          </div>
-        </div>
-      </div>
-
-      {/* Mode Description */}
-      <div className="bg-gradient-to-r from-blue-50 to-indigo-50 border-b border-gray-200">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
-          <div className="text-center">
-            {scanMode === 'check' ? (
-              <div>
-                <div className="flex items-center justify-center space-x-2 mb-3">
-                  <Search className="h-5 w-5 text-blue-600" />
-                  <h2 className="text-2xl font-bold text-gray-900">Quick Price Check</h2>
-                </div>
-                <p className="text-gray-600 max-w-2xl mx-auto">
-                  Instantly check card values and add to your personal collection for tracking
-                </p>
-              </div>
-            ) : (
-              <div>
-                <div className="flex items-center justify-center space-x-2 mb-3">
-                  <DollarSign className="h-5 w-5 text-green-600" />
-                  <h2 className="text-2xl font-bold text-gray-900">Sell Your Cards</h2>
-                </div>
-                <p className="text-gray-600 max-w-2xl mx-auto">
-                  Scan cards to add them to your store inventory and start selling
-                </p>
-              </div>
-            )}
-          </div>
-        </div>
-      </div>
-
       {/* Main Content */}
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <div className="text-center mb-8">
+          <h2 className="text-3xl font-bold text-gray-900 mb-4">
+            Scan & Add Cards to Inventory
+          </h2>
+          <p className="text-lg text-gray-600 max-w-2xl mx-auto">
+            Upload a photo of your trading card to instantly identify it and get current market pricing
+          </p>
+        </div>
 
         {/* Scanner Interface */}
         <Card className="max-w-4xl mx-auto bg-white shadow-xl border-0">
@@ -269,45 +196,24 @@ export default function Scanner() {
                         onReset={handleReset}
                       />
                       
-                      {scanMode === 'check' ? (
-                        <div className="flex gap-3">
-                          <Button 
-                            onClick={handleAddToCollection}
-                            className="flex-1 bg-blue-600 hover:bg-blue-700"
-                            size="lg"
-                          >
-                            <Eye className="mr-2" size={16} />
-                            Add to Collection
-                          </Button>
-                          <Button 
-                            variant="outline" 
-                            onClick={handleReset}
-                            className="flex-1"
-                            size="lg"
-                          >
-                            Check Another
-                          </Button>
-                        </div>
-                      ) : (
-                        <div className="flex gap-3">
-                          <Button 
-                            onClick={handleAddToInventory}
-                            className="flex-1 bg-green-600 hover:bg-green-700"
-                            size="lg"
-                          >
-                            <Plus className="mr-2" size={16} />
-                            Add to Inventory
-                          </Button>
-                          <Button 
-                            variant="outline" 
-                            onClick={handleReset}
-                            className="flex-1"
-                            size="lg"
-                          >
-                            Scan Another
-                          </Button>
-                        </div>
-                      )}
+                      <div className="flex gap-3">
+                        <Button 
+                          onClick={handleAddToInventory}
+                          className="flex-1 bg-green-600 hover:bg-green-700"
+                          size="lg"
+                        >
+                          <Plus className="mr-2" size={16} />
+                          Add to Inventory
+                        </Button>
+                        <Button 
+                          variant="outline" 
+                          onClick={handleReset}
+                          className="flex-1"
+                          size="lg"
+                        >
+                          Scan Another
+                        </Button>
+                      </div>
                     </div>
                   )}
                 </div>
@@ -319,43 +225,20 @@ export default function Scanner() {
         {/* Quick Actions */}
         <div className="mt-12 text-center">
           <h3 className="text-xl font-semibold text-gray-900 mb-6">What's Next?</h3>
-          {scanMode === 'check' ? (
-            <div className="grid md:grid-cols-2 gap-4 max-w-2xl mx-auto">
-              <Link href="/collection">
-                <Button variant="outline" size="lg" className="w-full">
-                  <Eye className="mr-2" size={20} />
-                  View Your Collection
-                </Button>
-              </Link>
-              <Button 
-                variant="outline" 
-                size="lg" 
-                className="w-full" 
-                onClick={() => setScanMode('sell')}
-              >
-                <ShoppingCart className="mr-2" size={20} />
-                Switch to Selling Mode
+          <div className="grid md:grid-cols-2 gap-4 max-w-2xl mx-auto">
+            <Link href="/manage">
+              <Button variant="outline" size="lg" className="w-full">
+                <Package className="mr-2" size={20} />
+                View Inventory Dashboard
               </Button>
-            </div>
-          ) : (
-            <div className="grid md:grid-cols-2 gap-4 max-w-2xl mx-auto">
-              <Link href="/manage">
-                <Button variant="outline" size="lg" className="w-full">
-                  <Package className="mr-2" size={20} />
-                  View Store Dashboard
-                </Button>
-              </Link>
-              <Button 
-                variant="outline" 
-                size="lg" 
-                className="w-full" 
-                onClick={() => setScanMode('check')}
-              >
-                <Search className="mr-2" size={20} />
-                Switch to Price Check Mode
+            </Link>
+            <Link href="/collection">
+              <Button variant="outline" size="lg" className="w-full">
+                <Camera className="mr-2" size={20} />
+                Browse Card Collection
               </Button>
-            </div>
-          )}
+            </Link>
+          </div>
         </div>
       </main>
     </div>
