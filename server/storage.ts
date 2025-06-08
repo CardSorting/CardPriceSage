@@ -5,6 +5,7 @@ import {
   categories, 
   cardSets,
   reviews,
+  purchases,
   type User,
   type UpsertUser,
   type CardAnalysis, 
@@ -16,7 +17,9 @@ import {
   type CardSet,
   type InsertCardSet,
   type Review,
-  type InsertReview
+  type InsertReview,
+  type Purchase,
+  type InsertPurchase
 } from "@shared/schema";
 import { db } from "./db";
 import { eq, desc, and, avg, count, sql } from "drizzle-orm";
@@ -50,6 +53,12 @@ export interface IStorage {
   // Card set operations
   getCardSets(categoryId?: number): Promise<CardSet[]>;
   findOrCreateCardSet(name: string, game: string, categoryId?: number): Promise<CardSet>;
+  
+  // Purchase operations
+  createPurchase(purchase: InsertPurchase): Promise<Purchase>;
+  getUserPurchases(userId: string): Promise<Purchase[]>;
+  verifyUserPurchased(userId: string, cardId: number): Promise<boolean>;
+  getPurchase(buyerId: string, cardId: number): Promise<Purchase | undefined>;
   
   // Review operations
   getCardReviews(cardId: number): Promise<Review[]>;
@@ -256,6 +265,49 @@ export class DatabaseStorage implements IStorage {
       .values({ name, game, categoryId })
       .returning();
     return newSet;
+  }
+
+  // Purchase operations
+  async createPurchase(purchase: InsertPurchase): Promise<Purchase> {
+    const [newPurchase] = await db
+      .insert(purchases)
+      .values(purchase)
+      .returning();
+    return newPurchase;
+  }
+
+  async getUserPurchases(userId: string): Promise<Purchase[]> {
+    return await db
+      .select()
+      .from(purchases)
+      .where(eq(purchases.buyerId, userId))
+      .orderBy(desc(purchases.createdAt));
+  }
+
+  async verifyUserPurchased(userId: string, cardId: number): Promise<boolean> {
+    const [purchase] = await db
+      .select({ id: purchases.id })
+      .from(purchases)
+      .where(and(
+        eq(purchases.buyerId, userId),
+        eq(purchases.cardId, cardId),
+        eq(purchases.status, 'completed')
+      ))
+      .limit(1);
+    return !!purchase;
+  }
+
+  async getPurchase(buyerId: string, cardId: number): Promise<Purchase | undefined> {
+    const [purchase] = await db
+      .select()
+      .from(purchases)
+      .where(and(
+        eq(purchases.buyerId, buyerId),
+        eq(purchases.cardId, cardId),
+        eq(purchases.status, 'completed')
+      ))
+      .limit(1);
+    return purchase;
   }
 
   // Review operations

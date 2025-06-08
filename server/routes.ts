@@ -454,15 +454,85 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Add review endpoint
+  // Get reviews for a specific card
+  app.get("/api/reviews/:cardId", async (req, res) => {
+    try {
+      const cardId = parseInt(req.params.cardId);
+      const reviews = await storage.getCardReviews(cardId);
+      const rating = await storage.getCardRating(cardId);
+      
+      res.json({
+        reviews,
+        rating: {
+          averageRating: rating.averageRating,
+          totalReviews: rating.totalReviews
+        }
+      });
+    } catch (error: any) {
+      console.error("Get reviews error:", error);
+      res.status(500).json({ error: "Failed to fetch reviews" });
+    }
+  });
+
+  // Add review endpoint with purchase verification
+  app.post("/api/reviews", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const { cardId, sellerId, rating, title, comment } = req.body;
+      
+      // Verify user has purchased this card
+      const hasPurchased = await storage.verifyUserPurchased(userId, cardId);
+      if (!hasPurchased) {
+        return res.status(403).json({ 
+          error: "Only verified purchasers can leave reviews",
+          code: "PURCHASE_REQUIRED"
+        });
+      }
+      
+      // Get the purchase for verification
+      const purchase = await storage.getPurchase(userId, cardId);
+      
+      const reviewData = {
+        cardId,
+        reviewerId: userId,
+        sellerId,
+        purchaseId: purchase?.id || null,
+        rating,
+        title,
+        comment,
+        purchaseVerified: true
+      };
+      
+      const review = await storage.createReview(reviewData);
+      res.json(review);
+    } catch (error: any) {
+      console.error("Add review error:", error);
+      res.status(500).json({ error: "Failed to add review" });
+    }
+  });
+
+  // Legacy review endpoint (kept for backward compatibility)
   app.post("/api/cards/:cardId/reviews", isAuthenticated, async (req: any, res) => {
     try {
       const cardId = parseInt(req.params.cardId);
       const userId = req.user.claims.sub;
+      
+      // Verify user has purchased this card
+      const hasPurchased = await storage.verifyUserPurchased(userId, cardId);
+      if (!hasPurchased) {
+        return res.status(403).json({ 
+          error: "Only verified purchasers can leave reviews",
+          code: "PURCHASE_REQUIRED"
+        });
+      }
+      
+      const purchase = await storage.getPurchase(userId, cardId);
       const reviewData = {
         ...req.body,
         cardId,
-        userId
+        reviewerId: userId,
+        purchaseId: purchase?.id || null,
+        purchaseVerified: true
       };
       
       const review = await storage.createReview(reviewData);
