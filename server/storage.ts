@@ -306,25 +306,32 @@ export class DatabaseStorage implements IStorage {
   }
 
   async getCardImage(cardId: number): Promise<string | null> {
-    // First check userCards table
-    const [userCard] = await db
-      .select({ cardImage: userCards.cardImage })
-      .from(userCards)
-      .where(eq(userCards.id, cardId))
-      .limit(1);
-    
-    if (userCard?.cardImage) {
-      return userCard.cardImage;
-    }
-    
-    // If no image in userCards, check cardAnalyses table for original image
-    const [analysis] = await db
-      .select({ originalImage: cardAnalyses.originalImage })
-      .from(cardAnalyses)
-      .where(eq(cardAnalyses.id, cardId))
-      .limit(1);
-    
-    return analysis?.originalImage || null;
+    return this.cacheManager.getOrSet(
+      'result',
+      `card_image:${cardId}`,
+      async () => {
+        // Ultra-fast single query for image data
+        const [userCard] = await db
+          .select({ cardImage: userCards.cardImage })
+          .from(userCards)
+          .where(eq(userCards.id, cardId))
+          .limit(1);
+        
+        if (userCard?.cardImage) {
+          return userCard.cardImage;
+        }
+        
+        // Fallback to cardAnalyses table for original image
+        const [analysis] = await db
+          .select({ originalImage: cardAnalyses.originalImage })
+          .from(cardAnalyses)
+          .where(eq(cardAnalyses.id, cardId))
+          .limit(1);
+
+        return analysis?.originalImage || null;
+      },
+      1800000 // 30 minute aggressive cache for images
+    );
   }
 
   // Category operations

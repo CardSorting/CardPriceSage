@@ -383,39 +383,69 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Card image endpoint
+  // Ultra-fast card image endpoint with in-memory caching
   app.get("/api/cards/:id/image", async (req, res) => {
     try {
       const cardId = parseInt(req.params.id);
-      const imageData = await storage.getCardImage(cardId);
       
-      if (!imageData) {
-        return res.status(404).json({ error: "Image not found" });
-      }
+      // Set aggressive cache headers for images
+      res.set({
+        'Cache-Control': 'public, max-age=3600, immutable',
+        'ETag': `"card-image-${cardId}"`,
+        'Vary': 'Accept-Encoding',
+      });
 
-      let base64Data;
+      // Check in-memory cache first for instant response
+      const { ImageCache } = await import('./infrastructure/ImageCache');
+      const imageCache = ImageCache.getInstance();
+      
+      let imageBuffer = imageCache.get(cardId);
       let mimeType = 'image/jpeg';
 
-      // Check if it's a data URL format
-      if (imageData.startsWith('data:')) {
-        const [header, data] = imageData.split(',');
-        mimeType = header.match(/data:([^;]+)/)?.[1] || 'image/jpeg';
-        base64Data = data;
-      } else {
-        // Raw base64 data
-        base64Data = imageData;
+      if (!imageBuffer) {
+        // Cache miss - retrieve from database with connection retry
+        let imageData;
+        try {
+          imageData = await storage.getCardImage(cardId);
+        } catch (dbError: any) {
+          if (dbError.message?.includes('Connection terminated') || dbError.code === '57P01') {
+            console.warn('Image retrieval connection terminated, retrying...');
+            await new Promise(resolve => setTimeout(resolve, 100));
+            imageData = await storage.getCardImage(cardId);
+          } else {
+            throw dbError;
+          }
+        }
+        
+        if (!imageData) {
+          return res.status(404).json({ error: "Image not found" });
+        }
+
+        let base64Data;
+
+        // Check if it's a data URL format
+        if (imageData.startsWith('data:')) {
+          const [header, data] = imageData.split(',');
+          mimeType = header.match(/data:([^;]+)/)?.[1] || 'image/jpeg';
+          base64Data = data;
+        } else {
+          // Raw base64 data
+          base64Data = imageData;
+        }
+        
+        // Convert base64 to buffer and cache it
+        imageBuffer = Buffer.from(base64Data, 'base64');
+        imageCache.set(cardId, imageBuffer);
       }
-      
-      // Convert base64 to buffer
-      const buffer = Buffer.from(base64Data, 'base64');
-      
+
+      // Set response headers and send cached buffer
       res.set({
         'Content-Type': mimeType,
-        'Content-Length': buffer.length,
+        'Content-Length': imageBuffer.length,
         'Cache-Control': 'public, max-age=31536000'
       });
       
-      res.send(buffer);
+      res.send(imageBuffer);
     } catch (error: any) {
       console.error("Image serving error:", error);
       res.status(500).json({ error: "Failed to serve image" });
