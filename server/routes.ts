@@ -385,15 +385,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Product details endpoint for individual cards
-  app.get("/api/products/:id", async (req, res) => {
+  app.get("/api/marketplace/product/:id", async (req, res) => {
     try {
       const cardId = parseInt(req.params.id);
-      const card = await storage.getUserCards(''); // Get all cards and filter by ID
-      const foundCard = card.find(c => c.id === cardId);
+      const allCards = await storage.getAllMarketplaceCards();
+      const foundCard = allCards.find(c => c.id === cardId);
       
       if (!foundCard) {
         return res.status(404).json({ error: "Card not found" });
       }
+      
+      // Get seller information
+      const sellerInfo = await storage.getSellerInfo(foundCard.userId);
       
       // Get card rating and reviews
       const rating = await storage.getCardRating(cardId);
@@ -401,6 +404,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       res.json({
         ...foundCard,
+        sellerName: sellerInfo ? `${sellerInfo.user.firstName || ''} ${sellerInfo.user.lastName || ''}`.trim() || 'Unknown Seller' : 'Unknown Seller',
+        sellerId: foundCard.userId,
         rating: rating.averageRating,
         reviewCount: rating.totalReviews,
         reviews

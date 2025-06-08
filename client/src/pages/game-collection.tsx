@@ -137,7 +137,7 @@ function HorizontalCardRow({ card, onToggleListing, onUpdateCard, onDeleteCard }
           <div className="w-12 h-16 sm:w-16 sm:h-20 bg-gradient-to-br from-blue-100 to-purple-100 dark:from-blue-900/30 dark:to-purple-900/30 rounded-lg flex items-center justify-center border border-gray-200/50 dark:border-gray-700/50 shadow-sm">
             {card.cardImage ? (
               <img 
-                src={`/api/images/card/${card.id}`} 
+                src={`/api/cards/${card.id}/image`} 
                 alt={card.cardName}
                 className="w-full h-full object-cover rounded-lg"
                 onError={(e) => {
@@ -465,6 +465,9 @@ function GameCollection() {
     if (decodedGame.includes('Pokemon')) decodedGame = 'Pokemon';
     if (decodedGame.includes('Magic')) decodedGame = 'Magic: The Gathering';
     if (decodedGame.includes('Yu-Gi-Oh')) decodedGame = 'Yu-Gi-Oh!';
+    if (decodedGame.includes('One Piece')) decodedGame = 'One Piece';
+    if (decodedGame.includes('Flesh and Blood')) decodedGame = 'Flesh and Blood';
+    if (decodedGame.includes('Disney Lorcana')) decodedGame = 'Disney Lorcana';
     
     return VALID_GAMES.includes(decodedGame) ? decodedGame : 'Pokemon';
   };
