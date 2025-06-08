@@ -810,18 +810,30 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const userId = req.user.claims.sub;
       const { cardId, quantity = 1 } = req.body;
 
+      console.log(`Adding to cart: userId=${userId}, cardId=${cardId}, quantity=${quantity}`);
+
+      // Validate input
+      if (!cardId || typeof cardId !== 'number') {
+        console.log("Invalid cardId:", cardId);
+        return res.status(400).json({ error: "Valid card ID is required" });
+      }
+
       // Check if card exists and is for sale
       const card = await storage.getMarketplaceCard(cardId);
+      console.log("Found card:", card ? `${card.cardName} (forSale: ${card.forSale})` : "null");
+      
       if (!card || !card.forSale) {
         return res.status(404).json({ error: "Card not available for purchase" });
       }
 
       // Check if buyer is not the seller
       if (card.userId === userId) {
+        console.log("User trying to add own card to cart");
         return res.status(400).json({ error: "Cannot add your own card to cart" });
       }
 
       const cartItem = await storage.addToCart(userId, cardId, quantity);
+      console.log("Cart item added successfully:", cartItem);
       res.json(cartItem);
     } catch (error: any) {
       console.error("Add to cart error:", error);
