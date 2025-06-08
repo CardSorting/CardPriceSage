@@ -121,7 +121,7 @@ function HorizontalCardRow({ card, onToggleListing, onUpdateCard, onDeleteCard }
       condition: data.condition,
       forSale: data.forSale,
       salePrice: data.salePrice ? Math.round(data.salePrice * 100) : null,
-      notes: data.personalNotes || null,
+      personalNotes: data.personalNotes || null,
     };
     
     onUpdateCard(card.id, updates);
@@ -220,6 +220,62 @@ function HorizontalCardRow({ card, onToggleListing, onUpdateCard, onDeleteCard }
             <Form {...form}>
               <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <FormField
+                    control={form.control}
+                    name="cardName"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Card Name</FormLabel>
+                        <FormControl>
+                          <Input {...field} />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  
+                  <FormField
+                    control={form.control}
+                    name="setName"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Set Name</FormLabel>
+                        <FormControl>
+                          <Input {...field} />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  
+                  <FormField
+                    control={form.control}
+                    name="cardNumber"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Card Number</FormLabel>
+                        <FormControl>
+                          <Input {...field} placeholder="e.g., 065/202" />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  
+                  <FormField
+                    control={form.control}
+                    name="rarity"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Rarity</FormLabel>
+                        <FormControl>
+                          <Input {...field} placeholder="e.g., Common, Rare" />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  
                   <FormField
                     control={form.control}
                     name="quantity"
@@ -370,10 +426,10 @@ function HorizontalCardRow({ card, onToggleListing, onUpdateCard, onDeleteCard }
               </div>
 
               {/* Card Notes */}
-              {card.notes && (
+              {card.personalNotes && (
                 <div className="p-3 bg-gray-50 dark:bg-gray-800/50 rounded-lg">
                   <h4 className="text-sm font-medium text-gray-900 dark:text-white mb-1">Notes</h4>
-                  <p className="text-sm text-gray-600 dark:text-gray-300">{card.notes}</p>
+                  <p className="text-sm text-gray-600 dark:text-gray-300">{card.personalNotes}</p>
                 </div>
               )}
             </div>
