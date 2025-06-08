@@ -32,7 +32,7 @@ interface CartSummary {
 export default function Cart() {
   const { toast } = useToast();
   const [isCheckingOut, setIsCheckingOut] = useState(false);
-  const [showOrderSummary, setShowOrderSummary] = useState(false);
+
 
 
   const { data: cart, isLoading } = useQuery<CartSummary>({
@@ -350,23 +350,8 @@ export default function Cart() {
           {/* Order Summary - Right Column */}
           <div className="lg:col-span-4 mt-8 lg:mt-0">
             <div className="sticky top-24 space-y-6">
-              {/* Mobile Order Summary Toggle */}
-              <div className="lg:hidden px-4">
-                <Button
-                  variant="outline"
-                  onClick={() => setShowOrderSummary(!showOrderSummary)}
-                  className="w-full flex items-center justify-between p-4 h-auto"
-                >
-                  <span className="font-medium">Order Summary</span>
-                  <div className="flex items-center gap-2">
-                    <span className="font-bold">${finalTotal.toFixed(2)}</span>
-                    <ChevronDown className={`w-4 h-4 transition-transform ${showOrderSummary ? 'rotate-180' : ''}`} />
-                  </div>
-                </Button>
-              </div>
-
               {/* Order Summary Content */}
-              <div className={`lg:block ${showOrderSummary ? 'block' : 'hidden'} px-4 lg:px-0`}>
+              <div className="px-4 lg:px-0">
                 <div className="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
                   <div className="p-6 border-b border-gray-100">
                     <h3 className="text-lg font-semibold text-gray-900 mb-4">Order Summary</h3>
