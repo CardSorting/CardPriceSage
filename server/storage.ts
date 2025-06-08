@@ -170,13 +170,41 @@ export class DatabaseStorage implements IStorage {
   }
 
   async getUserCardsWithImages(userId: string): Promise<UserCard[]> {
-    const cards = await db
-      .select()
-      .from(userCards)
-      .where(eq(userCards.userId, userId))
-      .orderBy(desc(userCards.createdAt));
-    
-    return cards; // Return full card data including images
+    return this.cacheManager.getOrSet(
+      'user',
+      `user_cards:${userId}`,
+      async () => {
+        // Ultra-fast query selecting essential fields only
+        const cards = await db
+          .select({
+            id: userCards.id,
+            userId: userCards.userId,
+            cardName: userCards.cardName,
+            setName: userCards.setName,
+            game: userCards.game,
+            condition: userCards.condition,
+            quantity: userCards.quantity,
+            estimatedValue: userCards.estimatedValue,
+            forSale: userCards.forSale,
+            salePrice: userCards.salePrice,
+            rarity: userCards.rarity,
+            cardImage: userCards.cardImage,
+            createdAt: userCards.createdAt,
+            updatedAt: userCards.updatedAt
+          })
+          .from(userCards)
+          .where(eq(userCards.userId, userId))
+          .orderBy(desc(userCards.createdAt))
+          .limit(100); // Limit for performance
+
+        // Optimize image handling
+        return cards.map(card => ({
+          ...card,
+          cardImage: card.cardImage ? 'has_image' : null
+        })) as UserCard[];
+      },
+      180000 // 3 minute cache for user cards
+    );
   }
 
   async getAllMarketplaceCards(): Promise<UserCard[]> {
@@ -203,16 +231,37 @@ export class DatabaseStorage implements IStorage {
   async getMarketplaceListedCards(): Promise<UserCard[]> {
     return this.cacheManager.getOrSet(
       'query',
-      'marketplace:listed_cards',
+      'marketplace:listed_cards_v2',
       async () => {
-        return await db
-          .select()
+        // Ultra-fast query selecting only essential marketplace fields
+        const results = await db
+          .select({
+            id: userCards.id,
+            userId: userCards.userId,
+            cardName: userCards.cardName,
+            setName: userCards.setName,
+            game: userCards.game,
+            condition: userCards.condition,
+            quantity: userCards.quantity,
+            estimatedValue: userCards.estimatedValue,
+            salePrice: userCards.salePrice,
+            rarity: userCards.rarity,
+            cardImage: userCards.cardImage,
+            forSale: userCards.forSale,
+            createdAt: userCards.createdAt
+          })
           .from(userCards)
           .where(eq(userCards.forSale, true))
           .orderBy(desc(userCards.createdAt))
-          .limit(50); // Optimize for performance
+          .limit(30); // Reduced limit for maximum speed
+
+        // Optimize image handling for performance
+        return results.map(card => ({
+          ...card,
+          cardImage: card.cardImage ? 'has_image' : null
+        })) as UserCard[];
       },
-      180000 // 3 minute cache
+      300000 // 5 minute aggressive cache
     );
   }
 
