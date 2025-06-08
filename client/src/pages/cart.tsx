@@ -46,10 +46,11 @@ export default function Cart() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/cart"] });
     },
-    onError: (error) => {
+    onError: (error: any) => {
+      const errorMessage = error.message || "Failed to update item quantity";
       toast({
         title: "Error",
-        description: "Failed to update item quantity",
+        description: errorMessage,
         variant: "destructive",
       });
     },
