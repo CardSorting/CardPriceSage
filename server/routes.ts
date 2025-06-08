@@ -7,7 +7,6 @@ import { insertCardAnalysisSchema, type AnalysisResponse } from "@shared/schema"
 
 // Service architecture components
 import { DependencyContainer } from "./infrastructure/DependencyContainer";
-import { BravePriceSearchService } from "./infrastructure/BravePriceSearchService";
 
 // Configure multer for file uploads
 const upload = multer({
@@ -111,8 +110,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
                   platform: 'TCGPlayer',
                   price: marketPrice,
                   date: new Date().toISOString(),
-                  condition: 'Near Mint',
-                  url: result.url
+                  condition: 'Near Mint'
                 }]
               };
               break;
@@ -139,11 +137,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
             low: Math.round(pricing.range.low * 100),
             high: Math.round(pricing.range.high * 100)
           },
-          confidence: pricing.confidence,
+          confidence: Math.round(pricing.confidence * 100),
           priceSources: pricing.sources,
           analysisData: {
-            googleResponse: JSON.stringify(cardResult),
-            searchResults: searchResults
+            claudeResponse: JSON.stringify(cardResult),
+            searchResults: searchResults.map(result => ({
+              title: result.title,
+              description: result.description,
+              url: result.url
+            }))
           }
         };
 
@@ -399,7 +401,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.get("/api/marketplace/recommendations", async (req, res) => {
     try {
       const availableCards = await storage.getAllMarketplaceCards();
-      const userCards = []; // Would need user context for personalized recommendations
+      const userCards: any[] = []; // Would need user context for personalized recommendations
       
       const recommendations = {
         forYou: generateForYouRecommendations(availableCards, userCards),
