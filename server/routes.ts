@@ -326,6 +326,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
       let cards;
       try {
         cards = await storage.getMarketplaceListedCards();
+        console.log(`Marketplace endpoint: found ${cards.length} cards for sale`);
+        
+        // If no cards for sale, let's check total cards in database
+        if (cards.length === 0) {
+          const allCards = await storage.getAllMarketplaceCards();
+          console.log(`Total cards in database: ${allCards.length}`);
+          console.log(`Cards for sale: ${allCards.filter(card => card.forSale).length}`);
+        }
       } catch (dbError: any) {
         // Handle connection termination gracefully
         if (dbError.code === '57P01' || dbError.message?.includes('terminating connection')) {
