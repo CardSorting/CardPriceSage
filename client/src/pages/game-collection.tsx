@@ -385,19 +385,21 @@ function GameCollection() {
     const gameParam = pathSegments[2]; // /game/Pokemon
     if (!gameParam) return 'Pokemon';
     
-    const decodedGame = decodeURIComponent(gameParam);
+    // Decode the URL parameter
+    let decodedGame = decodeURIComponent(gameParam);
     
-    // Handle common URL encoding issues
-    const normalizedGame = decodedGame
-      .replace(/Pokemon%20Trading%20Card%20Game/gi, 'Pokemon')
-      .replace(/Magic%3A%20The%20Gathering/gi, 'Magic: The Gathering')
-      .replace(/Yu-Gi-Oh%21/gi, 'Yu-Gi-Oh!')
-      .replace(/Flesh%20and%20Blood/gi, 'Flesh and Blood')
-      .replace(/Disney%20Lorcana/gi, 'Disney Lorcana')
-      .replace(/One%20Piece/gi, 'One Piece')
-      .replace(/Dragon%20Ball%20Super/gi, 'Dragon Ball Super');
+    // Handle any remaining encoded characters that might not decode properly
+    decodedGame = decodedGame
+      .replace(/%20/g, ' ')
+      .replace(/%3A/g, ':')
+      .replace(/%21/g, '!');
     
-    return VALID_GAMES.includes(normalizedGame) ? normalizedGame : 'Pokemon';
+    // Normalize to exact game names we support
+    if (decodedGame.includes('Pokemon')) decodedGame = 'Pokemon';
+    if (decodedGame.includes('Magic')) decodedGame = 'Magic: The Gathering';
+    if (decodedGame.includes('Yu-Gi-Oh')) decodedGame = 'Yu-Gi-Oh!';
+    
+    return VALID_GAMES.includes(decodedGame) ? decodedGame : 'Pokemon';
   };
 
   const currentGame = getGameFromUrl();
