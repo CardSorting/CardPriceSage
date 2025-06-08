@@ -630,10 +630,10 @@ export default function SellerStore() {
                         const productSlug = createProductSlug(card.cardName, card.setName, card.game, card.id);
                         return (
                           <Link key={card.id} href={`/product/${productSlug}`}>
-                          <Card className={`group hover:shadow-xl transition-all duration-300 hover:scale-[1.02] cursor-pointer border-0 shadow-md ${
-                            viewMode === 'list' ? 'flex-row flex overflow-hidden' : 'h-full flex flex-col'
-                          }`}>
-                            <div className={`${viewMode === 'list' ? 'w-32 h-32 flex-shrink-0' : 'aspect-[3/4]'} bg-gray-100 rounded-lg overflow-hidden relative`}>
+                            <Card className={`group hover:shadow-xl transition-all duration-300 hover:scale-[1.02] cursor-pointer border-0 shadow-md ${
+                              viewMode === 'list' ? 'flex-row flex overflow-hidden' : 'h-full flex flex-col'
+                            }`}>
+                              <div className={`${viewMode === 'list' ? 'w-32 h-32 flex-shrink-0' : 'aspect-[3/4]'} bg-gray-100 rounded-lg overflow-hidden relative`}>
                               {card.cardImage ? (
                                 <img
                                   src={`/api/images/card/${card.id}`}
@@ -725,8 +725,8 @@ export default function SellerStore() {
                                 </div>
                               )}
                             </CardContent>
-                          </Card>
-                        </Link>
+                            </Card>
+                          </Link>
                         );
                       })}
                     </div>
