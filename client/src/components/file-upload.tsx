@@ -96,8 +96,9 @@ export function FileUpload({
       const mediaStream = await navigator.mediaDevices.getUserMedia({
         video: { 
           facingMode: 'environment',
-          width: { ideal: 1920 },
-          height: { ideal: 1080 }
+          width: { ideal: 1080 },
+          height: { ideal: 1920 },
+          aspectRatio: { ideal: 0.75 } // 3:4 aspect ratio for portrait
         }
       });
       
@@ -255,16 +256,24 @@ export function FileUpload({
                 </div>
               ) : (
                 <div className="space-y-4">
-                  <div className="relative bg-black rounded-2xl overflow-hidden">
+                  <div className="relative bg-black rounded-2xl overflow-hidden mx-auto max-w-xs">
                     <video
                       ref={videoRef}
                       autoPlay
                       playsInline
                       muted
-                      className="w-full h-64 sm:h-80 object-cover"
+                      className="w-full aspect-[3/4] object-cover"
                     />
                     <div className="absolute inset-0 border-2 border-white/30 rounded-2xl pointer-events-none">
                       <div className="absolute inset-4 border border-white/50 rounded-xl"></div>
+                      {/* Card frame overlay */}
+                      <div className="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 w-4/5 aspect-[63/88] border-2 border-yellow-400 rounded-lg bg-yellow-400/10"></div>
+                    </div>
+                    {/* Instructions overlay */}
+                    <div className="absolute top-4 left-4 right-4">
+                      <div className="bg-black/50 backdrop-blur-sm rounded-lg px-3 py-2">
+                        <p className="text-white text-xs text-center">Position card within yellow frame</p>
+                      </div>
                     </div>
                   </div>
                   
