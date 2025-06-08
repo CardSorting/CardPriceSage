@@ -94,7 +94,7 @@ export default function Home() {
     enabled: isAuthenticated,
   });
 
-  const cartItemCount = cartData?.itemCount || 0;
+  const cartItemCount = (cartData as any)?.itemCount || 0;
 
   const filteredItems = marketplaceItems.filter(item => {
     // Ensure item has required properties to prevent runtime errors
