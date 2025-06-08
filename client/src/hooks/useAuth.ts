@@ -7,14 +7,47 @@ interface User {
   lastName?: string;
 }
 
+// Singleton promise to prevent concurrent auth requests
+let authPromise: Promise<User | null> | null = null;
+
+async function fetchAuthUser(): Promise<User | null> {
+  if (authPromise) {
+    return authPromise;
+  }
+
+  authPromise = fetch("/api/auth/user", { credentials: "include" })
+    .then(async (res) => {
+      if (res.status === 401) {
+        return null;
+      }
+      if (!res.ok) {
+        throw new Error(`${res.status}: ${res.statusText}`);
+      }
+      return res.json();
+    })
+    .catch((error) => {
+      console.error("Auth fetch error:", error);
+      return null;
+    })
+    .finally(() => {
+      // Reset the promise after completion to allow future requests
+      setTimeout(() => {
+        authPromise = null;
+      }, 100);
+    });
+
+  return authPromise;
+}
+
 export function useAuth() {
-  const { data: user, isLoading, error } = useQuery<User>({
+  const { data: user, isLoading, error } = useQuery<User | null>({
     queryKey: ["/api/auth/user"],
+    queryFn: fetchAuthUser,
     staleTime: 5 * 60 * 1000, // 5 minutes
     gcTime: 10 * 60 * 1000, // 10 minutes
     refetchOnWindowFocus: false,
     refetchOnReconnect: false,
-    networkMode: 'online',
+    retry: false,
   });
 
   return {
