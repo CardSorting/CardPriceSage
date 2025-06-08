@@ -23,6 +23,8 @@ import {
 } from "@shared/schema";
 import { db } from "./db";
 import { eq, desc, and, avg, count, sql } from "drizzle-orm";
+import { CacheManager } from "./infrastructure/CacheManager";
+import NodeCache from "node-cache";
 
 export interface IStorage {
   // User operations for Replit Auth
