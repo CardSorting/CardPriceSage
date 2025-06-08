@@ -24,6 +24,7 @@ import {
 import { db } from "./db";
 import { eq, desc, and, avg, count, sql } from "drizzle-orm";
 import { CacheManager } from "./infrastructure/CacheManager";
+import { ProductionCache } from "./infrastructure/ProductionCache";
 import NodeCache from "node-cache";
 
 export interface IStorage {
@@ -83,6 +84,7 @@ export interface IStorage {
 export class DatabaseStorage implements IStorage {
   private cache: NodeCache;
   private cacheManager: CacheManager;
+  private productionCache: ProductionCache;
   
   constructor() {
     // High-performance in-memory cache with intelligent TTL
@@ -94,6 +96,7 @@ export class DatabaseStorage implements IStorage {
     });
     
     this.cacheManager = CacheManager.getInstance();
+    this.productionCache = ProductionCache.getInstance();
   }
   // User operations for Replit Auth
   async getUser(id: string): Promise<User | undefined> {
@@ -229,40 +232,46 @@ export class DatabaseStorage implements IStorage {
   }
 
   async getMarketplaceListedCards(): Promise<UserCard[]> {
-    return this.cacheManager.getOrSet(
-      'query',
-      'marketplace:listed_cards_v2',
-      async () => {
-        // Ultra-fast query selecting only essential marketplace fields
-        const results = await db
-          .select({
-            id: userCards.id,
-            userId: userCards.userId,
-            cardName: userCards.cardName,
-            setName: userCards.setName,
-            game: userCards.game,
-            condition: userCards.condition,
-            quantity: userCards.quantity,
-            estimatedValue: userCards.estimatedValue,
-            salePrice: userCards.salePrice,
-            rarity: userCards.rarity,
-            cardImage: userCards.cardImage,
-            forSale: userCards.forSale,
-            createdAt: userCards.createdAt
-          })
-          .from(userCards)
-          .where(eq(userCards.forSale, true))
-          .orderBy(desc(userCards.createdAt))
-          .limit(30); // Reduced limit for maximum speed
+    const cacheKey = 'marketplace:listed_cards_v3';
+    
+    // Try Redis cache first for production performance
+    const cached = await this.productionCache.get(cacheKey);
+    if (cached) {
+      return cached;
+    }
 
-        // Optimize image handling for performance
-        return results.map(card => ({
-          ...card,
-          cardImage: card.cardImage ? 'has_image' : null
-        })) as UserCard[];
-      },
-      300000 // 5 minute aggressive cache
-    );
+    // Ultra-fast query selecting only essential marketplace fields
+    const results = await db
+      .select({
+        id: userCards.id,
+        userId: userCards.userId,
+        cardName: userCards.cardName,
+        setName: userCards.setName,
+        game: userCards.game,
+        condition: userCards.condition,
+        quantity: userCards.quantity,
+        estimatedValue: userCards.estimatedValue,
+        salePrice: userCards.salePrice,
+        rarity: userCards.rarity,
+        cardImage: userCards.cardImage,
+        forSale: userCards.forSale,
+        createdAt: userCards.createdAt
+      })
+      .from(userCards)
+      .where(eq(userCards.forSale, true))
+      .orderBy(desc(userCards.createdAt))
+      .limit(30); // Reduced limit for maximum speed
+
+    // Optimize image handling for performance
+    const optimizedResults = results.map(card => ({
+      ...card,
+      cardImage: card.cardImage ? 'has_image' : null
+    })) as UserCard[];
+
+    // Cache in Redis for 5 minutes
+    await this.productionCache.set(cacheKey, optimizedResults, 300);
+    
+    return optimizedResults;
   }
 
   async getMarketplaceCard(cardId: number): Promise<UserCard | undefined> {
