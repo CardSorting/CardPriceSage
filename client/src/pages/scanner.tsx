@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Link } from "wouter";
 import { FileUpload } from "@/components/file-upload";
 import { CardAnalysis } from "@/components/card-analysis";
@@ -15,6 +15,7 @@ import {
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/hooks/useAuth";
 import { analyzeCard } from "@/lib/anthropic";
+import { apiRequest } from "@/lib/queryClient";
 import { type AnalysisResponse } from "@shared/schema";
 
 type AnalysisStage = 'idle' | 'uploading' | 'identifying' | 'pricing' | 'complete';

@@ -192,6 +192,67 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Add card to collection from analysis
+  app.post("/api/collections/add-from-analysis", isAuthenticated, async (req: any, res) => {
+    try {
+      const { analysisId } = req.body;
+      const userId = req.user.id;
+
+      if (!analysisId) {
+        return res.status(400).json({ error: "Analysis ID is required" });
+      }
+
+      // Get the analysis data
+      const analysis = await storage.getCardAnalysis(analysisId);
+      if (!analysis || analysis.userId !== userId) {
+        return res.status(404).json({ error: "Analysis not found" });
+      }
+
+      // Check if card already exists in user's collection
+      const userCards = await storage.getUserCards(userId);
+      const existingCard = userCards.find(card => 
+        card.cardName === analysis.cardName && 
+        card.cardNumber === analysis.cardNumber
+      );
+
+      if (existingCard) {
+        // Update existing card quantity
+        const updatedCard = await storage.updateUserCard(existingCard.id, {
+          quantity: existingCard.quantity + 1,
+          estimatedValue: analysis.currentPrice || existingCard.estimatedValue,
+          cardImage: analysis.originalImage || existingCard.cardImage
+        });
+        return res.json(updatedCard);
+      } else {
+        // Add new card to collection
+        const newCardData = {
+          userId,
+          analysisId,
+          cardName: analysis.cardName,
+          cardNumber: analysis.cardNumber,
+          condition: analysis.condition || 'Near Mint',
+          quantity: 1,
+          estimatedValue: analysis.currentPrice || 0,
+          forTrade: false,
+          forSale: false,
+          cardImage: analysis.originalImage,
+          game: analysis.game,
+          setName: analysis.cardSetId ? 'Unknown Set' : undefined,
+          rarity: analysis.rarity
+        };
+
+        const addedCard = await storage.addUserCard(newCardData);
+        res.json(addedCard);
+      }
+    } catch (error: any) {
+      console.error("Add to collection error:", error);
+      res.status(500).json({ 
+        error: "Failed to add card to collection",
+        details: process.env.NODE_ENV === 'development' ? error.message : undefined
+      });
+    }
+  });
+
   // User cards endpoints
   app.get("/api/cards", isAuthenticated, async (req: any, res) => {
     try {
