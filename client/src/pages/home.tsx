@@ -47,6 +47,9 @@ export default function Home() {
   });
 
   const filteredItems = marketplaceItems.filter(item => {
+    // Ensure item has required properties to prevent runtime errors
+    if (!item || !item.cardName || !item.game) return false;
+    
     const matchesSearch = item.cardName.toLowerCase().includes(searchQuery.toLowerCase()) ||
                          item.setName?.toLowerCase().includes(searchQuery.toLowerCase()) ||
                          item.game.toLowerCase().includes(searchQuery.toLowerCase());

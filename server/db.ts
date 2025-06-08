@@ -3,7 +3,7 @@ import { drizzle } from 'drizzle-orm/neon-serverless';
 import ws from "ws";
 import * as schema from "@shared/schema";
 
-// Aggressive Neon serverless optimization
+// Ultra-aggressive Neon serverless optimization for enterprise performance
 neonConfig.webSocketConstructor = ws;
 neonConfig.useSecureWebSocket = true;
 neonConfig.pipelineConnect = false; // Disable for better connection reuse
@@ -15,12 +15,12 @@ if (!process.env.DATABASE_URL) {
   );
 }
 
-// Optimized connection pool for serverless performance
+// Enterprise-grade connection pool optimized for Neon serverless
 export const pool = new Pool({ 
   connectionString: process.env.DATABASE_URL,
-  max: 20, // Optimized for serverless concurrency
-  idleTimeoutMillis: 30000, // 30 second idle timeout
-  connectionTimeoutMillis: 2000, // Fast connection timeout
+  max: 10, // Conservative limit to prevent connection exhaustion
+  idleTimeoutMillis: 15000, // Short idle timeout to prevent admin termination
+  connectionTimeoutMillis: 3000, // Fast connection timeout for serverless
 });
 
 // High-performance Drizzle configuration with optimizations

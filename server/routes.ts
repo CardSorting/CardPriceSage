@@ -312,7 +312,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Ultra-optimized marketplace endpoint with single query
+  // Ultra-optimized marketplace endpoint with connection resilience
   app.get("/api/marketplace", cacheMiddleware(90), async (req, res) => {
     try {
       // Aggressive cache headers for maximum performance
@@ -322,8 +322,22 @@ export async function registerRoutes(app: Express): Promise<Server> {
         'Vary': 'Accept-Encoding',
       });
 
-      // Single optimized query for marketplace data
-      const cards = await queryOptimizer.getMarketplaceCardsOptimized(50, 0);
+      // Single optimized query with connection retry logic
+      let cards;
+      try {
+        cards = await storage.getMarketplaceListedCards();
+      } catch (dbError: any) {
+        // Handle connection termination gracefully
+        if (dbError.code === '57P01' || dbError.message?.includes('terminating connection')) {
+          console.warn('Database connection terminated, retrying...');
+          // Short delay before retry
+          await new Promise(resolve => setTimeout(resolve, 100));
+          cards = await storage.getMarketplaceListedCards();
+        } else {
+          throw dbError;
+        }
+      }
+      
       res.json(cards);
     } catch (error: any) {
       console.error("Marketplace error:", error);
