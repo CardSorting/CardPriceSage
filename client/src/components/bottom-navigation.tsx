@@ -1,5 +1,5 @@
 import { Link, useLocation } from "wouter";
-import { Search, Package, Home, User, ShoppingCart } from "lucide-react";
+import { Search, Package, Home, User, ShoppingCart, ClipboardList } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/hooks/useAuth";
 
@@ -25,6 +25,12 @@ export function BottomNavigation() {
       icon: Package,
       label: "Collection",
       active: location === "/collection",
+    },
+    {
+      href: "/orders",
+      icon: ClipboardList,
+      label: "Orders",
+      active: location === "/orders",
     },
     {
       href: "/manage",
@@ -57,7 +63,7 @@ export function BottomNavigation() {
     <nav className="md:hidden fixed bottom-0 left-0 right-0 bg-white border-t border-gray-200 z-50">
       <div className={cn(
         "grid h-16",
-        isAuthenticated ? "grid-cols-4" : "grid-cols-3"
+        isAuthenticated ? "grid-cols-5" : "grid-cols-3"
       )}>
         {navItems.map((item) => (
           <Link key={item.href} href={item.href}>

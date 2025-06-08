@@ -2,6 +2,8 @@ import { useState } from 'react';
 import { Link, useLocation } from 'wouter';
 import { useQuery } from '@tanstack/react-query';
 import { createProductSlug } from '@/../../shared/utils';
+import { useAuth } from '@/hooks/useAuth';
+import { PurchaseFlow } from '@/components/purchase-flow';
 
 // UI Components
 import { Button } from '@/components/ui/button';
