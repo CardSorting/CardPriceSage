@@ -7,6 +7,7 @@ import {
   jsonb, 
   timestamp, 
   varchar,
+  decimal,
   index 
 } from "drizzle-orm/pg-core";
 import { relations } from "drizzle-orm";
@@ -127,12 +128,25 @@ export const userCards = pgTable("user_cards", {
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
 });
 
+// Track purchases for review verification
+export const purchases = pgTable("purchases", {
+  id: serial("id").primaryKey(),
+  buyerId: varchar("buyer_id").notNull().references(() => users.id),
+  sellerId: varchar("seller_id").notNull().references(() => users.id),
+  cardId: integer("card_id").notNull().references(() => userCards.id),
+  purchasePrice: varchar("purchase_price").notNull(), // Store as string to avoid precision issues
+  status: varchar("status", { length: 50 }).notNull().default("completed"), // completed, pending, cancelled
+  transactionId: varchar("transaction_id", { length: 100 }),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+});
+
 // Reviews for marketplace cards
 export const reviews = pgTable("reviews", {
   id: serial("id").primaryKey(),
   cardId: integer("card_id").notNull().references(() => userCards.id),
   reviewerId: varchar("reviewer_id").notNull().references(() => users.id),
   sellerId: varchar("seller_id").notNull().references(() => users.id),
+  purchaseId: integer("purchase_id").references(() => purchases.id), // Link to purchase for verification
   rating: integer("rating").notNull(), // 1-5 stars
   title: varchar("title", { length: 200 }),
   comment: text("comment"),
@@ -149,6 +163,8 @@ export const usersRelations = relations(users, ({ many }) => ({
   collections: many(collections),
   reviewsGiven: many(reviews, { relationName: "reviewer" }),
   reviewsReceived: many(reviews, { relationName: "seller" }),
+  purchasesMade: many(purchases, { relationName: "buyer" }),
+  purchasesReceived: many(purchases, { relationName: "seller" }),
 }));
 
 export const collectionsRelations = relations(collections, ({ one, many }) => ({
@@ -200,6 +216,23 @@ export const userCardsRelations = relations(userCards, ({ one, many }) => ({
   reviews: many(reviews),
 }));
 
+export const purchasesRelations = relations(purchases, ({ one }) => ({
+  buyer: one(users, {
+    fields: [purchases.buyerId],
+    references: [users.id],
+    relationName: "buyer",
+  }),
+  seller: one(users, {
+    fields: [purchases.sellerId],
+    references: [users.id],
+    relationName: "seller",
+  }),
+  card: one(userCards, {
+    fields: [purchases.cardId],
+    references: [userCards.id],
+  }),
+}));
+
 export const reviewsRelations = relations(reviews, ({ one }) => ({
   card: one(userCards, {
     fields: [reviews.cardId],
@@ -214,6 +247,10 @@ export const reviewsRelations = relations(reviews, ({ one }) => ({
     fields: [reviews.sellerId],
     references: [users.id],
     relationName: "seller",
+  }),
+  purchase: one(purchases, {
+    fields: [reviews.purchaseId],
+    references: [purchases.id],
   }),
 }));
 
@@ -239,6 +276,11 @@ export const insertCardSetSchema = createInsertSchema(cardSets).omit({
   createdAt: true,
 });
 
+export const insertPurchaseSchema = createInsertSchema(purchases).omit({
+  id: true,
+  createdAt: true,
+});
+
 export const insertReviewSchema = createInsertSchema(reviews).omit({
   id: true,
   createdAt: true,
@@ -256,6 +298,8 @@ export type CardAnalysis = typeof cardAnalyses.$inferSelect;
 export type InsertCardAnalysis = z.infer<typeof insertCardAnalysisSchema>;
 export type UserCard = typeof userCards.$inferSelect;
 export type InsertUserCard = z.infer<typeof insertUserCardSchema>;
+export type Purchase = typeof purchases.$inferSelect;
+export type InsertPurchase = z.infer<typeof insertPurchaseSchema>;
 export type Review = typeof reviews.$inferSelect;
 export type InsertReview = z.infer<typeof insertReviewSchema>;
 
