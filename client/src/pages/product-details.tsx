@@ -88,7 +88,6 @@ interface ReviewData {
     averageRating: number;
     totalReviews: number;
   };
-  canReview: boolean;
 }
 
 const reviewSchema = z.object({
@@ -139,13 +138,13 @@ export default function ProductDetails() {
   });
 
   // Fetch reviews for this card
-  const { data: reviewData, isLoading: reviewsLoading } = useQuery({
+  const { data: reviewData, isLoading: reviewsLoading } = useQuery<ReviewData>({
     queryKey: [`/api/reviews/${productId}`],
     enabled: !!productId
   });
 
   // Fetch purchase status for authenticated users
-  const { data: purchaseStatus } = useQuery({
+  const { data: purchaseStatus } = useQuery<{canReview: boolean; userId: string}>({
     queryKey: [`/api/reviews/${productId}/purchase-status`],
     enabled: !!productId,
     retry: false // Don't retry if user is not authenticated
@@ -1017,9 +1016,24 @@ export default function ProductDetails() {
                     </>
                   )}
 
+                  {/* Purchase Status Badge */}
+                  <div className="flex justify-center mb-4">
+                    {purchaseStatus?.canReview ? (
+                      <div className="flex items-center space-x-2 bg-green-50 border border-green-200 rounded-xl px-4 py-2">
+                        <BadgeCheck className="h-5 w-5 text-green-600" />
+                        <span className="text-green-800 font-medium">Verified Purchaser</span>
+                      </div>
+                    ) : (
+                      <div className="flex items-center space-x-2 bg-amber-50 border border-amber-200 rounded-xl px-4 py-2">
+                        <ShieldCheck className="h-5 w-5 text-amber-600" />
+                        <span className="text-amber-800 font-medium">Purchase Required for Reviews</span>
+                      </div>
+                    )}
+                  </div>
+
                   {/* Add Review Button with Purchase Verification */}
                   <div className="flex flex-col items-center space-y-3">
-                    {reviewData?.canReview ? (
+                    {purchaseStatus?.canReview ? (
                       <Button
                         onClick={() => setShowReviewForm(true)}
                         className="bg-blue-600 hover:bg-blue-700 text-white px-8 py-3 rounded-xl font-semibold"
