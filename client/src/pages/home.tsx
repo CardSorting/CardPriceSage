@@ -60,12 +60,27 @@ export default function Home() {
         description: "Item successfully added to your cart",
       });
     },
-    onError: (error) => {
-      toast({
-        title: "Error",
-        description: "Failed to add item to cart",
-        variant: "destructive",
-      });
+    onError: (error: any) => {
+      // Handle specific error cases with helpful messages
+      if (error.message?.includes('Cannot add your own card to cart')) {
+        toast({
+          title: "Cannot add to cart",
+          description: "You cannot purchase your own listing. Try browsing other sellers' items.",
+          variant: "destructive",
+        });
+      } else if (error.message?.includes('not available for purchase')) {
+        toast({
+          title: "Item unavailable",
+          description: "This item is no longer available for purchase.",
+          variant: "destructive",
+        });
+      } else {
+        toast({
+          title: "Error",
+          description: "Failed to add item to cart. Please try again.",
+          variant: "destructive",
+        });
+      }
     },
   });
 
