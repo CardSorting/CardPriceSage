@@ -564,86 +564,85 @@ function GameCollection() {
 
   return (
     <div className="min-h-screen bg-gray-50 dark:bg-gray-900">
-      <div className="max-w-7xl mx-auto p-6">
-        {/* Header */}
-        <div className="flex items-center justify-between mb-6">
-          <div className="flex items-center space-x-4">
-            <Link href="/manage/sorted">
-              <Button variant="ghost" size="sm">
-                <ArrowLeft className="h-4 w-4 mr-2" />
-                Back to Games
-              </Button>
-            </Link>
-            <div>
-              <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">
-                {currentGame} Collection
-              </h1>
-              <p className="text-sm text-gray-500">
-                {filteredCards.length} of {gameCards.length} cards
-              </p>
+      {/* Native Mobile Header */}
+      <div className="sticky top-0 z-50 bg-white/95 dark:bg-black/95 backdrop-blur-xl border-b border-gray-200/50 dark:border-gray-800/50 supports-[backdrop-filter]:bg-white/80 supports-[backdrop-filter]:dark:bg-black/80">
+        <div className="px-4 sm:px-6 lg:px-8">
+          <div className="flex items-center justify-between h-14 sm:h-16">
+            <div className="flex items-center space-x-3 sm:space-x-4">
+              <Link href="/games">
+                <Button 
+                  variant="ghost" 
+                  size="sm" 
+                  className="flex items-center space-x-2 -ml-2 w-auto h-10 rounded-full bg-gray-100/80 dark:bg-gray-800/80 hover:bg-gray-200 dark:hover:bg-gray-700 transition-all duration-200 active:scale-95 native-tap native-bounce"
+                >
+                  <ArrowLeft className="h-4 w-4" />
+                  <span className="hidden sm:inline">Back to Games</span>
+                  <span className="sm:hidden">Back</span>
+                </Button>
+              </Link>
+              <div>
+                <h1 className="text-xl sm:text-2xl font-bold text-gray-900 dark:text-white">
+                  {currentGame} Collection
+                </h1>
+                <p className="text-xs sm:text-sm text-gray-500 dark:text-gray-400 hidden sm:block">
+                  {filteredCards.length} of {gameCards.length} cards
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Content Area */}
+      <div className="flex-1 overflow-auto native-scroll">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-6">
+
+          {/* Metrics Cards - Native Mobile Style */}
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 sm:gap-4 mb-6">
+            <div className="bg-white/60 dark:bg-gray-800/60 backdrop-blur-sm rounded-xl sm:rounded-2xl p-3 sm:p-4 border border-white/20 dark:border-gray-700/50 transition-all duration-300 hover:bg-white/80 dark:hover:bg-gray-800/80 hover:scale-105 active:scale-95 touch-manipulation shadow-native">
+              <div className="text-center">
+                <p className="text-xs text-gray-500 dark:text-gray-400">Total Cards</p>
+                <p className="text-lg font-bold text-gray-900 dark:text-white">{metrics.totalCards}</p>
+              </div>
+            </div>
+            
+            <div className="bg-white/60 dark:bg-gray-800/60 backdrop-blur-sm rounded-xl sm:rounded-2xl p-3 sm:p-4 border border-white/20 dark:border-gray-700/50 transition-all duration-300 hover:bg-white/80 dark:hover:bg-gray-800/80 hover:scale-105 active:scale-95 touch-manipulation shadow-native">
+              <div className="text-center">
+                <p className="text-xs text-gray-500 dark:text-gray-400">Total Value</p>
+                <p className="text-lg font-bold text-green-600 dark:text-green-400">${metrics.totalValue.toFixed(2)}</p>
+              </div>
+            </div>
+            
+            <div className="bg-white/60 dark:bg-gray-800/60 backdrop-blur-sm rounded-xl sm:rounded-2xl p-3 sm:p-4 border border-white/20 dark:border-gray-700/50 transition-all duration-300 hover:bg-white/80 dark:hover:bg-gray-800/80 hover:scale-105 active:scale-95 touch-manipulation shadow-native">
+              <div className="text-center">
+                <p className="text-xs text-gray-500 dark:text-gray-400">Unique Cards</p>
+                <p className="text-lg font-bold text-gray-900 dark:text-white">{metrics.uniqueCards}</p>
+              </div>
+            </div>
+            
+            <div className="bg-white/60 dark:bg-gray-800/60 backdrop-blur-sm rounded-xl sm:rounded-2xl p-3 sm:p-4 border border-white/20 dark:border-gray-700/50 transition-all duration-300 hover:bg-white/80 dark:hover:bg-gray-800/80 hover:scale-105 active:scale-95 touch-manipulation shadow-native">
+              <div className="text-center">
+                <p className="text-xs text-gray-500 dark:text-gray-400">Listed</p>
+                <p className="text-lg font-bold text-blue-600 dark:text-blue-400">{metrics.listedCards}</p>
+              </div>
+            </div>
+            
+            <div className="bg-white/60 dark:bg-gray-800/60 backdrop-blur-sm rounded-xl sm:rounded-2xl p-3 sm:p-4 border border-white/20 dark:border-gray-700/50 transition-all duration-300 hover:bg-white/80 dark:hover:bg-gray-800/80 hover:scale-105 active:scale-95 touch-manipulation shadow-native">
+              <div className="text-center">
+                <p className="text-xs text-gray-500 dark:text-gray-400">Listed Value</p>
+                <p className="text-lg font-bold text-blue-600 dark:text-blue-400">${metrics.listedValue.toFixed(2)}</p>
+              </div>
+            </div>
+            
+            <div className="bg-white/60 dark:bg-gray-800/60 backdrop-blur-sm rounded-xl sm:rounded-2xl p-3 sm:p-4 border border-white/20 dark:border-gray-700/50 transition-all duration-300 hover:bg-white/80 dark:hover:bg-gray-800/80 hover:scale-105 active:scale-95 touch-manipulation shadow-native">
+              <div className="text-center">
+                <p className="text-xs text-gray-500 dark:text-gray-400">Low Stock</p>
+                <p className="text-lg font-bold text-red-600 dark:text-red-400">{metrics.lowStockCards}</p>
+              </div>
             </div>
           </div>
 
-        </div>
-
-        {/* Metrics Cards */}
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4 mb-6">
-          <Card>
-            <div className="p-4">
-              <div className="text-center">
-                <p className="text-xs text-gray-500">Total Cards</p>
-                <p className="text-lg font-bold">{metrics.totalCards}</p>
-              </div>
-            </div>
-          </Card>
-          
-          <Card>
-            <div className="p-4">
-              <div className="text-center">
-                <p className="text-xs text-gray-500">Total Value</p>
-                <p className="text-lg font-bold text-green-600">${metrics.totalValue.toFixed(2)}</p>
-              </div>
-            </div>
-          </Card>
-          
-          <Card>
-            <div className="p-4">
-              <div className="text-center">
-                <p className="text-xs text-gray-500">Unique Cards</p>
-                <p className="text-lg font-bold">{metrics.uniqueCards}</p>
-              </div>
-            </div>
-          </Card>
-          
-          <Card>
-            <div className="p-4">
-              <div className="text-center">
-                <p className="text-xs text-gray-500">Listed</p>
-                <p className="text-lg font-bold text-blue-600">{metrics.listedCards}</p>
-              </div>
-            </div>
-          </Card>
-          
-          <Card>
-            <div className="p-4">
-              <div className="text-center">
-                <p className="text-xs text-gray-500">Listed Value</p>
-                <p className="text-lg font-bold text-blue-600">${metrics.listedValue.toFixed(2)}</p>
-              </div>
-            </div>
-          </Card>
-          
-          <Card>
-            <div className="p-4">
-              <div className="text-center">
-                <p className="text-xs text-gray-500">Low Stock</p>
-                <p className="text-lg font-bold text-red-600">{metrics.lowStockCards}</p>
-              </div>
-            </div>
-          </Card>
-        </div>
-
-        {/* Filters */}
+          {/* Filters */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 p-4 bg-gray-50 dark:bg-gray-800 rounded-lg mb-6">
           <div>
             <label className="block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1">Condition</label>
@@ -748,6 +747,7 @@ function GameCollection() {
             ))}
           </div>
         )}
+        </div>
       </div>
     </div>
   );
