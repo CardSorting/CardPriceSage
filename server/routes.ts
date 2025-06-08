@@ -846,6 +846,80 @@ export async function registerRoutes(app: Express): Promise<Server> {
     return availableCards.slice(0, 8);
   }
 
+  // Cart API endpoints
+  app.get("/api/cart", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const cart = await storage.getCart(userId);
+      res.json(cart);
+    } catch (error: any) {
+      console.error("Get cart error:", error);
+      res.status(500).json({ error: "Failed to fetch cart" });
+    }
+  });
+
+  app.post("/api/cart/items", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const { cardId, quantity = 1 } = req.body;
+
+      // Check if card exists and is for sale
+      const card = await storage.getMarketplaceCard(cardId);
+      if (!card || !card.forSale) {
+        return res.status(404).json({ error: "Card not available for purchase" });
+      }
+
+      // Check if buyer is not the seller
+      if (card.userId === userId) {
+        return res.status(400).json({ error: "Cannot add your own card to cart" });
+      }
+
+      const cartItem = await storage.addToCart(userId, cardId, quantity);
+      res.json(cartItem);
+    } catch (error: any) {
+      console.error("Add to cart error:", error);
+      res.status(500).json({ error: "Failed to add item to cart" });
+    }
+  });
+
+  app.patch("/api/cart/items/:itemId", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const itemId = parseInt(req.params.itemId);
+      const { quantity } = req.body;
+
+      const updatedItem = await storage.updateCartItem(userId, itemId, quantity);
+      res.json(updatedItem);
+    } catch (error: any) {
+      console.error("Update cart item error:", error);
+      res.status(500).json({ error: "Failed to update cart item" });
+    }
+  });
+
+  app.delete("/api/cart/items/:itemId", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const itemId = parseInt(req.params.itemId);
+
+      await storage.removeFromCart(userId, itemId);
+      res.json({ success: true });
+    } catch (error: any) {
+      console.error("Remove from cart error:", error);
+      res.status(500).json({ error: "Failed to remove item from cart" });
+    }
+  });
+
+  app.delete("/api/cart", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      await storage.clearCart(userId);
+      res.json({ success: true });
+    } catch (error: any) {
+      console.error("Clear cart error:", error);
+      res.status(500).json({ error: "Failed to clear cart" });
+    }
+  });
+
   const server = createServer(app);
   return server;
 }
