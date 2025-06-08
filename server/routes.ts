@@ -383,68 +383,74 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Ultra-fast card image endpoint with in-memory caching
+  // Ultra-fast card image endpoint with production cache
   app.get("/api/cards/:id/image", async (req, res) => {
+    const startTime = Date.now();
     try {
       const cardId = parseInt(req.params.id);
+      const cacheKey = `card_image:${cardId}`;
       
       // Set aggressive cache headers for images
       res.set({
-        'Cache-Control': 'public, max-age=3600, immutable',
+        'Cache-Control': 'public, max-age=31536000, immutable',
         'ETag': `"card-image-${cardId}"`,
         'Vary': 'Accept-Encoding',
       });
 
-      // Check in-memory cache first for instant response
-      const { ImageCache } = await import('./infrastructure/ImageCache');
-      const imageCache = ImageCache.getInstance();
+      // Check production cache first
+      const { ProductionCache } = await import('./infrastructure/ProductionCache');
+      const cache = ProductionCache.getInstance();
       
-      let imageBuffer = imageCache.get(cardId);
-      let mimeType = 'image/jpeg';
-
-      if (!imageBuffer) {
-        // Cache miss - retrieve from database with connection retry
-        let imageData;
-        try {
-          imageData = await storage.getCardImage(cardId);
-        } catch (dbError: any) {
-          if (dbError.message?.includes('Connection terminated') || dbError.code === '57P01') {
-            console.warn('Image retrieval connection terminated, retrying...');
-            await new Promise(resolve => setTimeout(resolve, 100));
-            imageData = await storage.getCardImage(cardId);
-          } else {
-            throw dbError;
-          }
-        }
+      let cachedImage = await cache.get(cacheKey);
+      
+      if (cachedImage) {
+        // Cache hit - serve from cache
+        const imageBuffer = Buffer.from(cachedImage.data, 'base64');
+        res.set({
+          'Content-Type': cachedImage.mimeType || 'image/jpeg',
+          'Content-Length': imageBuffer.length,
+        });
         
-        if (!imageData) {
-          return res.status(404).json({ error: "Image not found" });
-        }
-
-        let base64Data;
-
-        // Check if it's a data URL format
-        if (imageData.startsWith('data:')) {
-          const [header, data] = imageData.split(',');
-          mimeType = header.match(/data:([^;]+)/)?.[1] || 'image/jpeg';
-          base64Data = data;
-        } else {
-          // Raw base64 data
-          base64Data = imageData;
-        }
-        
-        // Convert base64 to buffer and cache it
-        imageBuffer = Buffer.from(base64Data, 'base64');
-        imageCache.set(cardId, imageBuffer);
+        const responseTime = Date.now() - startTime;
+        console.log(`⚡ FAST IMAGE: GET /api/cards/${cardId}/image 200 in ${responseTime}ms (cached)`);
+        return res.send(imageBuffer);
       }
 
-      // Set response headers and send cached buffer
+      // Cache miss - retrieve from database
+      const imageData = await storage.getCardImage(cardId);
+      
+      if (!imageData) {
+        return res.status(404).json({ error: "Image not found" });
+      }
+
+      let base64Data;
+      let mimeType = 'image/jpeg';
+
+      // Check if it's a data URL format
+      if (imageData.startsWith('data:')) {
+        const [header, data] = imageData.split(',');
+        mimeType = header.match(/data:([^;]+)/)?.[1] || 'image/jpeg';
+        base64Data = data;
+      } else {
+        // Raw base64 data
+        base64Data = imageData;
+      }
+      
+      // Cache the image data for 30 minutes
+      await cache.set(cacheKey, {
+        data: base64Data,
+        mimeType: mimeType
+      }, 1800);
+      
+      // Convert base64 to buffer and serve
+      const imageBuffer = Buffer.from(base64Data, 'base64');
       res.set({
         'Content-Type': mimeType,
         'Content-Length': imageBuffer.length,
-        'Cache-Control': 'public, max-age=31536000'
       });
       
+      const responseTime = Date.now() - startTime;
+      console.log(`🖼️  IMAGE: GET /api/cards/${cardId}/image 200 in ${responseTime}ms (database)`);
       res.send(imageBuffer);
     } catch (error: any) {
       console.error("Image serving error:", error);
