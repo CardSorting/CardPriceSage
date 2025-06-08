@@ -260,32 +260,29 @@ export default function Home() {
 
                 {/* User Actions */}
                 <div className="flex items-center space-x-4 flex-shrink-0">
-                  {/* Account & Lists */}
+                  {/* Sign In/Out */}
                   {isAuthenticated ? (
-                    <div className="text-sm hover:bg-gray-800 px-2 py-1 rounded cursor-pointer">
-                      <div className="text-xs">Hello, {user?.firstName || 'User'}</div>
-                      <div className="font-bold">Account & Lists</div>
-                    </div>
+                    <Button 
+                      variant="ghost" 
+                      className="text-white hover:bg-gray-800 px-2 py-1 text-sm"
+                      onClick={() => window.location.href = "/api/logout"}
+                    >
+                      Sign Out
+                    </Button>
                   ) : (
                     <Button 
                       variant="ghost" 
                       className="text-white hover:bg-gray-800 px-2 py-1 text-sm"
                       onClick={() => window.location.href = "/api/login"}
                     >
-                      <div>
-                        <div className="text-xs">Hello, sign in</div>
-                        <div className="font-bold">Account & Lists</div>
-                      </div>
+                      Sign In
                     </Button>
                   )}
 
-                  {/* Returns & Orders */}
+                  {/* Orders */}
                   <Link href="/orders">
                     <Button variant="ghost" className="text-white hover:bg-gray-800 px-2 py-1 text-sm">
-                      <div>
-                        <div className="text-xs">Returns</div>
-                        <div className="font-bold">& Orders</div>
-                      </div>
+                      Orders
                     </Button>
                   </Link>
 
