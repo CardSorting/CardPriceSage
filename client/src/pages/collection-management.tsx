@@ -876,13 +876,18 @@ function EditCardForm({ card, onSave, isLoading }: EditCardFormProps) {
     quantity: card.quantity,
     condition: card.condition,
     forSale: card.forSale,
-    salePrice: card.salePrice || card.estimatedValue || 0,
+    salePrice: (card.salePrice || card.estimatedValue || 0) / 100, // Convert cents to dollars
     notes: card.notes || '',
   });
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    onSave(formData);
+    // Convert sale price from dollars to cents before saving
+    const dataToSave = {
+      ...formData,
+      salePrice: Math.round(formData.salePrice * 100) // Convert dollars to cents
+    };
+    onSave(dataToSave);
   };
 
   return (
