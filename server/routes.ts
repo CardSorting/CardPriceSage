@@ -212,8 +212,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
         }
       } catch (inventoryError) {
         console.error("Failed to add/update card in inventory:", inventoryError);
-        console.error("Error details:", inventoryError.message);
-        console.error("Stack trace:", inventoryError.stack);
+        if (inventoryError instanceof Error) {
+          console.error("Error details:", inventoryError.message);
+          console.error("Stack trace:", inventoryError.stack);
+        }
       }
 
       const response: AnalysisResponse = {
@@ -300,11 +302,23 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const userId = req.user.claims.sub;
       const game = req.query.game as string;
       
+      console.log(`Fetching cards for user ${userId}, game filter: ${game}`);
+      
       let userCards = await storage.getUserCards(userId);
+      console.log(`Found ${userCards.length} total cards for user`);
       
       // Filter by game if specified
       if (game) {
-        userCards = userCards.filter(card => card.game === decodeURIComponent(game));
+        const decodedGame = decodeURIComponent(game);
+        console.log(`Filtering by decoded game: ${decodedGame}`);
+        userCards = userCards.filter(card => {
+          const match = card.game === decodedGame;
+          if (!match) {
+            console.log(`Card game "${card.game}" does not match "${decodedGame}"`);
+          }
+          return match;
+        });
+        console.log(`Filtered to ${userCards.length} cards for game ${decodedGame}`);
       }
       
       res.json(userCards);
