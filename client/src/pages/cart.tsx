@@ -33,23 +33,11 @@ export default function Cart() {
   const { toast } = useToast();
   const [isCheckingOut, setIsCheckingOut] = useState(false);
   const [showOrderSummary, setShowOrderSummary] = useState(false);
-  const [savedItems, setSavedItems] = useState<CartItem[]>(() => {
-    try {
-      const saved = localStorage.getItem('savedForLater');
-      return saved ? JSON.parse(saved) : [];
-    } catch {
-      return [];
-    }
-  });
+  const [savedItems, setSavedItems] = useState<CartItem[]>([]);
 
   const { data: cart, isLoading } = useQuery<CartSummary>({
     queryKey: ["/api/cart"],
   });
-
-  // Persist saved items to localStorage
-  useEffect(() => {
-    localStorage.setItem('savedForLater', JSON.stringify(savedItems));
-  }, [savedItems]);
 
   const updateQuantityMutation = useMutation({
     mutationFn: async ({ itemId, quantity }: { itemId: number; quantity: number }) => {
@@ -194,7 +182,7 @@ export default function Cart() {
     );
   }
 
-  if (!cart || (cart.items.length === 0 && savedItems.length === 0)) {
+  if (!cart || cart.items.length === 0) {
     return (
       <div className="min-h-screen bg-gray-50">
         {/* Mobile Header */}
@@ -253,8 +241,7 @@ export default function Cart() {
         <div className="flex-1">
           <h1 className="text-lg font-semibold text-gray-900">Shopping Cart</h1>
           <p className="text-sm text-gray-500">
-            {cart.itemCount} {cart.itemCount === 1 ? 'item' : 'items'} in cart
-            {savedItems.length > 0 && ` • ${savedItems.length} saved for later`} • Free shipping over $50
+            {cart.itemCount} {cart.itemCount === 1 ? 'item' : 'items'} • Free shipping over $50
           </p>
         </div>
         <Badge variant="secondary" className="bg-green-100 text-green-800 border-green-200">
@@ -290,22 +277,7 @@ export default function Cart() {
 
             {/* Cart Items */}
             <div className="space-y-4 px-4 lg:px-0">
-              {cart.items.length === 0 ? (
-                <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-8 text-center">
-                  <div className="w-16 h-16 bg-gray-100 rounded-full flex items-center justify-center mx-auto mb-4">
-                    <ShoppingBag className="w-8 h-8 text-gray-400" />
-                  </div>
-                  <h3 className="text-lg font-semibold text-gray-900 mb-2">Your cart is empty</h3>
-                  <p className="text-gray-500 mb-4">Add items to your cart to continue shopping</p>
-                  <Link 
-                    href="/" 
-                    className="inline-flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white px-6 py-3 rounded-lg font-medium transition-colors"
-                  >
-                    Continue Shopping
-                  </Link>
-                </div>
-              ) : (
-                cart.items.map((item) => (
+              {cart.items.map((item) => (
                 <div key={item.id} className="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden hover:shadow-md transition-shadow">
                   <div className="p-6">
                     <div className="flex gap-4">
@@ -419,59 +391,9 @@ export default function Cart() {
                     </div>
                   </div>
                 </div>
-                ))
-              )}
+              ))}
             </div>
 
-            {/* Saved for Later Section */}
-            {savedItems.length > 0 && (
-              <div className="bg-white rounded-2xl border border-gray-200 shadow-sm p-6 mt-8">
-                <h3 className="text-lg font-bold text-gray-900 mb-4 pb-2 border-b border-gray-200">
-                  Saved for later ({savedItems.length} item{savedItems.length > 1 ? 's' : ''})
-                </h3>
-                <div className="space-y-4">
-                  {savedItems.map((item) => (
-                    <div key={`saved-${item.id}`} className="flex items-center gap-4 p-4 border border-gray-100 rounded-xl">
-                      {/* Card Image */}
-                      <div className="w-16 h-20 bg-gray-100 rounded-lg flex items-center justify-center flex-shrink-0">
-                        <div className="text-gray-400 text-xs text-center">
-                          {item.cardImage ? "IMG" : "No Image"}
-                        </div>
-                      </div>
-
-                      {/* Item Details */}
-                      <div className="flex-1 min-w-0">
-                        <h4 className="font-medium text-gray-900 truncate">{item.cardName}</h4>
-                        <p className="text-sm text-gray-600">{item.setName} • {item.game}</p>
-                        <p className="text-sm text-gray-500">Condition: {item.condition}</p>
-                        <p className="text-sm text-gray-600">Sold by {item.sellerName}</p>
-                        <p className="font-bold text-lg text-gray-900">${item.price.toFixed(2)}</p>
-                      </div>
-
-                      {/* Action Buttons */}
-                      <div className="flex flex-col gap-2">
-                        <Button
-                          size="sm"
-                          onClick={() => handleMoveToCart(item)}
-                          disabled={moveToCartMutation.isPending}
-                          className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg"
-                        >
-                          Move to cart
-                        </Button>
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          onClick={() => handleRemoveSavedItem(item.id)}
-                          className="text-gray-600 hover:text-red-500 px-4 py-2"
-                        >
-                          Remove
-                        </Button>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
 
           </div>
 
