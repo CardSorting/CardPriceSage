@@ -569,61 +569,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Purchase a card
-  app.post("/api/purchases", isAuthenticated, async (req: any, res) => {
-    try {
-      const userId = req.user.claims.sub;
-      const { cardId, quantity = 1, shippingAddress } = req.body;
 
-      // Get the card details
-      const card = await storage.getMarketplaceCard(cardId);
-      if (!card || !card.forSale) {
-        return res.status(404).json({ error: "Card not available for purchase" });
-      }
-
-      // Check if buyer is not the seller
-      if (card.userId === userId) {
-        return res.status(400).json({ error: "Cannot purchase your own card" });
-      }
-
-      // Check if enough quantity is available
-      if (card.quantity < quantity) {
-        return res.status(400).json({ error: "Insufficient quantity available" });
-      }
-
-      const purchasePrice = card.salePrice || 0;
-      
-      const purchaseData = {
-        buyerId: userId,
-        sellerId: card.userId,
-        cardId: cardId,
-        quantity: quantity,
-        purchasePrice: purchasePrice * quantity,
-        shippingAddress: shippingAddress,
-        status: "pending",
-        paymentStatus: "pending"
-      };
-
-      const purchase = await storage.createPurchase(purchaseData);
-
-      // Update card quantity
-      const newQuantity = card.quantity - quantity;
-      const updateData: any = { quantity: newQuantity };
-      
-      // If no quantity left, remove from sale
-      if (newQuantity <= 0) {
-        updateData.forSale = false;
-        updateData.salePrice = null;
-      }
-
-      await storage.updateUserCard(cardId, updateData);
-
-      res.json(purchase);
-    } catch (error: any) {
-      console.error("Purchase creation error:", error);
-      res.status(500).json({ error: "Failed to create purchase" });
-    }
-  });
 
   // Get buyer's orders
   app.get("/api/buyer/orders", isAuthenticated, async (req: any, res) => {

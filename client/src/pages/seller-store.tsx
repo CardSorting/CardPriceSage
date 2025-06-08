@@ -87,6 +87,31 @@ export default function SellerStore() {
   const [selectedCategory, setSelectedCategory] = useState('all');
   const [isFollowing, setIsFollowing] = useState(false);
 
+  const { isAuthenticated } = useAuth();
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
+
+  // Add to cart mutation
+  const addToCartMutation = useMutation({
+    mutationFn: async ({ cardId, quantity }: { cardId: number; quantity: number }) => {
+      return apiRequest('POST', '/api/cart', { cardId, quantity });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/cart'] });
+      toast({
+        title: "Added to cart",
+        description: "Item successfully added to your cart",
+      });
+    },
+    onError: (error) => {
+      toast({
+        title: "Error",
+        description: "Failed to add item to cart",
+        variant: "destructive",
+      });
+    },
+  });
+
   const { data: user } = useQuery({ queryKey: ['/api/auth/user'] });
 
   const { data: seller, isLoading: sellerLoading } = useQuery<SellerData>({
@@ -722,8 +747,26 @@ export default function SellerStore() {
                                       <span>99% positive</span>
                                     </div>
                                   </div>
-                                  <Button size="sm" className="bg-blue-600 hover:bg-blue-700 text-white">
-                                    Buy Now
+                                  <Button 
+                                    size="sm" 
+                                    className="bg-blue-600 hover:bg-blue-700 text-white"
+                                    onClick={(e) => {
+                                      e.preventDefault();
+                                      e.stopPropagation();
+                                      if (isAuthenticated) {
+                                        addToCartMutation.mutate({ cardId: card.id, quantity: 1 });
+                                      } else {
+                                        window.location.href = "/api/login";
+                                      }
+                                    }}
+                                    disabled={addToCartMutation.isPending}
+                                  >
+                                    {addToCartMutation.isPending ? (
+                                      <div className="w-3 h-3 border-2 border-white/30 border-t-white rounded-full animate-spin mr-1"></div>
+                                    ) : (
+                                      <ShoppingCart className="h-3 w-3 mr-1" />
+                                    )}
+                                    {addToCartMutation.isPending ? "Adding..." : "Add to Cart"}
                                   </Button>
                                 </div>
                               )}
