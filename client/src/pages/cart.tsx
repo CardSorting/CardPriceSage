@@ -477,17 +477,7 @@ export default function Cart() {
           </div>
         </div>
 
-        {/* Clear Cart Option */}
-        <div className="px-4 lg:px-0 mt-8 mb-8 text-center">
-          <Button
-            variant="ghost"
-            onClick={() => clearCartMutation.mutate()}
-            disabled={clearCartMutation.isPending}
-            className="text-gray-500 hover:text-red-500 text-sm"
-          >
-            {clearCartMutation.isPending ? "Removing..." : "Remove all items"}
-          </Button>
-        </div>
+
       </div>
     </div>
   );
