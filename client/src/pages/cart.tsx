@@ -394,6 +394,55 @@ export default function Cart() {
               ))}
             </div>
 
+            {/* Saved for Later Section */}
+            {savedItems.length > 0 && (
+              <div className="bg-white rounded-2xl border border-gray-200 shadow-sm p-6 mt-8">
+                <h3 className="text-lg font-bold text-gray-900 mb-4 pb-2 border-b border-gray-200">
+                  Saved for later ({savedItems.length} item{savedItems.length > 1 ? 's' : ''})
+                </h3>
+                <div className="space-y-4">
+                  {savedItems.map((item) => (
+                    <div key={`saved-${item.id}`} className="flex items-center gap-4 p-4 border border-gray-100 rounded-xl">
+                      {/* Card Image */}
+                      <div className="w-16 h-20 bg-gray-100 rounded-lg flex items-center justify-center flex-shrink-0">
+                        <div className="text-gray-400 text-xs text-center">
+                          {item.cardImage ? "IMG" : "No Image"}
+                        </div>
+                      </div>
+
+                      {/* Item Details */}
+                      <div className="flex-1 min-w-0">
+                        <h4 className="font-medium text-gray-900 truncate">{item.cardName}</h4>
+                        <p className="text-sm text-gray-600">{item.setName} • {item.game}</p>
+                        <p className="text-sm text-gray-500">Condition: {item.condition}</p>
+                        <p className="text-sm text-gray-600">Sold by {item.sellerName}</p>
+                        <p className="font-bold text-lg text-gray-900">${item.price.toFixed(2)}</p>
+                      </div>
+
+                      {/* Action Buttons */}
+                      <div className="flex flex-col gap-2">
+                        <Button
+                          size="sm"
+                          onClick={() => handleMoveToCart(item)}
+                          disabled={moveToCartMutation.isPending}
+                          className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg"
+                        >
+                          Move to cart
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => handleRemoveSavedItem(item.id)}
+                          className="text-gray-600 hover:text-red-500 px-4 py-2"
+                        >
+                          Remove
+                        </Button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
 
           </div>
 
