@@ -679,7 +679,7 @@ function AppleStyleGameGrid({ gameStats }: { gameStats: GameStats[] }) {
                       </p>
                     </div>
                     <p className="text-lg font-bold text-blue-600 dark:text-blue-400">
-                      ${game.topCard.value.toFixed(0)}
+                      ${game.topCard.value.toFixed(2)}
                     </p>
                   </div>
                 </div>
