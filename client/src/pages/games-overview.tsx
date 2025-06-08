@@ -67,8 +67,7 @@ const navigationItems = [
     icon: Package,
     children: [
       { id: 'unsorted', label: 'Unsorted Cards', icon: AlertTriangle },
-      { id: 'games', label: 'Game Collections', icon: Package },
-      { id: 'listings', label: 'Active Listings', icon: ShoppingCart }
+      { id: 'games', label: 'Game Collections', icon: Package }
     ]
   },
   {
