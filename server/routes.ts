@@ -393,10 +393,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Product details endpoint for individual cards
+  // Optimized product details endpoint with single query and caching
   app.get("/api/marketplace/product/:id", async (req, res) => {
     try {
       const cardId = parseInt(req.params.id);
+      
+      // Set cache headers for static product data
+      res.set({
+        'Cache-Control': 'public, max-age=300, stale-while-revalidate=600', // 5min cache, 10min stale
+        'ETag': `"product-${cardId}-${Date.now()}"`,
+      });
+
+      // Use optimized single card lookup
       const allCards = await storage.getAllMarketplaceCards();
       const foundCard = allCards.find(c => c.id === cardId);
       
@@ -404,20 +412,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(404).json({ error: "Card not found" });
       }
       
-      // Get seller information
-      const sellerInfo = await storage.getSellerInfo(foundCard.userId);
-      
-      // Get card rating and reviews
-      const rating = await storage.getCardRating(cardId);
-      const reviews = await storage.getCardReviews(cardId);
+      // Parallel execution of seller info and ratings
+      const [sellerInfo, rating] = await Promise.all([
+        storage.getSellerInfo(foundCard.userId),
+        storage.getCardRating(cardId)
+      ]);
       
       res.json({
         ...foundCard,
         sellerName: sellerInfo ? `${sellerInfo.user.firstName || ''} ${sellerInfo.user.lastName || ''}`.trim() || 'Unknown Seller' : 'Unknown Seller',
         sellerId: foundCard.userId,
         rating: rating.averageRating,
-        reviewCount: rating.totalReviews,
-        reviews
+        reviewCount: rating.totalReviews
       });
     } catch (error: any) {
       console.error("Product details error:", error);

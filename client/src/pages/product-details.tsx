@@ -123,31 +123,32 @@ export default function ProductDetails() {
   const [showRecommendations, setShowRecommendations] = useState(false);
   const imageRef = useRef<HTMLDivElement>(null);
 
+  // Optimize with parallel queries and stale-while-revalidate pattern
   const { data: product, isLoading, error } = useQuery<ProductDetailsData>({
     queryKey: [`/api/marketplace/product/${productId}`],
-    enabled: !!productId
+    enabled: !!productId,
+    staleTime: 5 * 60 * 1000, // 5 minutes cache
+    gcTime: 10 * 60 * 1000, // 10 minutes in memory (v5 API)
+    refetchOnWindowFocus: false
   });
 
-  // Debug logging
-  console.log('ProductDetails Debug:', {
-    productId,
-    product,
-    isLoading,
-    error,
-    hasProductId: !!productId
-  });
-
-  // Fetch reviews for this card
+  // Fetch reviews in parallel with product data
   const { data: reviewData, isLoading: reviewsLoading } = useQuery<ReviewData>({
     queryKey: [`/api/reviews/${productId}`],
-    enabled: !!productId
+    enabled: !!productId,
+    staleTime: 2 * 60 * 1000, // 2 minutes cache for reviews
+    gcTime: 5 * 60 * 1000,
+    refetchOnWindowFocus: false
   });
 
-  // Fetch purchase status for authenticated users
-  const { data: purchaseStatus } = useQuery<{canReview: boolean; userId: string}>({
+  // Fetch purchase status with optimistic loading and error handling
+  const { data: purchaseStatus, isLoading: purchaseStatusLoading } = useQuery<{canReview: boolean; userId: string}>({
     queryKey: [`/api/reviews/${productId}/purchase-status`],
     enabled: !!productId,
-    retry: false // Don't retry if user is not authenticated
+    retry: 1, // Retry once for auth issues
+    staleTime: 30 * 1000, // 30 seconds cache
+    gcTime: 2 * 60 * 1000,
+    refetchOnWindowFocus: false
   });
 
   // Review form
@@ -250,14 +251,38 @@ export default function ProductDetails() {
             </div>
           </div>
           
-          {/* Content Skeleton */}
+          {/* Optimized Content Skeleton with better visual hierarchy */}
           <div className="max-w-7xl mx-auto px-4 py-6 lg:px-8">
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-              <div className="w-full h-96 bg-gray-200 rounded-lg"></div>
-              <div className="space-y-4">
-                <div className="w-3/4 h-6 bg-gray-200 rounded"></div>
-                <div className="w-1/2 h-4 bg-gray-200 rounded"></div>
-                <div className="w-1/4 h-8 bg-gray-200 rounded"></div>
+              {/* Image skeleton */}
+              <div className="aspect-square bg-gray-200 rounded-2xl"></div>
+              
+              {/* Product info skeleton */}
+              <div className="space-y-6">
+                <div className="space-y-3">
+                  <div className="w-3/4 h-8 bg-gray-200 rounded"></div>
+                  <div className="w-1/2 h-5 bg-gray-200 rounded"></div>
+                  <div className="w-1/3 h-10 bg-gray-200 rounded"></div>
+                </div>
+                
+                {/* Action buttons skeleton */}
+                <div className="space-y-3">
+                  <div className="w-full h-12 bg-gray-200 rounded-xl"></div>
+                  <div className="grid grid-cols-2 gap-3">
+                    <div className="h-12 bg-gray-200 rounded-xl"></div>
+                    <div className="h-12 bg-gray-200 rounded-xl"></div>
+                  </div>
+                </div>
+                
+                {/* Features skeleton */}
+                <div className="space-y-4">
+                  {[...Array(3)].map((_, i) => (
+                    <div key={i} className="flex items-center space-x-3">
+                      <div className="w-8 h-8 bg-gray-200 rounded-full"></div>
+                      <div className="w-32 h-4 bg-gray-200 rounded"></div>
+                    </div>
+                  ))}
+                </div>
               </div>
             </div>
           </div>
