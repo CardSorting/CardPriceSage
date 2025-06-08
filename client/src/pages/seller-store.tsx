@@ -126,7 +126,7 @@ export default function SellerStore() {
     
     let matchesPrice = true;
     if (priceRange !== 'all') {
-      const price = card.salePrice || card.estimatedValue / 100;
+      const price = (card.salePrice || card.estimatedValue) / 100;
       switch (priceRange) {
         case 'under-25': matchesPrice = price < 25; break;
         case '25-100': matchesPrice = price >= 25 && price <= 100; break;
@@ -138,8 +138,8 @@ export default function SellerStore() {
     return matchesSearch && matchesGame && matchesCategory && matchesPrice;
   }).sort((a, b) => {
     switch (sortBy) {
-      case 'price-low': return (a.salePrice || a.estimatedValue / 100) - (b.salePrice || b.estimatedValue / 100);
-      case 'price-high': return (b.salePrice || b.estimatedValue / 100) - (a.salePrice || a.estimatedValue / 100);
+      case 'price-low': return ((a.salePrice || a.estimatedValue) / 100) - ((b.salePrice || b.estimatedValue) / 100);
+      case 'price-high': return ((b.salePrice || b.estimatedValue) / 100) - ((a.salePrice || a.estimatedValue) / 100);
       case 'name': return a.cardName.localeCompare(b.cardName);
       case 'oldest': return new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime();
       default: return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(); // newest
@@ -673,7 +673,7 @@ export default function SellerStore() {
                                 <div className={`${viewMode === 'list' ? 'text-right ml-4' : 'flex items-center justify-between mt-auto'}`}>
                                   <div className={`${viewMode === 'list' ? 'mb-2' : ''}`}>
                                     <span className={`font-bold text-gray-900 ${viewMode === 'list' ? 'text-xl' : 'text-lg'}`}>
-                                      ${(card.salePrice || card.estimatedValue / 100).toFixed(2)}
+                                      ${((card.salePrice || card.estimatedValue) / 100).toFixed(2)}
                                     </span>
                                     {viewMode === 'list' && (
                                       <p className="text-sm text-gray-500">Free shipping</p>
@@ -845,7 +845,7 @@ export default function SellerStore() {
                             <div className={`${viewMode === 'list' ? 'text-right ml-4' : 'flex items-center justify-between mt-auto'}`}>
                               <div className={`${viewMode === 'list' ? 'mb-2' : ''}`}>
                                 <span className={`font-bold text-gray-900 ${viewMode === 'list' ? 'text-xl' : 'text-lg'}`}>
-                                  ${(card.salePrice || card.estimatedValue / 100).toFixed(2)}
+                                  ${((card.salePrice || card.estimatedValue) / 100).toFixed(2)}
                                 </span>
                                 {viewMode === 'list' && (
                                   <p className="text-sm text-gray-500">Free shipping</p>
