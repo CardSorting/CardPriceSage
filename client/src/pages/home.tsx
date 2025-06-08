@@ -115,27 +115,34 @@ export default function Home() {
               {isAuthenticated ? (
                 <>
                   <Link href="/orders">
-                    <Button variant="ghost" size="sm" className="p-3 rounded-full">
-                      <ShoppingCart className="h-6 w-6" />
+                    <Button variant="ghost" size="sm" className="p-2 rounded-full" title="My Orders">
+                      <ShoppingCart className="h-5 w-5" />
+                    </Button>
+                  </Link>
+                  <Link href="/manage">
+                    <Button variant="ghost" size="sm" className="p-2 rounded-full" title="My Store">
+                      <Package className="h-5 w-5" />
                     </Button>
                   </Link>
                   <Button 
                     variant="ghost" 
                     size="sm" 
-                    className="p-3 rounded-full"
+                    className="p-2 rounded-full"
                     onClick={() => window.location.href = "/api/logout"}
+                    title="Sign Out"
                   >
-                    <User className="h-6 w-6" />
+                    <User className="h-5 w-5" />
                   </Button>
                 </>
               ) : (
                 <Button 
                   variant="ghost" 
                   size="sm" 
-                  className="p-3 rounded-full"
+                  className="p-2 rounded-full"
                   onClick={() => window.location.href = "/api/login"}
+                  title="Sign In"
                 >
-                  <User className="h-6 w-6" />
+                  <User className="h-5 w-5" />
                 </Button>
               )}
             </div>
@@ -202,18 +209,20 @@ export default function Home() {
                     <>
                       <Link href="/orders">
                         <Button variant="ghost" className="rounded-full px-4 py-2 text-gray-700 hover:text-gray-900">
-                          Orders
+                          <ShoppingCart className="h-4 w-4 mr-2" />
+                          My Orders
                         </Button>
                       </Link>
                       <Link href="/scanner">
                         <Button variant="outline" className="rounded-full px-6 py-3">
                           <Camera className="h-4 w-4 mr-2" />
-                          Sell
+                          Sell Cards
                         </Button>
                       </Link>
                       <Link href="/manage">
                         <Button className="rounded-full bg-blue-600 hover:bg-blue-700 px-6 py-3">
-                          Dashboard
+                          <Package className="h-4 w-4 mr-2" />
+                          My Store
                         </Button>
                       </Link>
                     </>
@@ -229,7 +238,7 @@ export default function Home() {
                       <Link href="/scanner">
                         <Button variant="outline" className="rounded-full px-6 py-3">
                           <Camera className="h-4 w-4 mr-2" />
-                          Sell
+                          Sell Cards
                         </Button>
                       </Link>
                     </>
