@@ -281,39 +281,58 @@ function CollectionManagement() {
 
   // Render section content based on active section
   const renderSectionContent = () => {
-    switch (activeSection) {
-      case 'dashboard':
-        return <DashboardSection metrics={collectionMetrics} />;
-      case 'products':
-        return (
-          <ProductsSection 
-            cards={filteredCards}
-            selectedCards={selectedCards}
-            onSelectCard={handleSelectCard}
-            onSelectAll={handleSelectAll}
-            onEditCard={handleEditCard}
-            onBulkAction={handleBulkAction}
-            bulkAction={bulkAction}
-            setBulkAction={setBulkAction}
-            searchQuery={searchQuery}
-            setSearchQuery={setSearchQuery}
-            gameFilter={gameFilter}
-            setGameFilter={setGameFilter}
-            conditionFilter={conditionFilter}
-            setConditionFilter={setConditionFilter}
-            saleFilter={saleFilter}
-            setSaleFilter={setSaleFilter}
-            sortBy={sortBy}
-            setSortBy={setSortBy}
-          />
-        );
-      case 'orders':
-        return <SalesSection cards={userCards} metrics={collectionMetrics} />;
-      case 'analytics':
-        return <AnalyticsSection cards={userCards} metrics={collectionMetrics} />;
-      default:
-        return <DashboardSection metrics={collectionMetrics} />;
-    }
+    return (
+      <div className="space-y-6">
+        {/* Dashboard Overview */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div className="bg-white/60 dark:bg-gray-800/60 backdrop-blur-sm rounded-xl p-4 border border-white/20 dark:border-gray-700/50 shadow-native">
+            <div className="text-center">
+              <p className="text-xs text-gray-500 dark:text-gray-400">Total Cards</p>
+              <p className="text-2xl font-bold text-gray-900 dark:text-white">{collectionMetrics.totalCards}</p>
+            </div>
+          </div>
+          <div className="bg-white/60 dark:bg-gray-800/60 backdrop-blur-sm rounded-xl p-4 border border-white/20 dark:border-gray-700/50 shadow-native">
+            <div className="text-center">
+              <p className="text-xs text-gray-500 dark:text-gray-400">Total Value</p>
+              <p className="text-2xl font-bold text-green-600 dark:text-green-400">${collectionMetrics.totalValue.toFixed(2)}</p>
+            </div>
+          </div>
+          <div className="bg-white/60 dark:bg-gray-800/60 backdrop-blur-sm rounded-xl p-4 border border-white/20 dark:border-gray-700/50 shadow-native">
+            <div className="text-center">
+              <p className="text-xs text-gray-500 dark:text-gray-400">For Sale</p>
+              <p className="text-2xl font-bold text-blue-600 dark:text-blue-400">{collectionMetrics.forSaleCards}</p>
+            </div>
+          </div>
+          <div className="bg-white/60 dark:bg-gray-800/60 backdrop-blur-sm rounded-xl p-4 border border-white/20 dark:border-gray-700/50 shadow-native">
+            <div className="text-center">
+              <p className="text-xs text-gray-500 dark:text-gray-400">Low Stock</p>
+              <p className="text-2xl font-bold text-red-600 dark:text-red-400">{collectionMetrics.lowStockCards}</p>
+            </div>
+          </div>
+        </div>
+
+        {/* Cards List */}
+        <div className="bg-white/60 dark:bg-gray-800/60 backdrop-blur-sm rounded-xl p-6 border border-white/20 dark:border-gray-700/50 shadow-native">
+          <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-4">Your Collection</h3>
+          <div className="space-y-3">
+            {filteredCards.map((card) => (
+              <div key={card.id} className="flex items-center justify-between p-3 bg-gray-50/50 dark:bg-gray-700/50 rounded-lg">
+                <div>
+                  <h4 className="font-medium text-gray-900 dark:text-white">{card.cardName}</h4>
+                  <p className="text-sm text-gray-500 dark:text-gray-400">{card.setName} • {card.condition}</p>
+                </div>
+                <div className="text-right">
+                  <p className="font-medium text-gray-900 dark:text-white">Qty: {card.quantity}</p>
+                  {card.estimatedValue && (
+                    <p className="text-sm text-green-600 dark:text-green-400">${(card.estimatedValue / 100).toFixed(2)}</p>
+                  )}
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+    );
   };
 
   return (
@@ -331,68 +350,98 @@ function CollectionManagement() {
 
       {/* Main Content Area */}
       <div className="flex-1 flex flex-col">
-        {/* Top Bar */}
-        <div className="bg-white dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700 px-6 py-4">
-          <div className="flex items-center justify-between">
-            <div>
-              <h1 className="text-2xl font-bold text-gray-900 dark:text-white">
-                {getSectionTitle(activeSection)}
-              </h1>
-              <p className="text-sm text-gray-600 dark:text-gray-300">
-                {getSectionDescription(activeSection)}
-              </p>
-            </div>
-            <div className="flex items-center space-x-4">
-              <Button variant="outline" size="sm">
-                <Download className="h-4 w-4 mr-2" />
-                Export
-              </Button>
-              <Button size="sm">
-                <Plus className="h-4 w-4 mr-2" />
-                Add Product
-              </Button>
-              <Button variant="ghost" size="sm">
-                <Settings className="h-4 w-4" />
-              </Button>
+        {/* Native Mobile Header */}
+        <div className="sticky top-0 z-50 bg-white/95 dark:bg-black/95 backdrop-blur-xl border-b border-gray-200/50 dark:border-gray-800/50 supports-[backdrop-filter]:bg-white/80 supports-[backdrop-filter]:dark:bg-black/80">
+          <div className="px-4 sm:px-6 lg:px-8">
+            <div className="flex items-center justify-between h-14 sm:h-16">
+              <div className="flex items-center space-x-3 sm:space-x-4">
+                <div>
+                  <h1 className="text-xl sm:text-2xl font-bold text-gray-900 dark:text-white">
+                    {getSectionTitle(activeSection)}
+                  </h1>
+                  <p className="text-xs sm:text-sm text-gray-500 dark:text-gray-400 hidden sm:block">
+                    {getSectionDescription(activeSection)}
+                  </p>
+                </div>
+              </div>
+              <div className="flex items-center space-x-2 sm:space-x-3">
+                <Button 
+                  variant="outline" 
+                  size="sm"
+                  className="hidden sm:flex items-center space-x-2 h-10 rounded-full bg-gray-100/80 dark:bg-gray-800/80 hover:bg-gray-200 dark:hover:bg-gray-700 transition-all duration-200 active:scale-95 native-tap native-bounce"
+                >
+                  <Download className="h-4 w-4" />
+                  <span className="hidden lg:inline">Export</span>
+                </Button>
+                <Button 
+                  size="sm"
+                  className="flex items-center space-x-2 h-10 rounded-full transition-all duration-200 active:scale-95 native-tap native-bounce"
+                >
+                  <Plus className="h-4 w-4" />
+                  <span className="hidden sm:inline">Add Product</span>
+                  <span className="sm:hidden">Add</span>
+                </Button>
+                <Button 
+                  variant="ghost" 
+                  size="sm"
+                  className="w-10 h-10 rounded-full bg-gray-100/80 dark:bg-gray-800/80 hover:bg-gray-200 dark:hover:bg-gray-700 transition-all duration-200 active:scale-95 native-tap native-bounce"
+                >
+                  <Settings className="h-4 w-4" />
+                </Button>
+              </div>
             </div>
           </div>
         </div>
 
         {/* Content Area */}
-        <div className="flex-1 p-6">
-          {/* Alerts */}
-          {inventoryAlerts.length > 0 && showAlerts && (
-            <div className="mb-6">
-              <div className="flex items-center justify-between mb-3">
-                <h2 className="text-lg font-semibold">Alerts & Notifications</h2>
-                <Button variant="ghost" size="sm" onClick={() => setShowAlerts(false)}>
-                  <XCircle className="h-4 w-4" />
-                </Button>
-              </div>
-              <div className="grid gap-3">
-                {inventoryAlerts.map((alert) => (
-                  <Card key={alert.id} className={`p-4 border-l-4 ${
-                    alert.severity === 'high' ? 'border-l-red-500 bg-red-50 dark:bg-red-900/20' :
-                    alert.severity === 'medium' ? 'border-l-yellow-500 bg-yellow-50 dark:bg-yellow-900/20' :
-                    'border-l-blue-500 bg-blue-50 dark:bg-blue-900/20'
-                  }`}>
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center space-x-3">
-                        <AlertTriangle className="h-4 w-4 text-red-600" />
-                        <div>
-                          <h3 className="font-medium">{alert.title}</h3>
-                          <p className="text-sm text-gray-600 dark:text-gray-300">{alert.description}</p>
+        <div className="flex-1 overflow-auto native-scroll">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-6">
+            {/* Alerts */}
+            {inventoryAlerts.length > 0 && showAlerts && (
+              <div className="mb-6">
+                <div className="flex items-center justify-between mb-3">
+                  <h2 className="text-lg font-semibold text-gray-900 dark:text-white">Alerts & Notifications</h2>
+                  <Button 
+                    variant="ghost" 
+                    size="sm" 
+                    onClick={() => setShowAlerts(false)}
+                    className="w-8 h-8 rounded-full bg-gray-100/80 dark:bg-gray-800/80 hover:bg-gray-200 dark:hover:bg-gray-700 transition-all duration-200 active:scale-95 native-tap native-bounce"
+                  >
+                    <XCircle className="h-4 w-4" />
+                  </Button>
+                </div>
+                <div className="grid gap-3">
+                  {inventoryAlerts.map((alert) => (
+                    <div 
+                      key={alert.id} 
+                      className={`bg-white/60 dark:bg-gray-800/60 backdrop-blur-sm rounded-xl sm:rounded-2xl p-4 border-l-4 transition-all duration-300 hover:bg-white/80 dark:hover:bg-gray-800/80 hover:scale-[1.02] active:scale-95 touch-manipulation shadow-native ${
+                        alert.severity === 'high' ? 'border-l-red-500 bg-red-50/50 dark:bg-red-900/10' :
+                        alert.severity === 'medium' ? 'border-l-yellow-500 bg-yellow-50/50 dark:bg-yellow-900/10' :
+                        'border-l-blue-500 bg-blue-50/50 dark:bg-blue-900/10'
+                      }`}
+                    >
+                      <div className="flex items-center justify-between">
+                        <div className="flex items-center space-x-3">
+                          <AlertTriangle className={`h-4 w-4 ${
+                            alert.severity === 'high' ? 'text-red-600 dark:text-red-400' :
+                            alert.severity === 'medium' ? 'text-yellow-600 dark:text-yellow-400' :
+                            'text-blue-600 dark:text-blue-400'
+                          } animate-pulse-soft`} />
+                          <div>
+                            <h3 className="font-semibold text-gray-900 dark:text-white">{alert.title}</h3>
+                            <p className="text-sm text-gray-600 dark:text-gray-300">{alert.description}</p>
+                          </div>
                         </div>
                       </div>
                     </div>
-                  </Card>
-                ))}
+                  ))}
+                </div>
               </div>
-            </div>
-          )}
+            )}
 
-          {/* Section Content */}
-          {renderSectionContent()}
+            {/* Section Content */}
+            {renderSectionContent()}
+          </div>
         </div>
       </div>
 
@@ -403,13 +452,10 @@ function CollectionManagement() {
             <DialogTitle>Edit Card</DialogTitle>
           </DialogHeader>
           {selectedCard && (
-            <EditCardForm
-              card={selectedCard}
-              onSave={(updates) => {
-                updateCardMutation.mutate({ id: selectedCard.id, updates });
-              }}
-              isLoading={updateCardMutation.isPending}
-            />
+            <div className="space-y-4">
+              <p>Edit functionality will be available soon.</p>
+              <Button onClick={() => setIsEditDialogOpen(false)}>Close</Button>
+            </div>
           )}
         </DialogContent>
       </Dialog>
@@ -417,41 +463,7 @@ function CollectionManagement() {
   );
 }
 
-// Section Components following Single Responsibility Principle
-function DashboardSection({ metrics }: { metrics: CollectionMetrics }) {
-  return (
-    <div className="space-y-6">
-      {/* Key Metrics */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Total Inventory</CardTitle>
-            <Package className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">{metrics.totalCards}</div>
-            <p className="text-xs text-muted-foreground">{metrics.lowStockCards} low stock</p>
-          </CardContent>
-        </Card>
-        
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Inventory Value</CardTitle>
-            <DollarSign className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">${metrics.totalValue.toFixed(2)}</div>
-            <p className="text-xs text-muted-foreground">Average: ${metrics.averageValue.toFixed(2)}</p>
-          </CardContent>
-        </Card>
-        
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Active Listings</CardTitle>
-            <ShoppingCart className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">{metrics.forSaleCards}</div>
+export default CollectionManagement;
             <p className="text-xs text-muted-foreground">{metrics.conversionRate.toFixed(1)}% conversion</p>
           </CardContent>
         </Card>
