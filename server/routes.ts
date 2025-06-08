@@ -424,36 +424,46 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Optimized product details endpoint with direct query and caching
-  app.get("/api/marketplace/product/:id", async (req, res) => {
+  // Aggressively optimized product details with response caching
+  app.get("/api/marketplace/product/:id", cacheMiddleware(180), async (req, res) => {
     try {
       const cardId = parseInt(req.params.id);
       
-      // Set cache headers for static product data
+      // Aggressive cache headers for maximum performance
       res.set({
-        'Cache-Control': 'public, max-age=300, stale-while-revalidate=600', // 5min cache, 10min stale
-        'ETag': `"product-${cardId}-${Date.now()}"`,
+        'Cache-Control': 'public, max-age=180, stale-while-revalidate=360',
+        'ETag': `"product-${cardId}"`,
+        'Vary': 'Accept-Encoding',
       });
 
-      // Use direct card lookup to avoid loading all marketplace cards
+      // Use cached single card lookup
       const foundCard = await storage.getMarketplaceCard(cardId);
       
       if (!foundCard) {
         return res.status(404).json({ error: "Card not found" });
       }
       
-      // Parallel execution of seller info and ratings for optimal performance
-      const [sellerInfo, rating] = await Promise.all([
-        storage.getSellerInfo(foundCard.userId),
-        storage.getCardRating(cardId)
+      // Parallel execution with timeout protection
+      const [sellerInfo, rating] = await Promise.allSettled([
+        Promise.race([
+          storage.getSellerInfo(foundCard.userId),
+          new Promise((_, reject) => setTimeout(() => reject(new Error('Timeout')), 2000))
+        ]),
+        Promise.race([
+          storage.getCardRating(cardId),
+          new Promise((_, reject) => setTimeout(() => reject(new Error('Timeout')), 1000))
+        ])
       ]);
+      
+      const sellerData = sellerInfo.status === 'fulfilled' ? sellerInfo.value : null;
+      const ratingData = rating.status === 'fulfilled' ? rating.value : { averageRating: 0, totalReviews: 0 };
       
       res.json({
         ...foundCard,
-        sellerName: sellerInfo ? `${sellerInfo.user.firstName || ''} ${sellerInfo.user.lastName || ''}`.trim() || 'Unknown Seller' : 'Unknown Seller',
+        sellerName: sellerData ? `${sellerData.user.firstName || ''} ${sellerData.user.lastName || ''}`.trim() || 'Unknown Seller' : 'Unknown Seller',
         sellerId: foundCard.userId,
-        rating: rating.averageRating,
-        reviewCount: rating.totalReviews
+        rating: (ratingData as any)?.averageRating || 0,
+        reviewCount: (ratingData as any)?.totalReviews || 0
       });
     } catch (error: any) {
       console.error("Product details error:", error);
