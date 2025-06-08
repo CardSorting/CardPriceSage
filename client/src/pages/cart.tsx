@@ -33,7 +33,7 @@ export default function Cart() {
   const { toast } = useToast();
   const [isCheckingOut, setIsCheckingOut] = useState(false);
   const [showOrderSummary, setShowOrderSummary] = useState(false);
-  const [savedItems, setSavedItems] = useState<number[]>([]);
+  const [savedItems, setSavedItems] = useState<CartItem[]>([]);
 
   const { data: cart, isLoading } = useQuery<CartSummary>({
     queryKey: ["/api/cart"],
@@ -97,11 +97,47 @@ export default function Cart() {
     }
   };
 
-  const handleSaveForLater = (itemId: number) => {
-    setSavedItems(prev => [...prev, itemId]);
+  const handleSaveForLater = (item: CartItem) => {
+    // Move item from cart to saved items
+    setSavedItems(prev => [...prev, item]);
+    removeItemMutation.mutate(item.id);
     toast({
-      title: "Added to wishlist",
-      description: "Item saved to your wishlist for later",
+      title: "Saved for later",
+      description: "Item moved to saved for later section",
+    });
+  };
+
+  const moveToCartMutation = useMutation({
+    mutationFn: async ({ cardId, quantity }: { cardId: number; quantity: number }) => {
+      return apiRequest("POST", "/api/cart", { cardId, quantity });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/cart"] });
+      toast({
+        title: "Moved to cart",
+        description: "Item moved back to your cart",
+      });
+    },
+    onError: () => {
+      toast({
+        title: "Error",
+        description: "Failed to move item to cart",
+        variant: "destructive",
+      });
+    }
+  });
+
+  const handleMoveToCart = (savedItem: CartItem) => {
+    // Move item from saved back to cart
+    setSavedItems(prev => prev.filter(item => item.id !== savedItem.id));
+    moveToCartMutation.mutate({ cardId: savedItem.cardId, quantity: savedItem.quantity });
+  };
+
+  const handleRemoveSavedItem = (savedItemId: number) => {
+    setSavedItems(prev => prev.filter(item => item.id !== savedItemId));
+    toast({
+      title: "Item removed",
+      description: "Item removed from saved for later",
     });
   };
 
@@ -343,11 +379,11 @@ export default function Cart() {
                             <Button
                               variant="ghost"
                               size="sm"
-                              onClick={() => handleSaveForLater(item.id)}
+                              onClick={() => handleSaveForLater(item)}
                               className="text-gray-600 hover:text-red-500 flex items-center gap-1"
                             >
                               <Heart className="w-4 h-4" />
-                              <span className="text-sm">Add to wishlist</span>
+                              <span className="text-sm">Save for later</span>
                             </Button>
                           </div>
                         </div>

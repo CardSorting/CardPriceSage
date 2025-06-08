@@ -635,7 +635,15 @@ export class DatabaseStorage implements IStorage {
         availableQuantity: userCards.quantity, // Available inventory
         cardImage: sql<string>`case when ${userCards.cardImage} is not null then 'has_image' else null end`,
         sellerId: userCards.userId,
-        sellerName: sql<string>`coalesce(${users.firstName} || ' ' || ${users.lastName}, 'Unknown Seller')`,
+        sellerName: sql<string>`coalesce(
+          case 
+            when ${users.firstName} is not null and ${users.lastName} is not null then ${users.firstName} || ' ' || ${users.lastName}
+            when ${users.firstName} is not null then ${users.firstName}
+            when ${users.lastName} is not null then ${users.lastName}
+            else 'Unknown Seller'
+          end, 
+          'Unknown Seller'
+        )`,
       })
       .from(cartItems)
       .innerJoin(userCards, eq(cartItems.cardId, userCards.id))
