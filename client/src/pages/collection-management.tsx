@@ -40,8 +40,8 @@ import {
 import { SidebarNavigation } from "@/components/seller-dashboard/sidebar-navigation";
 
 // Helper function to format prices (values are stored as dollars)
-const formatPrice = (dollars: number) => {
-  return `$${dollars.toFixed(2)}`;
+const formatPrice = (cents: number) => {
+  return `$${(cents / 100).toFixed(2)}`;
 };
 
 // Domain Types

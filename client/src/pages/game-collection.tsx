@@ -424,10 +424,18 @@ function GameCollection() {
   // Toggle listing mutation
   const toggleListingMutation = useMutation({
     mutationFn: async ({ cardId, forSale }: { cardId: number; forSale: boolean }) => {
+      const card = gameCards.find(c => c.id === cardId);
+      const updateData: any = { forSale };
+      
+      // When listing for sale, ensure we have a proper sale price
+      if (forSale && card && !card.salePrice) {
+        updateData.salePrice = card.estimatedValue || 0; // Keep in cents
+      }
+      
       const response = await fetch(`/api/cards/${cardId}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ forSale })
+        body: JSON.stringify(updateData)
       });
       if (!response.ok) throw new Error('Failed to update listing status');
       return response.json();
