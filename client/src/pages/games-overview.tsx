@@ -354,61 +354,61 @@ function GamesOverview() {
               {/* Hero Stats Section - Inspired by Linear */}
               <div className="mb-12">
                 {/* Main Portfolio Card */}
-                <div className="relative overflow-hidden bg-gradient-to-br from-slate-50 via-blue-50/50 to-indigo-50 dark:from-gray-900 dark:via-blue-950/30 dark:to-indigo-950/30 rounded-3xl p-8 mb-8 border border-gray-200/50 dark:border-gray-800/50">
+                <div className="relative overflow-hidden bg-gradient-to-br from-slate-50 via-blue-50/50 to-indigo-50 dark:from-gray-900 dark:via-blue-950/30 dark:to-indigo-950/30 rounded-2xl sm:rounded-3xl p-4 sm:p-6 lg:p-8 mb-6 sm:mb-8 border border-gray-200/50 dark:border-gray-800/50">
                   {/* Background Pattern */}
                   <div className="absolute inset-0 bg-grid-slate-100/50 dark:bg-grid-slate-700/25 [mask-image:linear-gradient(0deg,white,rgba(255,255,255,0.6))] dark:[mask-image:linear-gradient(0deg,rgba(255,255,255,0.1),rgba(255,255,255,0.5))]"></div>
                   
                   <div className="relative">
-                    <div className="flex items-center justify-between mb-8">
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between mb-6 sm:mb-8 gap-4">
                       <div>
-                        <h1 className="text-3xl font-bold bg-gradient-to-r from-gray-900 to-gray-700 dark:from-white dark:to-gray-300 bg-clip-text text-transparent">
+                        <h1 className="text-2xl sm:text-3xl font-bold bg-gradient-to-r from-gray-900 to-gray-700 dark:from-white dark:to-gray-300 bg-clip-text text-transparent">
                           Your Collection
                         </h1>
-                        <p className="text-gray-600 dark:text-gray-400 mt-1">
+                        <p className="text-gray-600 dark:text-gray-400 mt-1 text-sm sm:text-base">
                           Manage and track your trading card portfolio
                         </p>
                       </div>
                       <div className="flex items-center space-x-2">
-                        <div className="w-12 h-12 bg-gradient-to-br from-blue-500 to-indigo-600 rounded-2xl flex items-center justify-center shadow-lg shadow-blue-500/25">
-                          <BarChart3 className="h-6 w-6 text-white" />
+                        <div className="w-10 h-10 sm:w-12 sm:h-12 bg-gradient-to-br from-blue-500 to-indigo-600 rounded-xl sm:rounded-2xl flex items-center justify-center shadow-lg shadow-blue-500/25">
+                          <BarChart3 className="h-5 w-5 sm:h-6 sm:w-6 text-white" />
                         </div>
                       </div>
                     </div>
 
                     {/* Key Metrics Grid */}
-                    <div className="grid grid-cols-2 md:grid-cols-4 gap-6">
+                    <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
                       <div className="group">
-                        <div className="bg-white/60 dark:bg-gray-800/60 backdrop-blur-sm rounded-2xl p-6 border border-white/20 dark:border-gray-700/50 transition-all duration-300 hover:bg-white/80 dark:hover:bg-gray-800/80 hover:scale-105">
+                        <div className="bg-white/60 dark:bg-gray-800/60 backdrop-blur-sm rounded-xl sm:rounded-2xl p-4 sm:p-6 border border-white/20 dark:border-gray-700/50 transition-all duration-300 hover:bg-white/80 dark:hover:bg-gray-800/80 hover:scale-105">
                           <div className="flex items-center justify-between mb-3">
-                            <div className="w-10 h-10 bg-gradient-to-br from-purple-500 to-pink-500 rounded-xl flex items-center justify-center">
-                              <Package className="h-5 w-5 text-white" />
+                            <div className="w-8 h-8 sm:w-10 sm:h-10 bg-gradient-to-br from-purple-500 to-pink-500 rounded-lg sm:rounded-xl flex items-center justify-center">
+                              <Package className="h-4 w-4 sm:h-5 sm:w-5 text-white" />
                             </div>
-                            <TrendingUp className="h-4 w-4 text-green-500" />
+                            <TrendingUp className="h-3 w-3 sm:h-4 sm:w-4 text-green-500" />
                           </div>
-                          <p className="text-3xl font-bold text-gray-900 dark:text-white mb-1">
+                          <p className="text-2xl sm:text-3xl font-bold text-gray-900 dark:text-white mb-1">
                             {overallMetrics.totalGames}
                           </p>
-                          <p className="text-sm font-medium text-gray-500 dark:text-gray-400">
+                          <p className="text-xs sm:text-sm font-medium text-gray-500 dark:text-gray-400">
                             Active Games
                           </p>
                         </div>
                       </div>
 
                       <div className="group">
-                        <div className="bg-white/60 dark:bg-gray-800/60 backdrop-blur-sm rounded-2xl p-6 border border-white/20 dark:border-gray-700/50 transition-all duration-300 hover:bg-white/80 dark:hover:bg-gray-800/80 hover:scale-105">
+                        <div className="bg-white/60 dark:bg-gray-800/60 backdrop-blur-sm rounded-xl sm:rounded-2xl p-4 sm:p-6 border border-white/20 dark:border-gray-700/50 transition-all duration-300 hover:bg-white/80 dark:hover:bg-gray-800/80 hover:scale-105">
                           <div className="flex items-center justify-between mb-3">
-                            <div className="w-10 h-10 bg-gradient-to-br from-blue-500 to-cyan-500 rounded-xl flex items-center justify-center">
-                              <Star className="h-5 w-5 text-white" />
+                            <div className="w-8 h-8 sm:w-10 sm:h-10 bg-gradient-to-br from-blue-500 to-cyan-500 rounded-lg sm:rounded-xl flex items-center justify-center">
+                              <Star className="h-4 w-4 sm:h-5 sm:w-5 text-white" />
                             </div>
                             <div className="flex items-center space-x-1">
-                              <div className="w-2 h-2 bg-blue-500 rounded-full animate-pulse"></div>
-                              <span className="text-xs text-blue-600 dark:text-blue-400 font-medium">Live</span>
+                              <div className="w-1.5 h-1.5 sm:w-2 sm:h-2 bg-blue-500 rounded-full animate-pulse"></div>
+                              <span className="text-xs text-blue-600 dark:text-blue-400 font-medium hidden sm:inline">Live</span>
                             </div>
                           </div>
-                          <p className="text-3xl font-bold text-gray-900 dark:text-white mb-1">
+                          <p className="text-2xl sm:text-3xl font-bold text-gray-900 dark:text-white mb-1">
                             {overallMetrics.totalCards.toLocaleString()}
                           </p>
-                          <p className="text-sm font-medium text-gray-500 dark:text-gray-400">
+                          <p className="text-xs sm:text-sm font-medium text-gray-500 dark:text-gray-400">
                             Total Cards
                           </p>
                         </div>
@@ -456,39 +456,39 @@ function GamesOverview() {
                   </div>
                 </div>
 
-                {/* Enhanced Sort Controls - Inspired by Stripe */}
-                <div className="flex items-center justify-between mb-8">
-                  <div className="flex items-center space-x-4">
-                    <h2 className="text-xl font-semibold text-gray-900 dark:text-white">
+                {/* Enhanced Sort Controls - Mobile Optimized */}
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between mb-6 sm:mb-8 gap-4">
+                  <div className="flex flex-col sm:flex-row sm:items-center sm:space-x-4">
+                    <h2 className="text-lg sm:text-xl font-semibold text-gray-900 dark:text-white mb-2 sm:mb-0">
                       Game Collections
                     </h2>
                     <div className="flex items-center space-x-2">
-                      <div className="w-2 h-2 bg-green-500 rounded-full animate-pulse"></div>
-                      <span className="text-sm text-gray-500 dark:text-gray-400">
+                      <div className="w-1.5 h-1.5 sm:w-2 sm:h-2 bg-green-500 rounded-full animate-pulse"></div>
+                      <span className="text-xs sm:text-sm text-gray-500 dark:text-gray-400">
                         {gameStats.length} games • Last updated just now
                       </span>
                     </div>
                   </div>
                   
-                  <div className="flex items-center space-x-3">
+                  <div className="flex items-center space-x-2 sm:space-x-3 overflow-x-auto">
                     {/* Sort Toggle Group */}
-                    <div className="flex bg-white dark:bg-gray-800 rounded-xl p-1 shadow-sm border border-gray-200 dark:border-gray-700">
+                    <div className="flex bg-white dark:bg-gray-800 rounded-xl p-1 shadow-sm border border-gray-200 dark:border-gray-700 min-w-fit">
                       {[
-                        { key: 'value', label: 'By Value', icon: DollarSign, color: 'text-green-600' },
-                        { key: 'cards', label: 'By Cards', icon: Package, color: 'text-blue-600' },
-                        { key: 'activity', label: 'By Activity', icon: TrendingUp, color: 'text-purple-600' }
+                        { key: 'value', label: 'Value', icon: DollarSign, color: 'text-green-600' },
+                        { key: 'cards', label: 'Cards', icon: Package, color: 'text-blue-600' },
+                        { key: 'activity', label: 'Activity', icon: TrendingUp, color: 'text-purple-600' }
                       ].map(({ key, label, icon: Icon, color }) => (
                         <button
                           key={key}
                           onClick={() => setSortBy(key as any)}
-                          className={`group relative flex items-center space-x-2 px-4 py-2.5 rounded-lg text-sm font-medium transition-all duration-200 ${
+                          className={`group relative flex items-center space-x-1.5 sm:space-x-2 px-2.5 sm:px-4 py-2 sm:py-2.5 rounded-lg text-xs sm:text-sm font-medium transition-all duration-200 whitespace-nowrap ${
                             sortBy === key
                               ? 'bg-gray-50 dark:bg-gray-700 text-gray-900 dark:text-white shadow-sm scale-105'
                               : 'text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white hover:bg-gray-50 dark:hover:bg-gray-700/50'
                           }`}
                         >
-                          <Icon className={`h-4 w-4 transition-colors ${sortBy === key ? color : ''}`} />
-                          <span className="hidden sm:inline">{label}</span>
+                          <Icon className={`h-3 w-3 sm:h-4 sm:w-4 transition-colors ${sortBy === key ? color : ''}`} />
+                          <span>{label}</span>
                           {sortBy === key && (
                             <div className="absolute inset-0 rounded-lg bg-gradient-to-r from-blue-500/10 to-purple-500/10 dark:from-blue-400/10 dark:to-purple-400/10"></div>
                           )}
@@ -499,7 +499,7 @@ function GamesOverview() {
                     {/* View Options */}
                     <div className="flex bg-white dark:bg-gray-800 rounded-xl p-1 shadow-sm border border-gray-200 dark:border-gray-700">
                       <button className="p-2 rounded-lg bg-gray-50 dark:bg-gray-700 text-gray-900 dark:text-white">
-                        <Grid3X3 className="h-4 w-4" />
+                        <Grid3X3 className="h-3 w-3 sm:h-4 sm:w-4" />
                       </button>
                     </div>
                   </div>
@@ -540,28 +540,28 @@ function GamesOverview() {
   );
 }
 
-// Premium Game Grid Component - Inspired by Linear, Stripe, and Apple
+// Premium Game Grid Component - Mobile Optimized
 function AppleStyleGameGrid({ gameStats }: { gameStats: GameStats[] }) {
   return (
-    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
       {gameStats.map((game, index) => (
         <Link key={game.game} href={`/game/${encodeURIComponent(game.game)}`}>
-          <div className="group relative overflow-hidden bg-white dark:bg-gray-900 rounded-3xl border border-gray-200/60 dark:border-gray-800/60 hover:border-gray-300 dark:hover:border-gray-700 transition-all duration-500 hover:shadow-2xl hover:shadow-black/10 dark:hover:shadow-black/20 hover:-translate-y-1 cursor-pointer">
+          <div className="group relative overflow-hidden bg-white dark:bg-gray-900 rounded-2xl sm:rounded-3xl border border-gray-200/60 dark:border-gray-800/60 hover:border-gray-300 dark:hover:border-gray-700 transition-all duration-500 hover:shadow-2xl hover:shadow-black/10 dark:hover:shadow-black/20 hover:-translate-y-1 cursor-pointer">
             {/* Gradient Overlay */}
             <div className="absolute inset-0 bg-gradient-to-br from-transparent via-transparent to-gray-50/50 dark:to-gray-800/50 opacity-0 group-hover:opacity-100 transition-opacity duration-500"></div>
             
             {/* Premium Badge */}
             {game.totalValue > 1000 && (
-              <div className="absolute top-4 right-4 z-10">
-                <div className="flex items-center space-x-1 bg-gradient-to-r from-yellow-400 to-orange-500 text-white px-2.5 py-1 rounded-full text-xs font-semibold shadow-lg shadow-yellow-500/25">
-                  <Star className="h-3 w-3" />
-                  <span>Premium</span>
+              <div className="absolute top-3 right-3 sm:top-4 sm:right-4 z-10">
+                <div className="flex items-center space-x-1 bg-gradient-to-r from-yellow-400 to-orange-500 text-white px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-full text-xs font-semibold shadow-lg shadow-yellow-500/25">
+                  <Star className="h-2.5 w-2.5 sm:h-3 sm:w-3" />
+                  <span className="hidden sm:inline">Premium</span>
                 </div>
               </div>
             )}
 
             {/* Card Content */}
-            <div className="relative p-8">
+            <div className="relative p-4 sm:p-6 lg:p-8">
               {/* Game Icon & Title */}
               <div className="flex items-start justify-between mb-6">
                 <div className="flex-1">
