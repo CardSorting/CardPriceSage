@@ -454,32 +454,33 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Get reviews for a specific card with purchase verification status
-  app.get("/api/reviews/:cardId", isAuthenticated, async (req: any, res) => {
+  // Check purchase status for reviews (requires authentication)
+  app.get("/api/reviews/:cardId/purchase-status", isAuthenticated, async (req: any, res) => {
+    try {
+      const cardId = parseInt(req.params.cardId);
+      const userId = req.user.claims.sub;
+      const canReview = await storage.verifyUserPurchased(userId, cardId);
+      
+      res.json({ canReview, userId });
+    } catch (error: any) {
+      console.error("Purchase status error:", error);
+      res.status(500).json({ error: "Failed to check purchase status" });
+    }
+  });
+
+  // Get reviews for a specific card (public endpoint)
+  app.get("/api/reviews/:cardId", async (req: any, res) => {
     try {
       const cardId = parseInt(req.params.cardId);
       const reviews = await storage.getCardReviews(cardId);
       const rating = await storage.getCardRating(cardId);
-      
-      // Check if authenticated user can review this card
-      let canReview = false;
-      try {
-        // Use user ID from authenticated request
-        const userId = req.user.claims.sub;
-        if (userId) {
-          canReview = await storage.verifyUserPurchased(userId, cardId);
-        }
-      } catch (e) {
-        // User not authenticated, canReview remains false
-      }
       
       res.json({
         reviews,
         rating: {
           averageRating: rating.averageRating,
           totalReviews: rating.totalReviews
-        },
-        canReview
+        }
       });
     } catch (error: any) {
       console.error("Get reviews error:", error);

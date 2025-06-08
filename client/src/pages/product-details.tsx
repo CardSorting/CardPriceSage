@@ -139,9 +139,16 @@ export default function ProductDetails() {
   });
 
   // Fetch reviews for this card
-  const { data: reviewData, isLoading: reviewsLoading } = useQuery<ReviewData>({
+  const { data: reviewData, isLoading: reviewsLoading } = useQuery({
     queryKey: [`/api/reviews/${productId}`],
     enabled: !!productId
+  });
+
+  // Fetch purchase status for authenticated users
+  const { data: purchaseStatus } = useQuery({
+    queryKey: [`/api/reviews/${productId}/purchase-status`],
+    enabled: !!productId,
+    retry: false // Don't retry if user is not authenticated
   });
 
   // Review form
