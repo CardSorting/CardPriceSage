@@ -26,7 +26,7 @@ export class GoogleCardIdentificationService {
   ): Promise<CardIdentificationResult> {
     try {
       const model = this.genAI.getGenerativeModel({
-        model: "gemini-2.5-flash-preview-05-20",
+        model: "gemini-2.5-pro-preview-06-05",
       });
 
       const prompt = `Analyze this trading card image and extract the following information in JSON format:

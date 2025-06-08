@@ -4,9 +4,9 @@ import multer from "multer";
 import { storage } from "./storage";
 import { setupAuth, isAuthenticated } from "./replitAuth";
 import { insertCardAnalysisSchema, type AnalysisResponse } from "@shared/schema";
-import Anthropic from "@anthropic-ai/sdk";
 
-// Web scraping service
+// Service architecture components
+import { DependencyContainer } from "./infrastructure/DependencyContainer";
 import { BravePriceSearchService } from "./infrastructure/BravePriceSearchService";
 
 // Configure multer for file uploads
@@ -24,10 +24,8 @@ const upload = multer({
   }
 });
 
-// Initialize Anthropic client
-const anthropic = new Anthropic({
-  apiKey: process.env.ANTHROPIC_API_KEY || process.env.CLAUDE_API_KEY || "default_key",
-});
+// Initialize dependency container for proper service architecture
+const dependencyContainer = DependencyContainer.getInstance();
 
 export async function registerRoutes(app: Express): Promise<Server> {
   // Auth middleware
@@ -58,105 +56,65 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const { buffer, originalname, mimetype } = file;
       const base64Image = buffer.toString('base64');
 
-      // Get Claude analysis
-      const message = await anthropic.messages.create({
-        model: "claude-3-5-sonnet-20241022",
-        max_tokens: 1024,
-        messages: [{
-          role: "user",
-          content: [{
-            type: "image",
-            source: {
-              type: "base64",
-              media_type: mimetype as any,
-              data: base64Image,
-            },
-          }, {
-            type: "text",
-            text: `Analyze this trading card image and extract the following information:
-            - Card name
-            - Set name
-            - Card number (if visible)
-            - Rarity
-            - Year/release date
-            - Game (Pokemon, Magic: The Gathering, Yu-Gi-Oh!, etc.)
-            - Condition assessment
-            - Language
-
-            Respond in JSON format with these exact field names:
-            {
-              "name": "card name",
-              "set": "set name", 
-              "number": "card number",
-              "rarity": "rarity level",
-              "year": "release year",
-              "condition": "card condition",
-              "game": "game name",
-              "language": "language"
-            }`
-          }]
-        }]
+      // Use Google Card Identification Service instead of direct Anthropic
+      const cardAnalysisController = dependencyContainer.getCardAnalysisController();
+      
+      // Execute card analysis through the clean architecture
+      const result = await cardAnalysisController.analyzeCard({
+        fileName: originalname,
+        imageBuffer: buffer,
+        mimeType: mimetype,
+        userId: req.user.claims.sub
       });
 
-      const claudeText = message.content[0].type === 'text' ? message.content[0].text : '';
-      
-      // Parse card data from Claude response
-      let cardData;
-      try {
-        const jsonMatch = claudeText.match(/\{[\s\S]*\}/);
-        if (jsonMatch) {
-          cardData = JSON.parse(jsonMatch[0]);
-        } else {
-          throw new Error("No JSON found in response");
-        }
-      } catch (parseError) {
-        console.error("Failed to parse Claude response:", parseError);
-        cardData = {
-          name: "Unknown Card",
-          set: "Unknown Set",
-          number: "",
-          rarity: "Unknown",
-          year: "",
-          condition: "Near Mint",
-          game: "Unknown",
-          language: "English"
-        };
-      }
-
-      // Get pricing data
-      const priceData = await searchTCGPlayerPrices(cardData);
-
-      // Get user ID from authenticated request
-      const userId = req.user.claims.sub;
-
-      // Save analysis to storage
-      const analysisData = {
-        fileName: originalname,
-        userId: userId,
-        originalImage: base64Image,
-        imageMimeType: mimetype,
-        imageSize: buffer.length,
-        cardName: cardData.name,
-        cardNumber: cardData.number,
-        rarity: cardData.rarity,
-        year: cardData.year,
-        condition: cardData.condition,
-        game: cardData.game,
-        language: cardData.language,
-        currentPrice: Math.round(priceData.current * 100), // Convert to cents
-        priceRange: {
-          low: Math.round(priceData.range.low * 100),
-          high: Math.round(priceData.range.high * 100)
+      const response: AnalysisResponse = {
+        card: {
+          name: result.card.name,
+          set: result.card.set,
+          number: result.card.number,
+          game: result.card.game,
+          rarity: result.card.rarity,
+          condition: result.card.condition,
+          language: result.card.language || 'English',
+          year: result.card.year || ''
         },
-        confidence: priceData.confidence,
-        priceSources: priceData.sources,
-        analysisData: {
-          claudeResponse: claudeText,
-          searchResults: []
-        }
+        pricing: {
+          current: result.pricing.current,
+          range: result.pricing.range,
+          confidence: result.pricing.confidence,
+          sources: result.pricing.sources
+        },
+        analysisId: result.analysisId
       };
 
-      const savedAnalysis = await storage.createCardAnalysis(analysisData);
+      res.json(response);
+    } catch (error: any) {
+      console.error("Card analysis error:", error);
+      res.status(500).json({ 
+        error: "Failed to analyze card",
+        details: process.env.NODE_ENV === 'development' ? error.message : undefined
+      });
+    }
+  });
+
+  // Legacy TCG price search function - now replaced by integrated service architecture
+  async function searchTCGPlayerPrices(cardData: any) {
+    // This function is kept for backward compatibility but should be removed
+    // The pricing is now handled by the BravePriceSearchService
+    return {
+      current: 5.00,
+      range: { low: 3.00, high: 8.00 },
+      confidence: 0.75,
+      sources: [{
+        platform: "TCGPlayer",
+        price: 5.00,
+        date: new Date().toISOString(),
+        condition: "Near Mint"
+      }]
+    };
+  }
+
+  // Other API endpoints start here
 
       // Add to user's collection
       try {
