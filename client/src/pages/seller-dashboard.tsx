@@ -549,7 +549,7 @@ function CardGrid({
                   <div>
                     <p className="text-xs text-gray-500">Value</p>
                     <p className="font-semibold text-green-600">
-                      ${card.estimatedValue?.toFixed(2) || '0.00'}
+                      ${((card.estimatedValue || 0) / 100).toFixed(2)}
                     </p>
                   </div>
                   <div className="text-right">
@@ -620,7 +620,7 @@ function CardGrid({
                 </Badge>
                 <div className="text-right">
                   <p className="font-semibold text-green-600">
-                    ${card.estimatedValue?.toFixed(2) || '0.00'}
+                    ${((card.estimatedValue || 0) / 100).toFixed(2)}
                   </p>
                 </div>
                 <Button
