@@ -48,6 +48,7 @@ import { useToast } from '@/hooks/use-toast';
 import { apiRequest } from '@/lib/queryClient';
 import { RecommendationSidebar } from '@/components/recommendation-sidebar';
 import { RecommendationSection } from '@/components/recommendation-section';
+import { parseProductSlug } from '@/../../shared/utils';
 
 interface ProductDetailsData {
   id: number;
@@ -95,9 +96,17 @@ const reviewSchema = z.object({
 });
 
 export default function ProductDetails() {
-  const [, productParams] = useRoute('/product/:id');
+  const [, productParams] = useRoute('/product/:slug');
   const [, manageParams] = useRoute('/manage/product/:id');
-  const productId = productParams?.id || manageParams?.id;
+  
+  // Parse product ID from slug or use direct ID for manage routes
+  const productId = manageParams?.id || (() => {
+    if (productParams?.slug) {
+      const parsed = parseProductSlug(productParams.slug);
+      return parsed?.id?.toString();
+    }
+    return null;
+  })();
   const queryClient = useQueryClient();
   const { toast } = useToast();
   const [quantity, setQuantity] = useState(1);

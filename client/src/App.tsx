@@ -33,8 +33,8 @@ function Router() {
     <Switch>
       {/* Public routes - accessible without authentication */}
       <Route path="/" component={Home} />
-      <Route path="/product/:id" component={ProductDetails} />
-      <Route path="/seller/:id" component={SellerStore} />
+      <Route path="/product/:slug" component={ProductDetails} />
+      <Route path="/seller/:slug" component={SellerStore} />
       <Route path="/games" component={GamesOverview} />
       <Route path="/game/:game" component={GameCollection} />
       

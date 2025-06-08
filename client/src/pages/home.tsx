@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link, useLocation } from 'wouter';
 import { useQuery } from '@tanstack/react-query';
+import { createProductSlug } from '@/../../shared/utils';
 
 // UI Components
 import { Button } from '@/components/ui/button';
@@ -69,8 +70,9 @@ export default function Home() {
     return `$${(cents / 100).toFixed(2)}`;
   };
 
-  const handleProductClick = (productId: number) => {
-    setLocation(`/product/${productId}`);
+  const handleProductClick = (item: MarketplaceItem) => {
+    const slug = createProductSlug(item.cardName, item.setName, item.game, item.id);
+    setLocation(`/product/${slug}`);
   };
 
   const getConditionColor = (condition: string) => {
