@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useLocation, Link } from 'wouter';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '@/hooks/useAuth';
@@ -92,11 +92,22 @@ function HorizontalCardRow({ card, onToggleListing, onUpdateCard, onDeleteCard }
     defaultValues: {
       quantity: card.quantity,
       condition: card.condition,
-      salePrice: card.salePrice ? card.salePrice / 100 : undefined,
+      salePrice: card.salePrice ? card.salePrice / 100 : (card.estimatedValue ? card.estimatedValue / 100 : undefined),
       forSale: card.forSale,
       personalNotes: card.notes || '',
     },
   });
+
+  // Reset form when card data changes
+  useEffect(() => {
+    form.reset({
+      quantity: card.quantity,
+      condition: card.condition,
+      salePrice: card.salePrice ? card.salePrice / 100 : (card.estimatedValue ? card.estimatedValue / 100 : undefined),
+      forSale: card.forSale,
+      personalNotes: card.notes || '',
+    });
+  }, [card, form]);
 
   const handleSave = (data: CardEditForm) => {
     const updates = {
