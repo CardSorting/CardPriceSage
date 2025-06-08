@@ -27,7 +27,9 @@ import {
   Settings,
   AlertTriangle,
   ChevronDown,
-  Grid3X3
+  Grid3X3,
+  ArrowLeft,
+  Home
 } from 'lucide-react';
 
 interface UserCard {
@@ -120,6 +122,19 @@ function SellerSidebar({
       </div>
 
       <div className="flex-1 px-3 py-4 space-y-1 overflow-y-auto">
+        {/* Marketplace Navigation */}
+        <Link href="/">
+          <Button
+            variant="ghost"
+            className="w-full justify-start text-left font-normal mb-4 text-blue-600 hover:text-blue-700 hover:bg-blue-50 dark:text-blue-400 dark:hover:text-blue-300 dark:hover:bg-blue-950/30"
+          >
+            <div className="flex items-center space-x-3">
+              <Home className="h-4 w-4" />
+              <span>Back to Marketplace</span>
+            </div>
+          </Button>
+        </Link>
+        
         {navigationItems.map((section) => {
           const IconComponent = section.icon;
           const isExpanded = expandedSections.has(section.id);
@@ -328,6 +343,15 @@ function GamesOverview() {
             <div className="px-4 sm:px-6 lg:px-8">
               <div className="flex items-center justify-between h-14 sm:h-16">
                 <div className="flex items-center space-x-3 sm:space-x-4">
+                  <Link href="/">
+                    <Button 
+                      variant="ghost" 
+                      size="sm" 
+                      className="-ml-2 w-10 h-10 rounded-full bg-gray-100/80 dark:bg-gray-800/80 hover:bg-gray-200 dark:hover:bg-gray-700 transition-all duration-200 active:scale-95" 
+                    >
+                      <ArrowLeft className="h-5 w-5" />
+                    </Button>
+                  </Link>
                   <Button 
                     variant="ghost" 
                     size="sm" 
