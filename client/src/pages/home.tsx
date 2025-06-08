@@ -47,7 +47,7 @@ export default function Home() {
     isOpen: false,
     card: null
   });
-  const { isAuthenticated } = useAuth();
+  const { isAuthenticated, user } = useAuth();
 
   const { data: marketplaceItems = [], isLoading } = useQuery<MarketplaceItem[]>({
     queryKey: ['/api/marketplace'],
