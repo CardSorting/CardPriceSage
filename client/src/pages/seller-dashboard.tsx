@@ -162,7 +162,7 @@ function SellerDashboard() {
 
   const metrics = {
     totalCards: userCards.length,
-    totalValue: userCards.reduce((sum, card) => sum + (card.estimatedValue || 0), 0),
+    totalValue: userCards.reduce((sum, card) => sum + ((card.estimatedValue || 0) / 100), 0),
     forSaleCards: userCards.filter(card => card.forSale).length,
     lowStockCards: userCards.filter(card => card.quantity <= 1).length,
   };
