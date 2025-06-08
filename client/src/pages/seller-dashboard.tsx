@@ -50,7 +50,7 @@ interface NavItem {
   children?: NavItem[];
 }
 
-const VALID_SECTIONS = ['unsorted', 'games', 'listings', 'orders', 'settings'];
+const VALID_SECTIONS = ['unsorted', 'games', 'orders', 'settings'];
 
 const navigationItems: NavItem[] = [
   {
@@ -59,8 +59,7 @@ const navigationItems: NavItem[] = [
     icon: Package,
     children: [
       { id: 'unsorted', label: 'Unsorted Cards', icon: AlertTriangle },
-      { id: 'games', label: 'Game Collections', icon: Package },
-      { id: 'listings', label: 'Active Listings', icon: ShoppingCart }
+      { id: 'games', label: 'Game Collections', icon: Package }
     ]
   },
   {
@@ -422,8 +421,6 @@ function renderSectionContent(
       return <UnsortedCardsContent cards={userCards} viewMode={viewMode} onToggleListing={handleQuickToggleListing} />;
     case 'games':
       return <GamesRedirectContent />;
-    case 'listings':
-      return <ActiveListingsContent cards={userCards} viewMode={viewMode} onToggleListing={handleQuickToggleListing} />;
     case 'orders':
       return <OrdersContent />;
     case 'settings':
@@ -482,38 +479,7 @@ function GamesRedirectContent() {
   );
 }
 
-function ActiveListingsContent({ 
-  cards, 
-  viewMode, 
-  onToggleListing 
-}: { 
-  cards: UserCard[]; 
-  viewMode: 'grid' | 'list'; 
-  onToggleListing: (cardId: number) => void;
-}) {
-  const listedCards = cards.filter(card => card.forSale);
 
-  if (listedCards.length === 0) {
-    return (
-      <div className="text-center py-12">
-        <ShoppingCart className="h-12 w-12 text-gray-400 mx-auto mb-4" />
-        <h3 className="text-lg font-medium text-gray-900 dark:text-gray-100 mb-2">No Active Listings</h3>
-        <p className="text-gray-500">You haven't listed any cards for sale yet.</p>
-      </div>
-    );
-  }
-
-  return (
-    <div className="space-y-4">
-      <div className="flex justify-between items-center">
-        <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-100">
-          Active Listings ({listedCards.length})
-        </h2>
-      </div>
-      <CardGrid cards={listedCards} viewMode={viewMode} onToggleListing={onToggleListing} />
-    </div>
-  );
-}
 
 function OrdersContent() {
   return (
