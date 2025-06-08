@@ -134,7 +134,7 @@ export default function Scanner() {
               </div>
               <h1 className="text-2xl font-bold text-gray-900">Card Scanner</h1>
             </div>
-            <p className="text-gray-600">Upload your card for AI identification and authentic TCGPlayer pricing</p>
+            <p className="text-gray-600">Upload your card for AI identification and authentic Leading Marketplace pricing</p>
           </div>
         </div>
       </header>
