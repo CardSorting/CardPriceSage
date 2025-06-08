@@ -4,6 +4,7 @@ import multer from "multer";
 import { storage } from "./storage";
 import { setupAuth, isAuthenticated } from "./replitAuth";
 import { insertCardAnalysisSchema, type AnalysisResponse } from "@shared/schema";
+import NodeCache from "node-cache";
 
 // Service architecture components
 import { DependencyContainer } from "./infrastructure/DependencyContainer";
@@ -23,10 +24,40 @@ const upload = multer({
   }
 });
 
+// High-performance response cache
+const responseCache = new NodeCache({
+  stdTTL: 300, // 5 minutes default
+  checkperiod: 60,
+  useClones: false,
+  maxKeys: 500,
+});
+
 // Initialize dependency container for proper service architecture
 const dependencyContainer = DependencyContainer.getInstance();
 
 export async function registerRoutes(app: Express): Promise<Server> {
+  // Aggressive caching middleware for GET requests
+  const cacheMiddleware = (ttl: number = 300) => (req: any, res: any, next: any) => {
+    if (req.method !== 'GET') return next();
+    
+    const key = `route:${req.originalUrl}:${req.user?.id || 'anon'}`;
+    const cached = responseCache.get(key);
+    
+    if (cached) {
+      res.set('X-Cache', 'HIT');
+      return res.json(cached);
+    }
+    
+    const originalJson = res.json;
+    res.json = function(data: any) {
+      responseCache.set(key, data, ttl);
+      res.set('X-Cache', 'MISS');
+      return originalJson.call(this, data);
+    };
+    
+    next();
+  };
+
   // Auth middleware
   await setupAuth(app);
 

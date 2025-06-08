@@ -81,6 +81,20 @@ export interface IStorage {
 }
 
 export class DatabaseStorage implements IStorage {
+  private cache: NodeCache;
+  private cacheManager: CacheManager;
+  
+  constructor() {
+    // High-performance in-memory cache with intelligent TTL
+    this.cache = new NodeCache({
+      stdTTL: 300, // 5 minutes default
+      checkperiod: 60, // Check for expired keys every 60 seconds
+      useClones: false, // Disable cloning for better performance
+      maxKeys: 1000, // Limit memory usage
+    });
+    
+    this.cacheManager = CacheManager.getInstance();
+  }
   // User operations for Replit Auth
   async getUser(id: string): Promise<User | undefined> {
     const [user] = await db.select().from(users).where(eq(users.id, id));
@@ -166,28 +180,56 @@ export class DatabaseStorage implements IStorage {
   }
 
   async getAllMarketplaceCards(): Promise<UserCard[]> {
-    const cards = await db.select().from(userCards).orderBy(desc(userCards.createdAt));
-    
-    // Transform cards to indicate image presence without including large Base64 data
-    return cards.map(card => ({
-      ...card,
-      cardImage: card.cardImage ? 'has_image' : null
-    }));
+    return this.cacheManager.getOrSet(
+      'query',
+      'marketplace:all_cards',
+      async () => {
+        const cards = await db
+          .select()
+          .from(userCards)
+          .orderBy(desc(userCards.createdAt))
+          .limit(100); // Limit for performance
+        
+        // Transform cards to indicate image presence without including large Base64 data
+        return cards.map(card => ({
+          ...card,
+          cardImage: card.cardImage ? 'has_image' : null
+        }));
+      },
+      120000 // 2 minute cache for marketplace listings
+    );
   }
 
   async getMarketplaceListedCards(): Promise<UserCard[]> {
-    return await db.select().from(userCards)
-      .where(eq(userCards.forSale, true))
-      .orderBy(desc(userCards.createdAt));
+    return this.cacheManager.getOrSet(
+      'query',
+      'marketplace:listed_cards',
+      async () => {
+        return await db
+          .select()
+          .from(userCards)
+          .where(eq(userCards.forSale, true))
+          .orderBy(desc(userCards.createdAt))
+          .limit(50); // Optimize for performance
+      },
+      180000 // 3 minute cache
+    );
   }
 
   async getMarketplaceCard(cardId: number): Promise<UserCard | undefined> {
-    const [card] = await db
-      .select()
-      .from(userCards)
-      .where(and(eq(userCards.id, cardId), eq(userCards.forSale, true)))
-      .limit(1);
-    return card;
+    return this.cacheManager.getOrSet(
+      'query',
+      `marketplace:card:${cardId}`,
+      async () => {
+        const [card] = await db
+          .select()
+          .from(userCards)
+          .where(and(eq(userCards.id, cardId), eq(userCards.forSale, true)))
+          .limit(1);
+        return card;
+      },
+      300000 // 5 minute cache for individual cards
+    );
   }
 
   async addUserCard(card: InsertUserCard): Promise<UserCard> {
