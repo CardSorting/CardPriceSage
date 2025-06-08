@@ -474,14 +474,43 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.send(placeholderSvg);
       }
 
-      // Extract image format and data from Base64 string
+      // Handle both data URL format and raw base64
+      let imageType = 'jpeg'; // default
+      let imageBuffer = imageData;
+      
+      console.log(`Processing image for card ${cardId}, data length: ${imageData.length}, starts with: ${imageData.substring(0, 20)}`);
+      
       const base64Match = imageData.match(/^data:image\/([a-zA-Z]*);base64,(.*)$/);
-      if (!base64Match) {
-        return res.status(400).json({ error: "Invalid image format" });
+      if (base64Match) {
+        // Full data URL format
+        imageType = base64Match[1];
+        imageBuffer = base64Match[2];
+        console.log(`Found data URL format, type: ${imageType}`);
+      } else {
+        // Raw base64 data - detect format from magic bytes
+        if (imageData.startsWith('/9j/') || imageData.startsWith('FFD8')) {
+          imageType = 'jpeg';
+          console.log('Detected JPEG format from magic bytes');
+        } else if (imageData.startsWith('iVBORw0KGgo') || imageData.startsWith('89504E47')) {
+          imageType = 'png';
+          console.log('Detected PNG format from magic bytes');
+        } else if (imageData.startsWith('R0lGODlh') || imageData.startsWith('R0lGODdh')) {
+          imageType = 'gif';
+          console.log('Detected GIF format from magic bytes');
+        } else {
+          console.log('Unknown format, defaulting to JPEG');
+        }
+        imageBuffer = imageData;
       }
-
-      const imageType = base64Match[1];
-      const imageBuffer = base64Match[2];
+      
+      try {
+        const buffer = Buffer.from(imageBuffer, 'base64');
+        console.log(`Successfully created buffer of ${buffer.length} bytes`);
+      } catch (bufferError) {
+        console.error('Failed to create buffer from base64:', bufferError);
+        return res.status(400).json({ error: "Invalid base64 image data" });
+      }
+      
       const buffer = Buffer.from(imageBuffer, 'base64');
 
       // Set appropriate headers
