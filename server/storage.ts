@@ -260,18 +260,9 @@ export class DatabaseStorage implements IStorage {
   }
 
   async getMarketplaceListedCards(): Promise<UserCard[]> {
-    const cacheKey = 'marketplace:listed_cards_v4'; // Updated cache key to force cache refresh
-    
-    // Try Redis cache first for production performance
-    const cached = await this.productionCache.get(cacheKey);
-    if (cached) {
-      console.log(`Returning ${cached.length} cards from cache`);
-      return cached;
-    }
+    console.log('Querying database directly for marketplace cards (cache disabled)...');
 
-    console.log('Cache miss, querying database for marketplace cards...');
-
-    // Ultra-fast query selecting only essential marketplace fields
+    // Direct database query without caching to avoid encoding issues
     const results = await db
       .select({
         id: userCards.id,
@@ -291,18 +282,15 @@ export class DatabaseStorage implements IStorage {
       .from(userCards)
       .where(eq(userCards.forSale, true))
       .orderBy(desc(userCards.createdAt))
-      .limit(30); // Reduced limit for maximum speed
+      .limit(30);
 
     console.log(`Database query returned ${results.length} marketplace cards`);
 
-    // Optimize image handling for performance
+    // Simple processing without complex image handling
     const optimizedResults = results.map(card => ({
       ...card,
       cardImage: card.cardImage ? 'has_image' : null
     })) as UserCard[];
-
-    // Cache in Redis for 5 minutes
-    await this.productionCache.set(cacheKey, optimizedResults, 300);
     
     return optimizedResults;
   }

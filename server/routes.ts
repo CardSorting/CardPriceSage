@@ -312,39 +312,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Ultra-optimized marketplace endpoint with connection resilience
-  app.get("/api/marketplace", cacheMiddleware(90), async (req, res) => {
+  // Simplified marketplace endpoint without compression issues
+  app.get("/api/marketplace", async (req, res) => {
     try {
-      // Aggressive cache headers for maximum performance
+      // Simple cache headers without compression conflicts
       res.set({
-        'Cache-Control': 'public, max-age=90, stale-while-revalidate=180',
-        'ETag': `"marketplace-${Date.now()}"`,
-        'Vary': 'Accept-Encoding',
+        'Cache-Control': 'public, max-age=60',
+        'Content-Type': 'application/json',
       });
 
-      // Single optimized query with connection retry logic
-      let cards;
-      try {
-        cards = await storage.getMarketplaceListedCards();
-        console.log(`Marketplace endpoint: found ${cards.length} cards for sale`);
-        
-        // If no cards for sale, let's check total cards in database
-        if (cards.length === 0) {
-          const allCards = await storage.getAllMarketplaceCards();
-          console.log(`Total cards in database: ${allCards.length}`);
-          console.log(`Cards for sale: ${allCards.filter(card => card.forSale).length}`);
-        }
-      } catch (dbError: any) {
-        // Handle connection termination gracefully
-        if (dbError.code === '57P01' || dbError.message?.includes('terminating connection')) {
-          console.warn('Database connection terminated, retrying...');
-          // Short delay before retry
-          await new Promise(resolve => setTimeout(resolve, 100));
-          cards = await storage.getMarketplaceListedCards();
-        } else {
-          throw dbError;
-        }
-      }
+      const cards = await storage.getMarketplaceListedCards();
+      console.log(`Marketplace endpoint: found ${cards.length} cards for sale`);
       
       res.json(cards);
     } catch (error: any) {
