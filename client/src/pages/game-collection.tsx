@@ -33,7 +33,10 @@ import {
   Save,
   X,
   DollarSign,
-  Trash2
+  Trash2,
+  RefreshCw,
+  Camera,
+  BarChart3
 } from 'lucide-react';
 
 interface UserCard {
@@ -642,109 +645,222 @@ function GameCollection() {
             </div>
           </div>
 
-          {/* Filters */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 p-4 bg-gray-50 dark:bg-gray-800 rounded-lg mb-6">
-          <div>
-            <label className="block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1">Condition</label>
-            <select 
-              value={conditionFilter} 
-              onChange={(e) => setConditionFilter(e.target.value)}
-              className="w-full px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-700 focus:ring-2 focus:ring-blue-500"
-            >
-              <option value="all">All Conditions</option>
-              {conditions.map(condition => (
-                <option key={condition} value={condition}>
-                  {condition} ({gameCards.filter(card => card.condition === condition).length})
-                </option>
-              ))}
-            </select>
+          {/* Enhanced Filtering System - Linear/Stripe Inspired */}
+          <div className="relative overflow-hidden bg-gradient-to-br from-white via-gray-50/50 to-blue-50/30 dark:from-gray-900 dark:via-gray-800/50 dark:to-blue-950/20 rounded-2xl sm:rounded-3xl p-4 sm:p-6 mb-6 border border-gray-200/50 dark:border-gray-800/50 shadow-lg shadow-black/5 dark:shadow-black/20">
+            {/* Premium Glass Overlay */}
+            <div className="absolute inset-0 bg-gradient-to-br from-transparent via-transparent to-gray-50/30 dark:to-gray-800/30 opacity-60"></div>
+            
+            <div className="relative">
+              {/* Filter Header */}
+              <div className="flex items-center justify-between mb-4">
+                <div className="flex items-center space-x-3">
+                  <div className="p-2 bg-blue-100 dark:bg-blue-900/30 rounded-xl">
+                    <Filter className="h-4 w-4 text-blue-600 dark:text-blue-400" />
+                  </div>
+                  <div>
+                    <h3 className="text-sm font-semibold text-gray-900 dark:text-white">Smart Filtering</h3>
+                    <p className="text-xs text-gray-500 dark:text-gray-400">Showing {filteredCards.length} of {gameCards.length} cards</p>
+                  </div>
+                </div>
+                <Button 
+                  variant="ghost" 
+                  size="sm"
+                  onClick={() => {
+                    setSortBy('name');
+                    setConditionFilter('all');
+                    setListingFilter('all');
+                  }}
+                  className="text-xs bg-gray-100/80 dark:bg-gray-800/80 hover:bg-gray-200 dark:hover:bg-gray-700 rounded-full px-4 py-2 transition-all duration-200 active:scale-95 native-tap"
+                >
+                  <RefreshCw className="h-3 w-3 mr-1" />
+                  Reset
+                </Button>
+              </div>
+
+              {/* Filter Controls */}
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
+                {/* Condition Filter */}
+                <div className="space-y-2">
+                  <label className="block text-xs font-semibold text-gray-700 dark:text-gray-300 uppercase tracking-wide">Condition</label>
+                  <div className="relative">
+                    <select 
+                      value={conditionFilter} 
+                      onChange={(e) => setConditionFilter(e.target.value)}
+                      className="w-full appearance-none px-4 py-3 text-sm bg-white/80 dark:bg-gray-800/80 border border-gray-200/50 dark:border-gray-700/50 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all duration-200 backdrop-blur-sm native-tap"
+                    >
+                      <option value="all">All Conditions</option>
+                      {conditions.map(condition => (
+                        <option key={condition} value={condition}>
+                          {condition} ({gameCards.filter(card => card.condition === condition).length})
+                        </option>
+                      ))}
+                    </select>
+                    <ChevronDown className="absolute right-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400 pointer-events-none" />
+                  </div>
+                </div>
+
+                {/* Listing Status Filter */}
+                <div className="space-y-2">
+                  <label className="block text-xs font-semibold text-gray-700 dark:text-gray-300 uppercase tracking-wide">Status</label>
+                  <div className="relative">
+                    <select 
+                      value={listingFilter} 
+                      onChange={(e) => setListingFilter(e.target.value)}
+                      className="w-full appearance-none px-4 py-3 text-sm bg-white/80 dark:bg-gray-800/80 border border-gray-200/50 dark:border-gray-700/50 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all duration-200 backdrop-blur-sm native-tap"
+                    >
+                      <option value="all">All Cards</option>
+                      <option value="listed">Listed for Sale ({gameCards.filter(card => card.forSale).length})</option>
+                      <option value="unlisted">Not Listed ({gameCards.filter(card => !card.forSale).length})</option>
+                    </select>
+                    <ChevronDown className="absolute right-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400 pointer-events-none" />
+                  </div>
+                </div>
+
+                {/* Sort Filter */}
+                <div className="space-y-2">
+                  <label className="block text-xs font-semibold text-gray-700 dark:text-gray-300 uppercase tracking-wide">Sort By</label>
+                  <div className="relative">
+                    <select 
+                      value={sortBy} 
+                      onChange={(e) => setSortBy(e.target.value)}
+                      className="w-full appearance-none px-4 py-3 text-sm bg-white/80 dark:bg-gray-800/80 border border-gray-200/50 dark:border-gray-700/50 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all duration-200 backdrop-blur-sm native-tap"
+                    >
+                      <option value="name">Card Name A-Z</option>
+                      <option value="value">Highest Value</option>
+                      <option value="quantity">Most Quantity</option>
+                      <option value="condition">By Condition</option>
+                      <option value="set">By Set Name</option>
+                    </select>
+                    <SortAsc className="absolute right-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400 pointer-events-none" />
+                  </div>
+                </div>
+              </div>
+
+              {/* Quick Filter Tags */}
+              <div className="flex flex-wrap gap-2 mt-4 pt-4 border-t border-gray-200/50 dark:border-gray-700/50">
+                <span className="text-xs text-gray-500 dark:text-gray-400 self-center">Quick filters:</span>
+                {[
+                  { label: 'High Value', action: () => setSortBy('value'), active: sortBy === 'value' },
+                  { label: 'For Sale', action: () => setListingFilter('listed'), active: listingFilter === 'listed' },
+                  { label: 'Low Stock', action: () => {}, active: false }
+                ].map((filter, index) => (
+                  <button
+                    key={index}
+                    onClick={filter.action}
+                    className={`px-3 py-1.5 text-xs font-medium rounded-full transition-all duration-200 active:scale-95 native-tap ${
+                      filter.active 
+                        ? 'bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800' 
+                        : 'bg-gray-100/80 dark:bg-gray-800/80 text-gray-600 dark:text-gray-400 hover:bg-gray-200 dark:hover:bg-gray-700'
+                    }`}
+                  >
+                    {filter.label}
+                  </button>
+                ))}
+              </div>
+            </div>
           </div>
 
-          <div>
-            <label className="block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1">Listing Status</label>
-            <select 
-              value={listingFilter} 
-              onChange={(e) => setListingFilter(e.target.value)}
-              className="w-full px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-700 focus:ring-2 focus:ring-blue-500"
-            >
-              <option value="all">All Cards</option>
-              <option value="listed">Listed for Sale ({gameCards.filter(card => card.forSale).length})</option>
-              <option value="unlisted">Not Listed ({gameCards.filter(card => !card.forSale).length})</option>
-            </select>
-          </div>
-
-          <div>
-            <label className="block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1">Sort By</label>
-            <select 
-              value={sortBy} 
-              onChange={(e) => setSortBy(e.target.value)}
-              className="w-full px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-700 focus:ring-2 focus:ring-blue-500"
-            >
-              <option value="name">Card Name</option>
-              <option value="value">Highest Value</option>
-              <option value="quantity">Most Quantity</option>
-              <option value="condition">Condition</option>
-              <option value="set">Set Name</option>
-            </select>
-          </div>
-
-          <div className="flex items-end">
-            <Button 
-              variant="outline" 
-              size="sm"
-              onClick={() => {
-                setSortBy('name');
-                setConditionFilter('all');
-                setListingFilter('all');
-              }}
-              className="text-xs w-full"
-            >
-              Reset Filters
-            </Button>
-          </div>
-        </div>
-
-        {/* Loading State */}
+        {/* Enhanced Loading State - Apple Inspired */}
         {isLoading ? (
-          <div className="flex items-center justify-center py-12">
+          <div className="flex items-center justify-center py-16">
             <div className="text-center">
-              <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600 mx-auto mb-4"></div>
-              <div className="text-sm text-gray-500">Loading {currentGame} cards...</div>
+              <div className="relative">
+                <div className="animate-spin rounded-full h-12 w-12 border-4 border-gray-200 dark:border-gray-700 border-t-blue-600 mx-auto mb-4"></div>
+                <div className="absolute inset-0 rounded-full bg-gradient-to-r from-blue-500/20 to-purple-500/20 animate-pulse"></div>
+              </div>
+              <div className="text-sm font-medium text-gray-900 dark:text-white mb-1">Loading {currentGame} collection</div>
+              <div className="text-xs text-gray-500 dark:text-gray-400">Analyzing your cards...</div>
             </div>
           </div>
         ) : filteredCards.length === 0 ? (
-          <Card>
-            <CardContent className="text-center py-12">
+          <div className="relative overflow-hidden bg-gradient-to-br from-white via-gray-50/50 to-blue-50/30 dark:from-gray-900 dark:via-gray-800/50 dark:to-blue-950/20 rounded-2xl sm:rounded-3xl p-8 sm:p-12 border border-gray-200/50 dark:border-gray-800/50 shadow-lg shadow-black/5 dark:shadow-black/20">
+            <div className="absolute inset-0 bg-gradient-to-br from-transparent via-transparent to-gray-50/30 dark:to-gray-800/30 opacity-60"></div>
+            <div className="relative text-center">
               {gameCards.length === 0 ? (
                 <>
-                  <Package className="h-12 w-12 text-gray-400 mx-auto mb-4" />
-                  <h3 className="text-lg font-medium text-gray-900 dark:text-gray-100 mb-2">No {currentGame} cards yet</h3>
-                  <p className="text-gray-500 dark:text-gray-400">
-                    Scan some {currentGame} cards to get started.
+                  <div className="p-4 bg-blue-100 dark:bg-blue-900/30 rounded-2xl w-fit mx-auto mb-6">
+                    <Package className="h-8 w-8 text-blue-600 dark:text-blue-400" />
+                  </div>
+                  <h3 className="text-xl font-bold text-gray-900 dark:text-white mb-3">Start Your {currentGame} Collection</h3>
+                  <p className="text-gray-600 dark:text-gray-300 mb-6 max-w-md mx-auto">
+                    Begin building your collection by scanning {currentGame} cards. Our AI will automatically identify and value each card.
                   </p>
+                  <Button className="bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 text-white px-6 py-3 rounded-xl font-semibold transition-all duration-200 active:scale-95 native-tap">
+                    <Camera className="h-4 w-4 mr-2" />
+                    Scan First Card
+                  </Button>
                 </>
               ) : (
                 <>
-                  <AlertTriangle className="h-12 w-12 text-gray-400 mx-auto mb-4" />
-                  <h3 className="text-lg font-medium text-gray-900 dark:text-gray-100 mb-2">No cards match filters</h3>
-                  <p className="text-gray-500 dark:text-gray-400">
-                    Try adjusting your filter criteria to see more cards.
+                  <div className="p-4 bg-orange-100 dark:bg-orange-900/30 rounded-2xl w-fit mx-auto mb-6">
+                    <AlertTriangle className="h-8 w-8 text-orange-600 dark:text-orange-400" />
+                  </div>
+                  <h3 className="text-xl font-bold text-gray-900 dark:text-white mb-3">No Cards Match Your Filters</h3>
+                  <p className="text-gray-600 dark:text-gray-300 mb-6 max-w-md mx-auto">
+                    Try adjusting your filter criteria or reset all filters to see your complete {currentGame} collection.
                   </p>
+                  <Button 
+                    variant="outline"
+                    onClick={() => {
+                      setSortBy('name');
+                      setConditionFilter('all');
+                      setListingFilter('all');
+                    }}
+                    className="bg-white/80 dark:bg-gray-800/80 border-gray-200/50 dark:border-gray-700/50 px-6 py-3 rounded-xl font-semibold transition-all duration-200 active:scale-95 native-tap"
+                  >
+                    <RefreshCw className="h-4 w-4 mr-2" />
+                    Reset All Filters
+                  </Button>
                 </>
               )}
-            </CardContent>
-          </Card>
+            </div>
+          </div>
         ) : (
-          <div className="space-y-3">
-            {sortedCards.map((card) => (
-              <HorizontalCardRow
-                key={card.id}
-                card={card}
-                onToggleListing={handleQuickToggleListing}
-                onUpdateCard={handleUpdateCard}
-                onDeleteCard={handleDeleteCard}
-              />
-            ))}
+          /* Enhanced Card Grid - Stripe/Linear Inspired */
+          <div className="space-y-4">
+            {/* Collection Summary Bar */}
+            <div className="flex items-center justify-between p-4 bg-gradient-to-r from-blue-50 to-purple-50 dark:from-blue-950/20 dark:to-purple-950/20 rounded-xl border border-blue-200/50 dark:border-blue-800/50">
+              <div className="flex items-center space-x-3">
+                <div className="p-2 bg-blue-100 dark:bg-blue-900/30 rounded-lg">
+                  <BarChart3 className="h-4 w-4 text-blue-600 dark:text-blue-400" />
+                </div>
+                <div>
+                  <h4 className="text-sm font-semibold text-gray-900 dark:text-white">Collection Insights</h4>
+                  <p className="text-xs text-gray-600 dark:text-gray-300">
+                    {filteredCards.length} cards • ${filteredCards.reduce((sum, card) => sum + (card.estimatedValue || 0), 0) / 100} total value
+                  </p>
+                </div>
+              </div>
+              <div className="flex items-center space-x-2">
+                <Badge variant="outline" className="bg-white/50 dark:bg-gray-800/50">
+                  {filteredCards.filter(card => card.forSale).length} listed
+                </Badge>
+                <Badge variant="outline" className="bg-white/50 dark:bg-gray-800/50">
+                  {filteredCards.filter(card => card.quantity <= 2).length} low stock
+                </Badge>
+              </div>
+            </div>
+
+            {/* Enhanced Card List */}
+            <div className="space-y-3">
+              {sortedCards.map((card, index) => (
+                <div
+                  key={card.id}
+                  className="group relative overflow-hidden bg-white/80 dark:bg-gray-900/80 backdrop-blur-sm rounded-xl border border-gray-200/50 dark:border-gray-800/50 hover:border-gray-300 dark:hover:border-gray-700 transition-all duration-300 hover:shadow-lg hover:shadow-black/5 dark:hover:shadow-black/20 hover:-translate-y-0.5 native-tap"
+                  style={{ animationDelay: `${index * 50}ms` }}
+                >
+                  {/* Gradient Overlay for Premium Feel */}
+                  <div className="absolute inset-0 bg-gradient-to-r from-transparent via-transparent to-gray-50/30 dark:to-gray-800/30 opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
+                  
+                  <HorizontalCardRow
+                    card={card}
+                    onToggleListing={handleQuickToggleListing}
+                    onUpdateCard={handleUpdateCard}
+                    onDeleteCard={handleDeleteCard}
+                  />
+                </div>
+              ))}
+            </div>
           </div>
         )}
         </div>
