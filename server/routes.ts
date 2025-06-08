@@ -141,11 +141,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
           priceSources: pricing.sources,
           analysisData: {
             claudeResponse: JSON.stringify(cardResult),
-            searchResults: searchResults.map(result => ({
-              title: result.title,
-              description: result.description,
-              url: result.url
-            }))
+            searchResults: []
           }
         };
 
