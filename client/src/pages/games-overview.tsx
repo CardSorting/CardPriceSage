@@ -563,96 +563,96 @@ function AppleStyleGameGrid({ gameStats }: { gameStats: GameStats[] }) {
             {/* Card Content */}
             <div className="relative p-4 sm:p-6 lg:p-8">
               {/* Game Icon & Title */}
-              <div className="flex items-start justify-between mb-6">
+              <div className="flex items-start justify-between mb-4 sm:mb-6">
                 <div className="flex-1">
-                  <div className="flex items-center space-x-3 mb-2">
-                    <div className={`w-12 h-12 rounded-2xl flex items-center justify-center shadow-lg ${
+                  <div className="flex items-center space-x-2 sm:space-x-3 mb-2">
+                    <div className={`w-10 h-10 sm:w-12 sm:h-12 rounded-xl sm:rounded-2xl flex items-center justify-center shadow-lg ${
                       game.game === 'Pokemon' ? 'bg-gradient-to-br from-yellow-400 to-red-500' :
                       game.game === 'Magic: The Gathering' ? 'bg-gradient-to-br from-purple-500 to-blue-600' :
                       game.game === 'Yu-Gi-Oh!' ? 'bg-gradient-to-br from-indigo-500 to-purple-600' :
                       'bg-gradient-to-br from-gray-500 to-gray-600'
                     }`}>
-                      <Package className="h-6 w-6 text-white" />
+                      <Package className="h-5 w-5 sm:h-6 sm:w-6 text-white" />
                     </div>
-                    <div>
-                      <h3 className="text-xl font-bold text-gray-900 dark:text-white group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors duration-300">
+                    <div className="min-w-0 flex-1">
+                      <h3 className="text-lg sm:text-xl font-bold text-gray-900 dark:text-white group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors duration-300 truncate">
                         {game.game}
                       </h3>
-                      <p className="text-sm font-medium text-gray-500 dark:text-gray-400">
+                      <p className="text-xs sm:text-sm font-medium text-gray-500 dark:text-gray-400">
                         {game.uniqueCards} unique • {game.totalCards.toLocaleString()} total
                       </p>
                     </div>
                   </div>
                 </div>
-                <div className="flex items-center justify-center w-8 h-8 rounded-full bg-gray-100 dark:bg-gray-800 group-hover:bg-blue-100 dark:group-hover:bg-blue-900/30 transition-colors duration-300">
-                  <ChevronRight className="h-4 w-4 text-gray-400 group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors duration-300 group-hover:translate-x-0.5" />
+                <div className="flex items-center justify-center w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-gray-100 dark:bg-gray-800 group-hover:bg-blue-100 dark:group-hover:bg-blue-900/30 transition-colors duration-300 flex-shrink-0">
+                  <ChevronRight className="h-3 w-3 sm:h-4 sm:w-4 text-gray-400 group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors duration-300 group-hover:translate-x-0.5" />
                 </div>
               </div>
 
-              {/* Core Metrics - Enhanced Layout */}
-              <div className="space-y-4 mb-6">
+              {/* Core Metrics - Mobile Optimized */}
+              <div className="space-y-3 sm:space-y-4 mb-4 sm:mb-6">
                 {/* Primary Value Display */}
-                <div className="bg-gradient-to-r from-green-50 to-emerald-50 dark:from-green-950/30 dark:to-emerald-950/30 rounded-2xl p-4 border border-green-200/50 dark:border-green-800/50">
+                <div className="bg-gradient-to-r from-green-50 to-emerald-50 dark:from-green-950/30 dark:to-emerald-950/30 rounded-xl sm:rounded-2xl p-3 sm:p-4 border border-green-200/50 dark:border-green-800/50">
                   <div className="flex items-center justify-between">
                     <div>
                       <p className="text-xs font-semibold text-green-700 dark:text-green-400 uppercase tracking-wide mb-1">
                         Portfolio Value
                       </p>
-                      <p className="text-2xl font-bold text-green-800 dark:text-green-300">
+                      <p className="text-xl sm:text-2xl font-bold text-green-800 dark:text-green-300">
                         ${game.totalValue.toLocaleString()}
                       </p>
                     </div>
-                    <div className="w-10 h-10 bg-green-500 rounded-xl flex items-center justify-center shadow-lg shadow-green-500/25">
-                      <DollarSign className="h-5 w-5 text-white" />
+                    <div className="w-8 h-8 sm:w-10 sm:h-10 bg-green-500 rounded-lg sm:rounded-xl flex items-center justify-center shadow-lg shadow-green-500/25">
+                      <DollarSign className="h-4 w-4 sm:h-5 sm:w-5 text-white" />
                     </div>
                   </div>
                 </div>
 
                 {/* Secondary Metrics Grid */}
-                <div className="grid grid-cols-2 gap-3">
-                  <div className="bg-blue-50 dark:bg-blue-950/30 rounded-xl p-3 border border-blue-200/50 dark:border-blue-800/50">
-                    <div className="flex items-center space-x-2 mb-2">
-                      <div className="w-6 h-6 bg-blue-500 rounded-lg flex items-center justify-center">
-                        <Package className="h-3 w-3 text-white" />
+                <div className="grid grid-cols-2 gap-2 sm:gap-3">
+                  <div className="bg-blue-50 dark:bg-blue-950/30 rounded-lg sm:rounded-xl p-2.5 sm:p-3 border border-blue-200/50 dark:border-blue-800/50">
+                    <div className="flex items-center space-x-1.5 sm:space-x-2 mb-1.5 sm:mb-2">
+                      <div className="w-5 h-5 sm:w-6 sm:h-6 bg-blue-500 rounded-md sm:rounded-lg flex items-center justify-center">
+                        <Package className="h-2.5 w-2.5 sm:h-3 sm:w-3 text-white" />
                       </div>
                       <span className="text-xs font-semibold text-blue-700 dark:text-blue-400">Cards</span>
                     </div>
-                    <p className="text-lg font-bold text-blue-800 dark:text-blue-300">
+                    <p className="text-base sm:text-lg font-bold text-blue-800 dark:text-blue-300">
                       {game.totalCards.toLocaleString()}
                     </p>
                   </div>
 
-                  <div className="bg-purple-50 dark:bg-purple-950/30 rounded-xl p-3 border border-purple-200/50 dark:border-purple-800/50">
-                    <div className="flex items-center space-x-2 mb-2">
-                      <div className="w-6 h-6 bg-purple-500 rounded-lg flex items-center justify-center">
-                        <ShoppingCart className="h-3 w-3 text-white" />
+                  <div className="bg-purple-50 dark:bg-purple-950/30 rounded-lg sm:rounded-xl p-2.5 sm:p-3 border border-purple-200/50 dark:border-purple-800/50">
+                    <div className="flex items-center space-x-1.5 sm:space-x-2 mb-1.5 sm:mb-2">
+                      <div className="w-5 h-5 sm:w-6 sm:h-6 bg-purple-500 rounded-md sm:rounded-lg flex items-center justify-center">
+                        <ShoppingCart className="h-2.5 w-2.5 sm:h-3 sm:w-3 text-white" />
                       </div>
                       <span className="text-xs font-semibold text-purple-700 dark:text-purple-400">Listed</span>
                     </div>
-                    <p className="text-lg font-bold text-purple-800 dark:text-purple-300">
+                    <p className="text-base sm:text-lg font-bold text-purple-800 dark:text-purple-300">
                       {game.listedCards}
                     </p>
                   </div>
                 </div>
               </div>
 
-              {/* Status Indicators */}
-              <div className="flex items-center justify-between">
-                <div className="flex items-center space-x-3">
+              {/* Status Indicators - Mobile Optimized */}
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-0">
+                <div className="flex items-center flex-wrap gap-2">
                   {game.listedCards > 0 && (
-                    <div className="flex items-center space-x-1.5 bg-blue-100 dark:bg-blue-900/30 px-3 py-1.5 rounded-full">
-                      <div className="w-2 h-2 bg-blue-500 rounded-full animate-pulse"></div>
+                    <div className="flex items-center space-x-1 sm:space-x-1.5 bg-blue-100 dark:bg-blue-900/30 px-2 sm:px-3 py-1 sm:py-1.5 rounded-full">
+                      <div className="w-1.5 h-1.5 sm:w-2 sm:h-2 bg-blue-500 rounded-full animate-pulse"></div>
                       <span className="text-xs font-semibold text-blue-700 dark:text-blue-400">
-                        Active Sales
+                        <span className="hidden sm:inline">Active </span>Sales
                       </span>
                     </div>
                   )}
                   
                   {game.lowStockCards > 0 && (
-                    <div className="flex items-center space-x-1.5 bg-orange-100 dark:bg-orange-900/30 px-3 py-1.5 rounded-full">
-                      <AlertTriangle className="h-3 w-3 text-orange-600 dark:text-orange-400" />
+                    <div className="flex items-center space-x-1 sm:space-x-1.5 bg-orange-100 dark:bg-orange-900/30 px-2 sm:px-3 py-1 sm:py-1.5 rounded-full">
+                      <AlertTriangle className="h-2.5 w-2.5 sm:h-3 sm:w-3 text-orange-600 dark:text-orange-400" />
                       <span className="text-xs font-semibold text-orange-700 dark:text-orange-400">
-                        {game.lowStockCards} Low Stock
+                        {game.lowStockCards} Low<span className="hidden sm:inline"> Stock</span>
                       </span>
                     </div>
                   )}
@@ -660,17 +660,17 @@ function AppleStyleGameGrid({ gameStats }: { gameStats: GameStats[] }) {
 
                 {/* Quick Action */}
                 <div className="opacity-0 group-hover:opacity-100 transition-opacity duration-300">
-                  <div className="text-xs font-semibold text-blue-600 dark:text-blue-400 bg-blue-50 dark:bg-blue-900/30 px-3 py-1.5 rounded-full">
+                  <div className="text-xs font-semibold text-blue-600 dark:text-blue-400 bg-blue-50 dark:bg-blue-900/30 px-2 sm:px-3 py-1 sm:py-1.5 rounded-full">
                     View Details →
                   </div>
                 </div>
               </div>
 
-              {/* Top Card Highlight */}
+              {/* Top Card Highlight - Mobile Optimized */}
               {game.topCard && (
-                <div className="mt-6 pt-4 border-t border-gray-200/60 dark:border-gray-700/60">
+                <div className="mt-4 sm:mt-6 pt-3 sm:pt-4 border-t border-gray-200/60 dark:border-gray-700/60">
                   <div className="flex items-center justify-between">
-                    <div className="flex-1">
+                    <div className="flex-1 min-w-0">
                       <p className="text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide mb-1">
                         Highest Value Card
                       </p>
@@ -678,7 +678,7 @@ function AppleStyleGameGrid({ gameStats }: { gameStats: GameStats[] }) {
                         {game.topCard.name}
                       </p>
                     </div>
-                    <p className="text-lg font-bold text-blue-600 dark:text-blue-400">
+                    <p className="text-base sm:text-lg font-bold text-blue-600 dark:text-blue-400 flex-shrink-0">
                       ${game.topCard.value.toFixed(2)}
                     </p>
                   </div>
