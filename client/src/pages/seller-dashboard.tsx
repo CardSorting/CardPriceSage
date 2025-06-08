@@ -92,7 +92,14 @@ function SellerDashboard() {
   const getCurrentSection = (): string => {
     const pathSegments = location.split('/');
     const section = pathSegments[2];
-    return VALID_SECTIONS.includes(section) ? section : 'unsorted';
+    
+    // If no section or invalid section, redirect to games
+    if (!section || !VALID_SECTIONS.includes(section)) {
+      navigate('/games');
+      return 'games';
+    }
+    
+    return section;
   };
 
   const activeSection = getCurrentSection();
