@@ -127,131 +127,178 @@ export default function Scanner() {
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-50 to-blue-50 pb-20 md:pb-0">
       {/* Header */}
-      <header className="bg-white shadow-sm border-b border-gray-200 sticky top-0 z-50">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
-          <div className="relative">
-            {/* Navigation buttons */}
-            <div className="absolute left-0 top-0 flex space-x-2">
+      <header className="bg-white/95 backdrop-blur-sm shadow-sm border-b border-gray-100 sticky top-0 z-50">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          {/* Top navigation bar */}
+          <div className="flex items-center justify-between py-3 border-b border-gray-50">
+            <Link to="/" className="flex items-center text-gray-600 hover:text-gray-900 transition-colors">
+              <ArrowLeft size={20} className="mr-2" />
+              <span className="text-sm font-medium">Back</span>
+            </Link>
+            
+            <div className="flex items-center space-x-2">
               <Link to="/">
-                <Button variant="outline" size="sm" className="flex items-center">
-                  <Home className="mr-1" size={16} />
-                  Marketplace
+                <Button 
+                  variant="ghost" 
+                  size="sm" 
+                  className="h-8 px-3 text-gray-600 hover:text-gray-900 hover:bg-gray-50"
+                >
+                  <Home size={16} className="mr-1.5" />
+                  <span className="hidden sm:inline">Browse</span>
                 </Button>
               </Link>
               <Link to="/manage">
-                <Button variant="outline" size="sm" className="flex items-center">
-                  <Store className="mr-1" size={16} />
-                  Seller Dashboard
+                <Button 
+                  variant="ghost" 
+                  size="sm" 
+                  className="h-8 px-3 text-gray-600 hover:text-gray-900 hover:bg-gray-50"
+                >
+                  <Store size={16} className="mr-1.5" />
+                  <span className="hidden sm:inline">Sell</span>
                 </Button>
               </Link>
             </div>
-            
-            {/* Centered content */}
+          </div>
+          
+          {/* Main header content */}
+          <div className="py-6">
             <div className="text-center">
-              <div className="flex items-center justify-center space-x-3 mb-2">
-                <div className="w-12 h-12 bg-gradient-to-r from-blue-600 to-purple-600 rounded-xl flex items-center justify-center">
+              <div className="flex items-center justify-center space-x-3 mb-3">
+                <div className="w-12 h-12 bg-gradient-to-r from-blue-600 to-purple-600 rounded-2xl flex items-center justify-center shadow-lg">
                   <Camera className="text-white" size={24} />
                 </div>
-                <h1 className="text-2xl font-bold text-gray-900">Card Scanner</h1>
+                <div>
+                  <h1 className="text-2xl sm:text-3xl font-bold text-gray-900 tracking-tight">Scan Card</h1>
+                </div>
               </div>
-              <p className="text-gray-600">Upload your card for AI identification and authentic Leading Marketplace pricing</p>
+              <p className="text-gray-500 text-sm sm:text-base max-w-2xl mx-auto leading-relaxed">
+                Instantly identify and price your trading cards with AI-powered analysis
+              </p>
             </div>
           </div>
         </div>
       </header>
 
       {/* Main Content */}
-      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-
-
+      <main className="max-w-4xl mx-auto px-4 sm:px-6 py-6 sm:py-8">
         {/* Scanner Interface */}
-        <Card className="max-w-4xl mx-auto bg-white shadow-xl border-0">
-          <CardContent className="p-8">
-            <div className="grid lg:grid-cols-2 gap-8">
-              {/* Upload Section */}
-              <div className="space-y-6">
-                <div>
-                  <h3 className="text-lg font-semibold text-gray-900 mb-4">Upload Card Image</h3>
-                  <FileUpload
-                    onFileSelect={handleFileSelect}
-                    onFileRemove={handleFileRemove}
-                    selectedFile={selectedFile}
-                    isUploading={analysisMutation.isPending}
-                    uploadProgress={analysisStage === 'uploading' ? 25 : analysisStage === 'identifying' ? 50 : analysisStage === 'pricing' ? 75 : 100}
-                  />
-                </div>
-
-                {selectedFile && !analysisMutation.isPending && analysisStage !== 'complete' && (
-                  <Button
-                    onClick={handleAnalyze}
-                    className="w-full bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 py-4 text-lg"
-                    disabled={analysisMutation.isPending}
-                  >
-                    <Camera className="mr-2" size={20} />
-                    Analyze Card
-                  </Button>
-                )}
-
-                {/* Tips */}
-                <div className="bg-blue-50 rounded-lg p-4">
-                  <h4 className="font-semibold text-blue-900 mb-2">📸 Tips for Best Results</h4>
-                  <ul className="text-sm text-blue-800 space-y-1">
-                    <li>• Ensure good, even lighting</li>
-                    <li>• Keep the card flat and straight</li>
-                    <li>• Avoid shadows, glare, and reflections</li>
-                    <li>• Include the entire card in the frame</li>
-                    <li>• Use a clean, contrasting background</li>
-                  </ul>
-                </div>
+        <div className="bg-white rounded-3xl shadow-lg border border-gray-100 overflow-hidden">
+          {/* Mobile-first single column layout */}
+          <div className="p-6 sm:p-8">
+            {/* Upload Section - Always shown first on mobile */}
+            <div className="space-y-6">
+              <div className="text-center sm:text-left">
+                <h2 className="text-xl font-semibold text-gray-900 mb-2">Upload Your Card</h2>
+                <p className="text-gray-500 text-sm">Take a photo or select from your device</p>
               </div>
+              
+              <FileUpload
+                onFileSelect={handleFileSelect}
+                onFileRemove={handleFileRemove}
+                selectedFile={selectedFile}
+                isUploading={analysisMutation.isPending}
+                uploadProgress={analysisStage === 'uploading' ? 25 : analysisStage === 'identifying' ? 50 : analysisStage === 'pricing' ? 75 : 100}
+              />
 
-              {/* Results Section */}
-              <div className="space-y-6">
-                <div>
-                  <h3 className="text-lg font-semibold text-gray-900 mb-4">Analysis Results</h3>
-                  
-                  <CardAnalysis
-                    card={analysisResult?.card}
-                    isAnalyzing={analysisMutation.isPending}
-                    analysisStage={analysisStage}
-                  />
+              {selectedFile && !analysisMutation.isPending && analysisStage !== 'complete' && (
+                <Button
+                  onClick={handleAnalyze}
+                  className="w-full bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 py-4 text-base font-medium rounded-2xl shadow-lg transition-all duration-200 active:scale-98"
+                  disabled={analysisMutation.isPending}
+                >
+                  <Camera className="mr-2" size={20} />
+                  Analyze Card
+                </Button>
+              )}
+            </div>
 
-                  {analysisResult && (
-                    <div className="space-y-4 mt-6">
-                      <PriceAnalysis
-                        pricing={analysisResult.pricing}
-                        onReset={handleReset}
-                      />
+            {/* Results Section - Appears below upload on mobile */}
+            {(analysisMutation.isPending || analysisResult) && (
+              <div className="mt-8 pt-8 border-t border-gray-100">
+                <div className="text-center sm:text-left mb-6">
+                  <h2 className="text-xl font-semibold text-gray-900 mb-2">Analysis Results</h2>
+                  <p className="text-gray-500 text-sm">AI-powered identification and pricing</p>
+                </div>
+                
+                <CardAnalysis
+                  card={analysisResult?.card}
+                  isAnalyzing={analysisMutation.isPending}
+                  analysisStage={analysisStage}
+                />
+
+                {analysisResult && (
+                  <div className="space-y-4 mt-6">
+                    <PriceAnalysis
+                      pricing={analysisResult.pricing}
+                      onReset={handleReset}
+                    />
+                    
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      <Button 
+                        onClick={handleAddToCollection}
+                        className="w-full bg-gradient-to-r from-green-600 to-emerald-600 hover:from-green-700 hover:to-emerald-700 rounded-2xl py-4 font-medium shadow-lg transition-all duration-200 active:scale-98"
+                        disabled={addToCollectionMutation.isPending}
+                      >
+                        <Plus className="mr-2" size={18} />
+                        {addToCollectionMutation.isPending ? 'Adding...' : 'Add to Collection'}
+                      </Button>
                       
-                      <div className="space-y-3">
-                        <Button 
-                          onClick={handleAddToCollection}
-                          className="w-full bg-gradient-to-r from-green-600 to-emerald-600 hover:from-green-700 hover:to-emerald-700"
-                          size="lg"
-                          disabled={addToCollectionMutation.isPending}
-                        >
-                          <Plus className="mr-2" size={20} />
-                          {addToCollectionMutation.isPending ? 'Adding...' : 'Add to Collection'}
-                        </Button>
-                        
-                        <Button 
-                          variant="outline" 
-                          onClick={handleReset}
-                          className="w-full"
-                          size="lg"
-                        >
-                          Scan Another Card
-                        </Button>
+                      <Button 
+                        variant="outline" 
+                        onClick={handleReset}
+                        className="w-full rounded-2xl py-4 font-medium border-gray-200 hover:bg-gray-50 transition-all duration-200 active:scale-98"
+                      >
+                        Scan Another
+                      </Button>
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* Tips Section - Only shown when no analysis in progress */}
+            {!analysisMutation.isPending && !analysisResult && (
+              <div className="mt-8 pt-8 border-t border-gray-100">
+                <div className="bg-gradient-to-br from-blue-50 to-indigo-50 rounded-2xl p-6">
+                  <div className="flex items-start space-x-3">
+                    <div className="w-8 h-8 bg-blue-100 rounded-full flex items-center justify-center flex-shrink-0 mt-1">
+                      <Camera size={16} className="text-blue-600" />
+                    </div>
+                    <div>
+                      <h3 className="font-semibold text-blue-900 mb-3">Tips for Best Results</h3>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-sm text-blue-800">
+                        <div className="flex items-center space-x-2">
+                          <div className="w-1.5 h-1.5 bg-blue-400 rounded-full"></div>
+                          <span>Good, even lighting</span>
+                        </div>
+                        <div className="flex items-center space-x-2">
+                          <div className="w-1.5 h-1.5 bg-blue-400 rounded-full"></div>
+                          <span>Card flat and straight</span>
+                        </div>
+                        <div className="flex items-center space-x-2">
+                          <div className="w-1.5 h-1.5 bg-blue-400 rounded-full"></div>
+                          <span>Avoid shadows and glare</span>
+                        </div>
+                        <div className="flex items-center space-x-2">
+                          <div className="w-1.5 h-1.5 bg-blue-400 rounded-full"></div>
+                          <span>Include entire card</span>
+                        </div>
+                        <div className="flex items-center space-x-2">
+                          <div className="w-1.5 h-1.5 bg-blue-400 rounded-full"></div>
+                          <span>Clean background</span>
+                        </div>
+                        <div className="flex items-center space-x-2">
+                          <div className="w-1.5 h-1.5 bg-blue-400 rounded-full"></div>
+                          <span>High resolution image</span>
+                        </div>
                       </div>
                     </div>
-                  )}
+                  </div>
                 </div>
               </div>
-            </div>
-          </CardContent>
-        </Card>
-
-
+            )}
+          </div>
+        </div>
       </main>
     </div>
   );

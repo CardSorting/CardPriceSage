@@ -49,6 +49,17 @@
     box-shadow: 0 4px 16px 0 rgba(0, 0, 0, 0.04), 0 4px 32px 0 rgba(0, 0, 0, 0.04);
   }
 
+  /* Apple-style button interactions */
+  .active\:scale-98:active {
+    transform: scale(0.98);
+  }
+
+  /* Enhanced backdrop blur */
+  .backdrop-blur-apple {
+    backdrop-filter: blur(20px) saturate(180%);
+    -webkit-backdrop-filter: blur(20px) saturate(180%);
+  }
+
   /* Premium grid patterns for backgrounds */
   .bg-grid-slate-100 {
     background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' width='32' height='32' fill='none' stroke='rgb(241 245 249 / 0.5)'%3e%3cpath d='m0 .5h32m-32 8h32m-32 8h32m-32 8h32'/%3e%3cpath d='m.5 0v32m8-32v32m8-32v32m8-32v32'/%3e%3c/svg%3e");
