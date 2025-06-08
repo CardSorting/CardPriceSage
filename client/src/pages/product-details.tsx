@@ -28,6 +28,7 @@ import {
   Eye,
   ChevronDown,
   ChevronUp,
+  ShieldCheck,
   Globe,
   CreditCard,
   Lock,
