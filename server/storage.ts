@@ -632,6 +632,7 @@ export class DatabaseStorage implements IStorage {
         condition: userCards.condition,
         price: userCards.salePrice,
         quantity: cartItems.quantity,
+        availableQuantity: userCards.quantity, // Available inventory
         cardImage: sql<string>`case when ${userCards.cardImage} is not null then 'has_image' else null end`,
         sellerId: userCards.userId,
         sellerName: sql<string>`coalesce(${users.firstName} || ' ' || ${users.lastName}, 'Unknown Seller')`,
@@ -652,6 +653,7 @@ export class DatabaseStorage implements IStorage {
         game: item.game || 'Unknown',
         condition: item.condition || 'Unknown',
         price: (item.price || 0) / 100, // Convert from cents to dollars
+        availableQuantity: item.availableQuantity || 1, // Available inventory
       })),
       total: total / 100, // Convert from cents to dollars
       itemCount,
@@ -692,6 +694,29 @@ export class DatabaseStorage implements IStorage {
   }
 
   async updateCartItem(userId: string, itemId: number, quantity: number) {
+    // First, get the cart item to find the card
+    const cartItem = await db
+      .select({
+        id: cartItems.id,
+        cardId: cartItems.cardId,
+        availableQuantity: userCards.quantity
+      })
+      .from(cartItems)
+      .innerJoin(userCards, eq(cartItems.cardId, userCards.id))
+      .where(and(eq(cartItems.id, itemId), eq(cartItems.userId, userId)))
+      .limit(1);
+
+    if (cartItem.length === 0) {
+      throw new Error("Cart item not found");
+    }
+
+    const availableQuantity = cartItem[0].availableQuantity;
+    
+    // Validate quantity doesn't exceed available inventory
+    if (quantity > availableQuantity) {
+      throw new Error(`Only ${availableQuantity} items available`);
+    }
+
     const [updatedItem] = await db
       .update(cartItems)
       .set({ 

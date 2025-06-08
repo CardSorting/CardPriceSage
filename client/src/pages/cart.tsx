@@ -17,6 +17,7 @@ interface CartItem {
   condition: string;
   price: number;
   quantity: number;
+  availableQuantity: number;
   cardImage?: string;
   sellerId: string;
   sellerName: string;
@@ -97,10 +98,9 @@ export default function Cart() {
 
   const handleSaveForLater = (itemId: number) => {
     setSavedItems(prev => [...prev, itemId]);
-    removeItemMutation.mutate(itemId);
     toast({
-      title: "Saved for later",
-      description: "Item moved to your saved items",
+      title: "Added to wishlist",
+      description: "Item saved to your wishlist for later",
     });
   };
 
@@ -326,13 +326,15 @@ export default function Cart() {
                                 variant="ghost"
                                 size="sm"
                                 onClick={() => handleUpdateQuantity(item.id, item.quantity + 1)}
-                                disabled={updateQuantityMutation.isPending}
+                                disabled={updateQuantityMutation.isPending || item.quantity >= item.availableQuantity}
                                 className="h-8 w-8 p-0 rounded-none hover:bg-gray-100"
                               >
                                 <Plus className="w-3 h-3" />
                               </Button>
                             </div>
-                            <span className="text-sm text-gray-500">Qty</span>
+                            <span className="text-sm text-gray-500">
+                              Qty ({item.availableQuantity} available)
+                            </span>
                           </div>
 
                           {/* Action Buttons */}
@@ -344,7 +346,7 @@ export default function Cart() {
                               className="text-gray-600 hover:text-red-500 flex items-center gap-1"
                             >
                               <Heart className="w-4 h-4" />
-                              <span className="text-sm">Save for later</span>
+                              <span className="text-sm">Add to wishlist</span>
                             </Button>
                           </div>
                         </div>
