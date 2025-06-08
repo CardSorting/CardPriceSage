@@ -60,24 +60,32 @@ export class ProductionCache {
   }
 
   async set(key: string, value: any, ttlSeconds: number = 300): Promise<void> {
-    try {
-      await this.redis.setex(key, ttlSeconds, JSON.stringify(value));
-    } catch (error) {
-      // Fallback to memory cache
-      this.fallbackCache.set(key, {
-        data: value,
-        expires: Date.now() + (ttlSeconds * 1000)
-      });
-      
-      // Cleanup old entries
-      if (this.fallbackCache.size > 1000) {
-        const now = Date.now();
-        for (const [k, v] of this.fallbackCache.entries()) {
-          if (v.expires <= now) {
-            this.fallbackCache.delete(k);
-          }
+    // Use Redis if available, otherwise fallback to memory cache
+    if (this.redis) {
+      try {
+        await this.redis.setex(key, ttlSeconds, JSON.stringify(value));
+        return;
+      } catch (error) {
+        // Silent fallback to memory cache
+      }
+    }
+
+    // Fallback to memory cache
+    this.fallbackCache.set(key, {
+      data: value,
+      expires: Date.now() + (ttlSeconds * 1000)
+    });
+    
+    // Aggressive cleanup for performance
+    if (this.fallbackCache.size > 500) {
+      const now = Date.now();
+      const keysToDelete: string[] = [];
+      for (const [k, v] of this.fallbackCache.entries()) {
+        if (v.expires <= now) {
+          keysToDelete.push(k);
         }
       }
+      keysToDelete.forEach(k => this.fallbackCache.delete(k));
     }
   }
 
