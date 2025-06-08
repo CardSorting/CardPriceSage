@@ -492,10 +492,6 @@ export default function ProductDetails() {
                       <Heart className={`h-5 w-5 ${isWishlisted ? 'fill-red-500 text-red-500' : 'text-gray-600'}`} />
                       <span className="font-medium">Save</span>
                     </button>
-                    <button className="flex items-center space-x-2 px-4 py-3 rounded-xl bg-gray-50 hover:bg-gray-100 transition-colors">
-                      <MessageCircle className="h-5 w-5 text-gray-600" />
-                      <span className="font-medium">Ask Seller</span>
-                    </button>
                   </div>
                   <div className="flex items-center space-x-2 text-sm text-gray-500">
                     <TrendingUp className="h-4 w-4" />
@@ -750,23 +746,7 @@ export default function ProductDetails() {
                 Buy Now
               </Button>
               
-              {/* Quick Actions Row */}
-              <div className="grid grid-cols-2 gap-3 pt-2 lg:grid-cols-1 lg:gap-4">
-                <Button 
-                  variant="outline" 
-                  className="py-3 rounded-xl border-gray-200 hover:bg-gray-50 transition-all duration-200 active:scale-95 lg:py-4 lg:text-lg lg:font-semibold"
-                >
-                  <MessageCircle className="h-4 w-4 mr-2 lg:h-5 lg:w-5" />
-                  Ask Seller
-                </Button>
-                <Button 
-                  variant="outline" 
-                  className="py-3 rounded-xl border-gray-200 hover:bg-gray-50 transition-all duration-200 active:scale-95 lg:py-4 lg:text-lg lg:font-semibold"
-                >
-                  <Globe className="h-4 w-4 mr-2 lg:h-5 lg:w-5" />
-                  Make Offer
-                </Button>
-              </div>
+
             </div>
 
             {/* Enhanced Shipping & Security */}
