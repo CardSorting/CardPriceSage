@@ -1,9 +1,10 @@
 import { useState } from 'react';
 import { Link, useLocation } from 'wouter';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { createProductSlug } from '@/../../shared/utils';
 import { useAuth } from '@/hooks/useAuth';
-import { PurchaseFlow } from '@/components/purchase-flow';
+import { useToast } from '@/hooks/use-toast';
+import { apiRequest } from '@/lib/queryClient';
 
 // UI Components
 import { Button } from '@/components/ui/button';
@@ -43,11 +44,30 @@ export default function Home() {
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedGame, setSelectedGame] = useState('all');
   const [sortBy, setSortBy] = useState('newest');
-  const [purchaseFlow, setPurchaseFlow] = useState<{ isOpen: boolean; card: MarketplaceItem | null }>({
-    isOpen: false,
-    card: null
-  });
   const { isAuthenticated, user } = useAuth();
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
+
+  // Add to cart mutation
+  const addToCartMutation = useMutation({
+    mutationFn: async ({ cardId, quantity }: { cardId: number; quantity: number }) => {
+      return apiRequest('POST', '/api/cart', { cardId, quantity });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/cart'] });
+      toast({
+        title: "Added to cart",
+        description: "Item successfully added to your cart",
+      });
+    },
+    onError: (error) => {
+      toast({
+        title: "Error",
+        description: "Failed to add item to cart",
+        variant: "destructive",
+      });
+    },
+  });
 
   const { data: marketplaceItems = [], isLoading } = useQuery<MarketplaceItem[]>({
     queryKey: ['/api/marketplace'],
@@ -607,21 +627,26 @@ export default function Home() {
                             )}
                           </div>
 
-                          {/* Mobile Buy Button */}
+                          {/* Mobile Add to Cart Button */}
                           <div className="mt-3">
                             <Button 
                               className="w-full bg-orange-500 hover:bg-orange-600 text-white rounded-lg py-2 text-sm font-medium"
                               onClick={(e) => {
                                 e.stopPropagation();
                                 if (isAuthenticated) {
-                                  setPurchaseFlow({ isOpen: true, card: item });
+                                  addToCartMutation.mutate({ cardId: item.id, quantity: 1 });
                                 } else {
                                   window.location.href = "/api/login";
                                 }
                               }}
+                              disabled={addToCartMutation.isPending}
                             >
-                              <ShoppingCart className="h-4 w-4 mr-2" />
-                              Buy Now
+                              {addToCartMutation.isPending ? (
+                                <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin mr-2"></div>
+                              ) : (
+                                <ShoppingCart className="h-4 w-4 mr-2" />
+                              )}
+                              {addToCartMutation.isPending ? "Adding..." : "Add to Cart"}
                             </Button>
                           </div>
                         </div>
@@ -704,14 +729,19 @@ export default function Home() {
                             onClick={(e) => {
                               e.stopPropagation();
                               if (isAuthenticated) {
-                                setPurchaseFlow({ isOpen: true, card: item });
+                                addToCartMutation.mutate({ cardId: item.id, quantity: 1 });
                               } else {
                                 window.location.href = "/api/login";
                               }
                             }}
+                            disabled={addToCartMutation.isPending}
                           >
-                            <ShoppingCart className="h-4 w-4 mr-2" />
-                            Buy Now
+                            {addToCartMutation.isPending ? (
+                              <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin mr-2"></div>
+                            ) : (
+                              <ShoppingCart className="h-4 w-4 mr-2" />
+                            )}
+                            {addToCartMutation.isPending ? "Adding..." : "Add to Cart"}
                           </Button>
                         </div>
                       </div>
@@ -834,17 +864,6 @@ export default function Home() {
         </div>
       </footer>
 
-      {/* Purchase Flow Modal */}
-      {purchaseFlow.card && (
-        <PurchaseFlow
-          card={purchaseFlow.card}
-          isOpen={purchaseFlow.isOpen}
-          onClose={() => setPurchaseFlow({ isOpen: false, card: null })}
-          onSuccess={(purchaseId) => {
-            console.log('Purchase successful:', purchaseId);
-          }}
-        />
-      )}
     </div>
   );
 }
