@@ -43,6 +43,11 @@ export default function Home() {
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedGame, setSelectedGame] = useState('all');
   const [sortBy, setSortBy] = useState('newest');
+  const [purchaseFlow, setPurchaseFlow] = useState<{ isOpen: boolean; card: MarketplaceItem | null }>({
+    isOpen: false,
+    card: null
+  });
+  const { isAuthenticated } = useAuth();
 
   const { data: marketplaceItems = [], isLoading } = useQuery<MarketplaceItem[]>({
     queryKey: ['/api/marketplace'],
@@ -458,6 +463,24 @@ export default function Home() {
                               </span>
                             )}
                           </div>
+
+                          {/* Mobile Buy Button */}
+                          <div className="mt-3">
+                            <Button 
+                              className="w-full bg-orange-500 hover:bg-orange-600 text-white rounded-lg py-2 text-sm font-medium"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                if (isAuthenticated) {
+                                  setPurchaseFlow({ isOpen: true, card: item });
+                                } else {
+                                  window.location.href = "/api/login";
+                                }
+                              }}
+                            >
+                              <ShoppingCart className="h-4 w-4 mr-2" />
+                              Buy Now
+                            </Button>
+                          </div>
                         </div>
 
                         {/* Chevron Indicator */}
@@ -537,11 +560,15 @@ export default function Home() {
                             className="w-full bg-orange-500 hover:bg-orange-600 text-white rounded-lg py-3 font-medium"
                             onClick={(e) => {
                               e.stopPropagation();
-                              // Add to cart functionality here
+                              if (isAuthenticated) {
+                                setPurchaseFlow({ isOpen: true, card: item });
+                              } else {
+                                window.location.href = "/api/login";
+                              }
                             }}
                           >
                             <ShoppingCart className="h-4 w-4 mr-2" />
-                            Add to Cart
+                            Buy Now
                           </Button>
                         </div>
                       </div>
@@ -663,6 +690,18 @@ export default function Home() {
           </div>
         </div>
       </footer>
+
+      {/* Purchase Flow Modal */}
+      {purchaseFlow.card && (
+        <PurchaseFlow
+          card={purchaseFlow.card}
+          isOpen={purchaseFlow.isOpen}
+          onClose={() => setPurchaseFlow({ isOpen: false, card: null })}
+          onSuccess={(purchaseId) => {
+            console.log('Purchase successful:', purchaseId);
+          }}
+        />
+      )}
     </div>
   );
 }
