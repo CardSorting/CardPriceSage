@@ -1,7 +1,7 @@
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { useState, useEffect } from "react";
 import { Link } from "wouter";
-import { Trash2, Plus, Minus, ShoppingBag, ArrowLeft, Heart, Shield, Truck, CreditCard, Star, Gift, Clock, Info, ChevronDown, X, Check } from "lucide-react";
+import { Trash2, Plus, Minus, ShoppingBag, ArrowLeft, Heart, Shield, Truck, CreditCard, Star, Clock, Info, ChevronDown, X } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { Button } from "@/components/ui/button";
@@ -31,8 +31,6 @@ interface CartSummary {
 export default function Cart() {
   const { toast } = useToast();
   const [isCheckingOut, setIsCheckingOut] = useState(false);
-  const [promoCode, setPromoCode] = useState("");
-  const [promoApplied, setPromoApplied] = useState(false);
   const [showOrderSummary, setShowOrderSummary] = useState(false);
   const [savedItems, setSavedItems] = useState<number[]>([]);
 
@@ -106,22 +104,6 @@ export default function Cart() {
     });
   };
 
-  const handleApplyPromo = () => {
-    if (promoCode.toLowerCase() === 'welcome10') {
-      setPromoApplied(true);
-      toast({
-        title: "Promo code applied!",
-        description: "You saved 10% on your order",
-      });
-    } else {
-      toast({
-        title: "Invalid promo code",
-        description: "Please check your code and try again",
-        variant: "destructive",
-      });
-    }
-  };
-
   const handleCheckout = () => {
     setIsCheckingOut(true);
     // Redirect to checkout flow
@@ -129,9 +111,8 @@ export default function Cart() {
   };
 
   const subtotal = cart?.total || 0;
-  const promoDiscount = promoApplied ? subtotal * 0.1 : 0;
-  const tax = (subtotal - promoDiscount) * 0.08;
-  const finalTotal = subtotal - promoDiscount + tax;
+  const tax = subtotal * 0.08;
+  const finalTotal = subtotal + tax;
 
   if (isLoading) {
     return (
@@ -255,48 +236,7 @@ export default function Cart() {
               </div>
             </div>
 
-            {/* Promo Code Section */}
-            <div className="bg-white rounded-xl shadow-sm border border-gray-200 mx-4 lg:mx-0 mb-6">
-              <div className="p-4 border-b border-gray-100">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    <Gift className="w-5 h-5 text-green-600" />
-                    <span className="font-medium text-gray-900">Promo Code</span>
-                  </div>
-                  {promoApplied && (
-                    <Badge className="bg-green-100 text-green-800 border-green-200">
-                      <Check className="w-3 h-3 mr-1" />
-                      Applied
-                    </Badge>
-                  )}
-                </div>
-              </div>
-              <div className="p-4">
-                <div className="flex gap-2">
-                  <Input
-                    placeholder="Enter promo code (try: WELCOME10)"
-                    value={promoCode}
-                    onChange={(e) => setPromoCode(e.target.value)}
-                    className="flex-1"
-                    disabled={promoApplied}
-                  />
-                  <Button 
-                    onClick={handleApplyPromo}
-                    variant={promoApplied ? "secondary" : "default"}
-                    disabled={!promoCode || promoApplied}
-                    className="px-6"
-                  >
-                    {promoApplied ? "Applied" : "Apply"}
-                  </Button>
-                </div>
-                {promoApplied && (
-                  <p className="text-sm text-green-600 mt-2 flex items-center gap-1">
-                    <Check className="w-4 h-4" />
-                    You saved ${promoDiscount.toFixed(2)} with WELCOME10
-                  </p>
-                )}
-              </div>
-            </div>
+
 
             {/* Cart Items */}
             <div className="space-y-4 px-4 lg:px-0">
@@ -415,27 +355,7 @@ export default function Cart() {
               ))}
             </div>
 
-            {/* Recommendations Section */}
-            <div className="px-4 lg:px-0 mt-8">
-              <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
-                <h3 className="text-lg font-semibold text-gray-900 mb-4 flex items-center gap-2">
-                  <Star className="w-5 h-5 text-yellow-400 fill-current" />
-                  Recommended for you
-                </h3>
-                <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-                  {[...Array(4)].map((_, i) => (
-                    <div key={i} className="group cursor-pointer">
-                      <div className="bg-gradient-to-br from-purple-50 to-pink-100 rounded-lg aspect-[3/4] mb-2 flex items-center justify-center border border-gray-200 group-hover:shadow-md transition-shadow">
-                        <span className="text-2xl">🃏</span>
-                      </div>
-                      <p className="text-sm font-medium text-gray-900 mb-1 truncate">Similar Card {i + 1}</p>
-                      <p className="text-xs text-gray-500 mb-1 truncate">Magic Set</p>
-                      <p className="text-sm font-bold text-gray-900">${(12.99 + i * 2).toFixed(2)}</p>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            </div>
+
           </div>
 
           {/* Order Summary - Right Column */}
@@ -467,13 +387,6 @@ export default function Cart() {
                         <span className="text-gray-600">Subtotal ({cart.itemCount} items)</span>
                         <span className="font-medium">${subtotal.toFixed(2)}</span>
                       </div>
-                      
-                      {promoApplied && (
-                        <div className="flex justify-between text-sm">
-                          <span className="text-green-600">Promo discount (WELCOME10)</span>
-                          <span className="text-green-600 font-medium">-${promoDiscount.toFixed(2)}</span>
-                        </div>
-                      )}
                       
                       <div className="flex justify-between text-sm">
                         <span className="text-gray-600">Shipping</span>
