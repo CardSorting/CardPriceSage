@@ -160,7 +160,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       // Add to user's collection
       try {
+        console.log(`Adding card to inventory for user ${userId}:`, {
+          name: cardData.name,
+          set: cardData.set,
+          number: cardData.number,
+          condition: cardData.condition,
+          price: priceData.current
+        });
+
         const existingCards = await storage.getUserCards(userId);
+        console.log(`User has ${existingCards.length} existing cards`);
+        
         const existingCard = existingCards.find(card => 
           card.cardName === cardData.name && 
           card.cardNumber === cardData.number &&
@@ -168,36 +178,42 @@ export async function registerRoutes(app: Express): Promise<Server> {
         );
 
         if (existingCard) {
-          // Update existing card quantity
-          await storage.updateUserCard(existingCard.id, {
+          console.log('Updating existing card quantity');
+          const updatedCard = await storage.updateUserCard(existingCard.id, {
             quantity: existingCard.quantity + 1,
             estimatedValue: Math.round(priceData.current * 100), // Convert to cents
             salePrice: Math.round(priceData.current * 100), // Convert to cents
           });
+          console.log('Card updated successfully:', updatedCard);
         } else {
+          console.log('Creating new card entry');
           // Create new card entry
           const userCardData = {
             userId: userId,
             cardName: cardData.name,
-            cardNumber: cardData.number,
+            cardNumber: cardData.number || '',
             condition: cardData.condition,
             quantity: 1,
             estimatedValue: Math.round(priceData.current * 100), // Convert to cents
             forTrade: false,
             forSale: false,
             salePrice: Math.round(priceData.current * 100), // Convert to cents
-            cardImage: base64Image,
+            cardImage: `data:${mimetype};base64,${base64Image}`,
             description: `${cardData.set} - ${cardData.rarity}`,
             personalNotes: `Scanned and added on ${new Date().toLocaleDateString()}`,
-            game: cardData.game || 'Unknown',
-            setName: cardData.set,
-            rarity: cardData.rarity
+            game: cardData.game || 'Pokemon',
+            setName: cardData.set || 'Unknown Set',
+            rarity: cardData.rarity || 'Common'
           };
 
-          await storage.addUserCard(userCardData);
+          console.log('Card data to save:', userCardData);
+          const savedCard = await storage.addUserCard(userCardData);
+          console.log('Card saved successfully:', savedCard);
         }
       } catch (inventoryError) {
         console.error("Failed to add/update card in inventory:", inventoryError);
+        console.error("Error details:", inventoryError.message);
+        console.error("Stack trace:", inventoryError.stack);
       }
 
       const response: AnalysisResponse = {
