@@ -160,100 +160,126 @@ export default function Home() {
           </div>
         </div>
 
-        {/* Desktop Navigation - Amazon-inspired */}
-        <div className="hidden lg:block bg-gray-900 text-white">
-          <div className="max-w-7xl mx-auto px-4">
-            <div className="flex items-center h-14 space-x-4">
-              {/* Logo */}
-              <div className="flex items-center space-x-2 flex-shrink-0">
-                <div className="w-8 h-8 bg-gradient-to-r from-orange-500 to-orange-600 rounded-lg flex items-center justify-center">
-                  <Package className="text-white" size={16} />
+        {/* Desktop Navigation - Amazon-style */}
+        <div className="hidden lg:block">
+          {/* Main Header */}
+          <div className="bg-gray-900 text-white">
+            <div className="max-w-7xl mx-auto px-4">
+              <div className="flex items-center h-16 space-x-4">
+                {/* Logo */}
+                <div className="flex items-center space-x-2 flex-shrink-0 mr-2">
+                  <div className="w-8 h-8 bg-gradient-to-r from-orange-500 to-orange-600 rounded-lg flex items-center justify-center">
+                    <Package className="text-white" size={16} />
+                  </div>
+                  <span className="text-lg font-bold text-white">CardSync</span>
                 </div>
-                <span className="text-lg font-bold text-white">CardSync</span>
-              </div>
 
-              {/* Category Dropdown */}
-              <div className="relative">
-                <select 
-                  value={selectedGame}
-                  onChange={(e) => setSelectedGame(e.target.value)}
-                  className="bg-gray-100 text-gray-900 px-3 py-2 rounded-l-md border-0 text-sm font-medium focus:outline-none focus:ring-1 focus:ring-orange-500 min-w-[120px]"
-                >
-                  <option value="all">All Categories</option>
-                  <option value="Pokemon">Pokémon</option>
-                  <option value="Magic: The Gathering">Magic</option>
-                  <option value="Yu-Gi-Oh!">Yu-Gi-Oh</option>
-                </select>
-              </div>
+                {/* Delivery Location */}
+                <div className="flex items-center text-sm hover:bg-gray-800 px-2 py-1 rounded cursor-pointer">
+                  <div className="mr-2">
+                    <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
+                      <path fillRule="evenodd" d="M5.05 4.05a7 7 0 119.9 9.9L10 18.9l-4.95-4.95a7 7 0 010-9.9zM10 11a2 2 0 100-4 2 2 0 000 4z" clipRule="evenodd" />
+                    </svg>
+                  </div>
+                  <div>
+                    <div className="text-xs text-gray-300">Deliver to</div>
+                    <div className="text-sm font-bold">United States</div>
+                  </div>
+                </div>
 
-              {/* Search Bar - Prominent */}
-              <div className="flex-1 max-w-2xl relative">
-                <Input
-                  placeholder="Search for cards, sets, or collections..."
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  className="w-full py-2 px-4 rounded-r-md border-0 text-gray-900 focus:outline-none focus:ring-2 focus:ring-orange-500"
-                />
-                <Button 
-                  className="absolute right-0 top-0 h-full px-4 bg-orange-500 hover:bg-orange-600 rounded-l-none rounded-r-md border-0"
-                  onClick={() => {/* Handle search */}}
-                >
-                  <Search className="h-4 w-4" />
-                </Button>
-              </div>
+                {/* Search Bar */}
+                <div className="flex-1 max-w-2xl flex">
+                  <select 
+                    value={selectedGame}
+                    onChange={(e) => setSelectedGame(e.target.value)}
+                    className="bg-gray-100 text-gray-900 px-3 py-2 rounded-l-md border-0 text-sm font-medium focus:outline-none min-w-[140px]"
+                  >
+                    <option value="all">All Categories</option>
+                    <option value="Pokemon">Pokémon</option>
+                    <option value="Magic: The Gathering">Magic</option>
+                    <option value="Yu-Gi-Oh!">Yu-Gi-Oh</option>
+                  </select>
+                  <div className="flex-1 relative">
+                    <Input
+                      placeholder="Search CardSync"
+                      value={searchQuery}
+                      onChange={(e) => setSearchQuery(e.target.value)}
+                      className="w-full py-2 px-4 border-0 text-gray-900 focus:outline-none rounded-none"
+                    />
+                    <Button 
+                      className="absolute right-0 top-0 h-full px-4 bg-orange-400 hover:bg-orange-500 rounded-l-none rounded-r-md border-0"
+                      onClick={() => {/* Handle search */}}
+                    >
+                      <Search className="h-4 w-4" />
+                    </Button>
+                  </div>
+                </div>
 
-              {/* User Actions */}
-              <nav className="flex items-center space-x-1 flex-shrink-0">
-                {isAuthenticated ? (
-                  <>
-                    <Link href="/orders">
-                      <Button variant="ghost" className="text-white hover:bg-gray-800 px-3 py-2 text-sm">
-                        <div className="flex flex-col items-center">
-                          <ShoppingCart className="h-4 w-4" />
-                          <span className="text-xs">Orders</span>
-                        </div>
-                      </Button>
-                    </Link>
-                    <Link href="/scanner">
-                      <Button variant="ghost" className="text-white hover:bg-gray-800 px-3 py-2 text-sm">
-                        <div className="flex flex-col items-center">
-                          <Camera className="h-4 w-4" />
-                          <span className="text-xs">Sell</span>
-                        </div>
-                      </Button>
-                    </Link>
-                    <Link href="/manage">
-                      <Button variant="ghost" className="text-white hover:bg-gray-800 px-3 py-2 text-sm">
-                        <div className="flex flex-col items-center">
-                          <Package className="h-4 w-4" />
-                          <span className="text-xs">Store</span>
-                        </div>
-                      </Button>
-                    </Link>
-                  </>
-                ) : (
-                  <>
+                {/* User Actions */}
+                <div className="flex items-center space-x-4 flex-shrink-0">
+                  {/* Account & Lists */}
+                  {isAuthenticated ? (
+                    <div className="text-sm hover:bg-gray-800 px-2 py-1 rounded cursor-pointer">
+                      <div className="text-xs">Hello, {user?.firstName || 'User'}</div>
+                      <div className="font-bold">Account & Lists</div>
+                    </div>
+                  ) : (
                     <Button 
                       variant="ghost" 
-                      className="text-white hover:bg-gray-800 px-3 py-2 text-sm"
+                      className="text-white hover:bg-gray-800 px-2 py-1 text-sm"
                       onClick={() => window.location.href = "/api/login"}
                     >
-                      <div className="flex flex-col items-center">
-                        <User className="h-4 w-4" />
-                        <span className="text-xs">Sign In</span>
+                      <div>
+                        <div className="text-xs">Hello, sign in</div>
+                        <div className="font-bold">Account & Lists</div>
                       </div>
                     </Button>
-                    <Link href="/scanner">
-                      <Button variant="ghost" className="text-white hover:bg-gray-800 px-3 py-2 text-sm">
-                        <div className="flex flex-col items-center">
-                          <Camera className="h-4 w-4" />
-                          <span className="text-xs">Sell</span>
-                        </div>
-                      </Button>
-                    </Link>
-                  </>
-                )}
-              </nav>
+                  )}
+
+                  {/* Returns & Orders */}
+                  <Link href="/orders">
+                    <Button variant="ghost" className="text-white hover:bg-gray-800 px-2 py-1 text-sm">
+                      <div>
+                        <div className="text-xs">Returns</div>
+                        <div className="font-bold">& Orders</div>
+                      </div>
+                    </Button>
+                  </Link>
+
+                  {/* Cart/Store */}
+                  <Link href="/manage">
+                    <Button variant="ghost" className="text-white hover:bg-gray-800 px-3 py-2 text-sm flex items-center">
+                      <Package className="h-6 w-6 mr-1" />
+                      <div className="text-left">
+                        <div className="text-xs">Your</div>
+                        <div className="font-bold">Store</div>
+                      </div>
+                    </Button>
+                  </Link>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Secondary Navigation */}
+          <div className="bg-gray-800 text-white">
+            <div className="max-w-7xl mx-auto px-4">
+              <div className="flex items-center h-10 space-x-6 text-sm">
+                <div className="flex items-center space-x-1 hover:bg-gray-700 px-2 py-1 rounded cursor-pointer">
+                  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" />
+                  </svg>
+                  <span className="font-bold">All</span>
+                </div>
+                
+                <Link href="/scanner" className="hover:bg-gray-700 px-2 py-1 rounded">Sell Cards</Link>
+                <span className="hover:bg-gray-700 px-2 py-1 rounded cursor-pointer">Best Sellers</span>
+                <span className="hover:bg-gray-700 px-2 py-1 rounded cursor-pointer">New Releases</span>
+                <span className="hover:bg-gray-700 px-2 py-1 rounded cursor-pointer">TCG Singles</span>
+                <span className="hover:bg-gray-700 px-2 py-1 rounded cursor-pointer">Sealed Products</span>
+                <span className="hover:bg-gray-700 px-2 py-1 rounded cursor-pointer">Accessories</span>
+                <span className="hover:bg-gray-700 px-2 py-1 rounded cursor-pointer">Gift Cards</span>
+              </div>
             </div>
           </div>
         </div>
