@@ -112,12 +112,32 @@ export default function Home() {
               <span className="text-xl font-bold text-gray-900">CardSync</span>
             </div>
             <div className="flex items-center space-x-1">
-              <Button variant="ghost" size="sm" className="p-3 rounded-full">
-                <ShoppingCart className="h-6 w-6" />
-              </Button>
-              <Button variant="ghost" size="sm" className="p-3 rounded-full">
-                <User className="h-6 w-6" />
-              </Button>
+              {isAuthenticated ? (
+                <>
+                  <Link href="/orders">
+                    <Button variant="ghost" size="sm" className="p-3 rounded-full">
+                      <ShoppingCart className="h-6 w-6" />
+                    </Button>
+                  </Link>
+                  <Button 
+                    variant="ghost" 
+                    size="sm" 
+                    className="p-3 rounded-full"
+                    onClick={() => window.location.href = "/api/logout"}
+                  >
+                    <User className="h-6 w-6" />
+                  </Button>
+                </>
+              ) : (
+                <Button 
+                  variant="ghost" 
+                  size="sm" 
+                  className="p-3 rounded-full"
+                  onClick={() => window.location.href = "/api/login"}
+                >
+                  <User className="h-6 w-6" />
+                </Button>
+              )}
             </div>
           </div>
           <div className="mt-3 mb-2">
@@ -175,17 +195,46 @@ export default function Home() {
                     className="pl-12 pr-4 py-3 w-80 bg-gray-100 border-0 rounded-2xl focus:bg-white focus:ring-2 focus:ring-blue-500"
                   />
                 </div>
-                <Link href="/scanner">
-                  <Button variant="outline" className="rounded-full px-6 py-3">
-                    <Camera className="h-4 w-4 mr-2" />
-                    Sell
-                  </Button>
-                </Link>
-                <Link href="/manage">
-                  <Button className="rounded-full bg-blue-600 hover:bg-blue-700 px-6 py-3">
-                    Dashboard
-                  </Button>
-                </Link>
+                
+                {/* Navigation Links */}
+                <nav className="flex items-center space-x-2">
+                  {isAuthenticated ? (
+                    <>
+                      <Link href="/orders">
+                        <Button variant="ghost" className="rounded-full px-4 py-2 text-gray-700 hover:text-gray-900">
+                          Orders
+                        </Button>
+                      </Link>
+                      <Link href="/scanner">
+                        <Button variant="outline" className="rounded-full px-6 py-3">
+                          <Camera className="h-4 w-4 mr-2" />
+                          Sell
+                        </Button>
+                      </Link>
+                      <Link href="/manage">
+                        <Button className="rounded-full bg-blue-600 hover:bg-blue-700 px-6 py-3">
+                          Dashboard
+                        </Button>
+                      </Link>
+                    </>
+                  ) : (
+                    <>
+                      <Button 
+                        variant="ghost" 
+                        className="rounded-full px-4 py-2 text-gray-700 hover:text-gray-900"
+                        onClick={() => window.location.href = "/api/login"}
+                      >
+                        Sign In
+                      </Button>
+                      <Link href="/scanner">
+                        <Button variant="outline" className="rounded-full px-6 py-3">
+                          <Camera className="h-4 w-4 mr-2" />
+                          Sell
+                        </Button>
+                      </Link>
+                    </>
+                  )}
+                </nav>
               </div>
             </div>
           </div>
