@@ -804,6 +804,31 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Add to cart endpoint (used by frontend)
+  app.post("/api/cart", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const { cardId, quantity = 1 } = req.body;
+
+      // Check if card exists and is for sale
+      const card = await storage.getMarketplaceCard(cardId);
+      if (!card || !card.forSale) {
+        return res.status(404).json({ error: "Card not available for purchase" });
+      }
+
+      // Check if buyer is not the seller
+      if (card.userId === userId) {
+        return res.status(400).json({ error: "Cannot add your own card to cart" });
+      }
+
+      const cartItem = await storage.addToCart(userId, cardId, quantity);
+      res.json(cartItem);
+    } catch (error: any) {
+      console.error("Add to cart error:", error);
+      res.status(500).json({ error: "Failed to add item to cart" });
+    }
+  });
+
   app.post("/api/cart/items", isAuthenticated, async (req: any, res) => {
     try {
       const userId = req.user.claims.sub;
