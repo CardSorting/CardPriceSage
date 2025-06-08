@@ -182,7 +182,7 @@ export default function Cart() {
     );
   }
 
-  if (!cart || cart.items.length === 0) {
+  if (!cart || (cart.items.length === 0 && savedItems.length === 0)) {
     return (
       <div className="min-h-screen bg-gray-50">
         {/* Mobile Header */}
@@ -277,7 +277,22 @@ export default function Cart() {
 
             {/* Cart Items */}
             <div className="space-y-4 px-4 lg:px-0">
-              {cart.items.map((item) => (
+              {cart.items.length === 0 ? (
+                <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-8 text-center">
+                  <div className="w-16 h-16 bg-gray-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                    <ShoppingBag className="w-8 h-8 text-gray-400" />
+                  </div>
+                  <h3 className="text-lg font-semibold text-gray-900 mb-2">Your cart is empty</h3>
+                  <p className="text-gray-500 mb-4">Add items to your cart to continue shopping</p>
+                  <Link 
+                    href="/" 
+                    className="inline-flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white px-6 py-3 rounded-lg font-medium transition-colors"
+                  >
+                    Continue Shopping
+                  </Link>
+                </div>
+              ) : (
+                cart.items.map((item) => (
                 <div key={item.id} className="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden hover:shadow-md transition-shadow">
                   <div className="p-6">
                     <div className="flex gap-4">
@@ -391,7 +406,8 @@ export default function Cart() {
                     </div>
                   </div>
                 </div>
-              ))}
+                ))
+              )}
             </div>
 
             {/* Saved for Later Section */}
