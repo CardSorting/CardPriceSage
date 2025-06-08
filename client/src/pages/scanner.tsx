@@ -26,6 +26,7 @@ export default function Scanner() {
   const [analysisResult, setAnalysisResult] = useState<AnalysisResponse | null>(null);
   const { toast } = useToast();
   const { user } = useAuth();
+  const queryClient = useQueryClient();
 
   // Card analysis mutation
   const analysisMutation = useMutation({
@@ -43,6 +44,43 @@ export default function Scanner() {
       toast({
         title: "Analysis Failed",
         description: "Could not analyze the card. Please try again.",
+        variant: "destructive",
+      });
+    },
+  });
+
+  // Add to collection mutation
+  const addToCollectionMutation = useMutation({
+    mutationFn: async (analysisId: number) => {
+      const response = await fetch('/api/collections/add-from-analysis', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ analysisId }),
+        credentials: 'include'
+      });
+      
+      if (!response.ok) {
+        throw new Error('Failed to add card to collection');
+      }
+      
+      return response.json();
+    },
+    onSuccess: (data) => {
+      toast({
+        title: "Card Added to Collection",
+        description: `${analysisResult?.card.name} added to your collection`,
+      });
+      // Invalidate cache to refresh collection data
+      queryClient.invalidateQueries({ queryKey: ['/api/cards'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/marketplace'] });
+      handleReset();
+    },
+    onError: (error) => {
+      toast({
+        title: "Failed to Add Card",
+        description: "Could not add the card to your collection. Please try again.",
         variant: "destructive",
       });
     },
@@ -72,16 +110,10 @@ export default function Scanner() {
     analysisMutation.mutate(selectedFile);
   };
 
-  const handleAddToInventory = () => {
-    if (!analysisResult) return;
+  const handleAddToCollection = () => {
+    if (!analysisResult?.analysisId) return;
     
-    toast({
-      title: "Card Added to Inventory",
-      description: `${analysisResult.card.name} added to your store inventory`,
-    });
-    
-    // Reset for next card
-    handleReset();
+    addToCollectionMutation.mutate(analysisResult.analysisId);
   };
 
   const handleReset = () => {
@@ -170,14 +202,26 @@ export default function Scanner() {
                         onReset={handleReset}
                       />
                       
-                      <Button 
-                        variant="outline" 
-                        onClick={handleReset}
-                        className="w-full"
-                        size="lg"
-                      >
-                        Scan Another Card
-                      </Button>
+                      <div className="space-y-3">
+                        <Button 
+                          onClick={handleAddToCollection}
+                          className="w-full bg-gradient-to-r from-green-600 to-emerald-600 hover:from-green-700 hover:to-emerald-700"
+                          size="lg"
+                          disabled={addToCollectionMutation.isPending}
+                        >
+                          <Plus className="mr-2" size={20} />
+                          {addToCollectionMutation.isPending ? 'Adding...' : 'Add to Collection'}
+                        </Button>
+                        
+                        <Button 
+                          variant="outline" 
+                          onClick={handleReset}
+                          className="w-full"
+                          size="lg"
+                        >
+                          Scan Another Card
+                        </Button>
+                      </div>
                     </div>
                   )}
                 </div>

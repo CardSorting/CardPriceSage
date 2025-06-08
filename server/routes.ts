@@ -208,6 +208,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(404).json({ error: "Analysis not found" });
       }
 
+      // Validate required fields
+      if (!analysis.cardName) {
+        return res.status(400).json({ error: "Card name is required" });
+      }
+
       // Check if card already exists in user's collection
       const userCards = await storage.getUserCards(userId);
       const existingCard = userCards.find(card => 
