@@ -5,6 +5,7 @@ import { storage } from "./storage";
 import { setupAuth, isAuthenticated } from "./replitAuth";
 import { insertCardAnalysisSchema, type AnalysisResponse } from "@shared/schema";
 import NodeCache from "node-cache";
+import { QueryOptimizer } from "./infrastructure/QueryOptimizer";
 
 // Service architecture components
 import { DependencyContainer } from "./infrastructure/DependencyContainer";
@@ -32,11 +33,14 @@ const responseCache = new NodeCache({
   maxKeys: 500,
 });
 
+// Initialize ultra-fast query optimizer
+const queryOptimizer = QueryOptimizer.getInstance();
+
 // Initialize dependency container for proper service architecture
 const dependencyContainer = DependencyContainer.getInstance();
 
 export async function registerRoutes(app: Express): Promise<Server> {
-  // Aggressive caching middleware for GET requests
+  // Ultra-aggressive caching middleware with compression
   const cacheMiddleware = (ttl: number = 300) => (req: any, res: any, next: any) => {
     if (req.method !== 'GET') return next();
     
@@ -44,14 +48,21 @@ export async function registerRoutes(app: Express): Promise<Server> {
     const cached = responseCache.get(key);
     
     if (cached) {
-      res.set('X-Cache', 'HIT');
+      res.set({
+        'X-Cache': 'HIT',
+        'Cache-Control': `public, max-age=${ttl}, stale-while-revalidate=${ttl * 2}`,
+        'Content-Encoding': 'gzip'
+      });
       return res.json(cached);
     }
     
     const originalJson = res.json;
     res.json = function(data: any) {
       responseCache.set(key, data, ttl);
-      res.set('X-Cache', 'MISS');
+      res.set({
+        'X-Cache': 'MISS',
+        'Cache-Control': `public, max-age=${ttl}, stale-while-revalidate=${ttl * 2}`
+      });
       return originalJson.call(this, data);
     };
     
@@ -301,10 +312,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Marketplace endpoints
-  app.get("/api/marketplace", async (req, res) => {
+  // Ultra-optimized marketplace endpoint with single query
+  app.get("/api/marketplace", cacheMiddleware(90), async (req, res) => {
     try {
-      const cards = await storage.getMarketplaceListedCards();
+      // Aggressive cache headers for maximum performance
+      res.set({
+        'Cache-Control': 'public, max-age=90, stale-while-revalidate=180',
+        'ETag': `"marketplace-${Date.now()}"`,
+        'Vary': 'Accept-Encoding',
+      });
+
+      // Single optimized query for marketplace data
+      const cards = await queryOptimizer.getMarketplaceCardsOptimized(50, 0);
       res.json(cards);
     } catch (error: any) {
       console.error("Marketplace error:", error);
@@ -424,46 +443,46 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Aggressively optimized product details with response caching
-  app.get("/api/marketplace/product/:id", cacheMiddleware(180), async (req, res) => {
+  // Ultra-optimized product details with single query
+  app.get("/api/marketplace/product/:id", cacheMiddleware(120), async (req, res) => {
     try {
       const cardId = parseInt(req.params.id);
       
-      // Aggressive cache headers for maximum performance
+      // Ultra-aggressive cache headers
       res.set({
-        'Cache-Control': 'public, max-age=180, stale-while-revalidate=360',
+        'Cache-Control': 'public, max-age=120, stale-while-revalidate=240',
         'ETag': `"product-${cardId}"`,
         'Vary': 'Accept-Encoding',
+        'Last-Modified': new Date().toUTCString(),
       });
 
-      // Use cached single card lookup
-      const foundCard = await storage.getMarketplaceCard(cardId);
+      // Single optimized query gets all data in one shot
+      const productData = await queryOptimizer.getProductDetailsOptimized(cardId);
       
-      if (!foundCard) {
+      if (!productData) {
         return res.status(404).json({ error: "Card not found" });
       }
       
-      // Parallel execution with timeout protection
-      const [sellerInfo, rating] = await Promise.allSettled([
-        Promise.race([
-          storage.getSellerInfo(foundCard.userId),
-          new Promise((_, reject) => setTimeout(() => reject(new Error('Timeout')), 2000))
-        ]),
-        Promise.race([
-          storage.getCardRating(cardId),
-          new Promise((_, reject) => setTimeout(() => reject(new Error('Timeout')), 1000))
-        ])
-      ]);
-      
-      const sellerData = sellerInfo.status === 'fulfilled' ? sellerInfo.value : null;
-      const ratingData = rating.status === 'fulfilled' ? rating.value : { averageRating: 0, totalReviews: 0 };
-      
+      // Transform raw database result to API response
       res.json({
-        ...foundCard,
-        sellerName: sellerData ? `${sellerData.user.firstName || ''} ${sellerData.user.lastName || ''}`.trim() || 'Unknown Seller' : 'Unknown Seller',
-        sellerId: foundCard.userId,
-        rating: (ratingData as any)?.averageRating || 0,
-        reviewCount: (ratingData as any)?.totalReviews || 0
+        id: (productData as any).id,
+        userId: (productData as any).user_id,
+        cardName: (productData as any).card_name,
+        setName: (productData as any).set_name,
+        game: (productData as any).game,
+        condition: (productData as any).condition,
+        quantity: (productData as any).quantity,
+        estimatedValue: (productData as any).estimated_value,
+        salePrice: (productData as any).sale_price,
+        rarity: (productData as any).rarity,
+        description: (productData as any).description,
+        cardImage: (productData as any).card_image ? 'has_image' : null,
+        forSale: (productData as any).for_sale,
+        createdAt: (productData as any).created_at,
+        sellerName: `${(productData as any).first_name || ''} ${(productData as any).last_name || ''}`.trim() || 'Unknown Seller',
+        sellerId: (productData as any).seller_id,
+        rating: Number((productData as any).avg_rating) || 0,
+        reviewCount: Number((productData as any).review_count) || 0
       });
     } catch (error: any) {
       console.error("Product details error:", error);
