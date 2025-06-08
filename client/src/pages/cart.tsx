@@ -33,11 +33,23 @@ export default function Cart() {
   const { toast } = useToast();
   const [isCheckingOut, setIsCheckingOut] = useState(false);
   const [showOrderSummary, setShowOrderSummary] = useState(false);
-  const [savedItems, setSavedItems] = useState<CartItem[]>([]);
+  const [savedItems, setSavedItems] = useState<CartItem[]>(() => {
+    try {
+      const saved = localStorage.getItem('savedForLater');
+      return saved ? JSON.parse(saved) : [];
+    } catch {
+      return [];
+    }
+  });
 
   const { data: cart, isLoading } = useQuery<CartSummary>({
     queryKey: ["/api/cart"],
   });
+
+  // Persist saved items to localStorage
+  useEffect(() => {
+    localStorage.setItem('savedForLater', JSON.stringify(savedItems));
+  }, [savedItems]);
 
   const updateQuantityMutation = useMutation({
     mutationFn: async ({ itemId, quantity }: { itemId: number; quantity: number }) => {
@@ -241,7 +253,8 @@ export default function Cart() {
         <div className="flex-1">
           <h1 className="text-lg font-semibold text-gray-900">Shopping Cart</h1>
           <p className="text-sm text-gray-500">
-            {cart.itemCount} {cart.itemCount === 1 ? 'item' : 'items'} • Free shipping over $50
+            {cart.itemCount} {cart.itemCount === 1 ? 'item' : 'items'} in cart
+            {savedItems.length > 0 && ` • ${savedItems.length} saved for later`} • Free shipping over $50
           </p>
         </div>
         <Badge variant="secondary" className="bg-green-100 text-green-800 border-green-200">
