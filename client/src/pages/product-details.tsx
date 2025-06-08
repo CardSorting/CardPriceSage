@@ -1029,7 +1029,7 @@ export default function ProductDetails() {
                   </div>
 
                   {/* Only show rating distribution if there are reviews */}
-                  {reviewData?.rating?.totalReviews > 0 && (
+                  {reviewData?.rating && reviewData.rating.totalReviews && reviewData.rating.totalReviews > 0 && (
                     <>
                       <div className="space-y-3">
                         {/* Rating distribution will be calculated from actual reviews */}

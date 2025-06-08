@@ -393,7 +393,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Optimized product details endpoint with single query and caching
+  // Optimized product details endpoint with direct query and caching
   app.get("/api/marketplace/product/:id", async (req, res) => {
     try {
       const cardId = parseInt(req.params.id);
@@ -404,15 +404,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
         'ETag': `"product-${cardId}-${Date.now()}"`,
       });
 
-      // Use optimized single card lookup
-      const allCards = await storage.getAllMarketplaceCards();
-      const foundCard = allCards.find(c => c.id === cardId);
+      // Use direct card lookup to avoid loading all marketplace cards
+      const foundCard = await storage.getMarketplaceCard(cardId);
       
       if (!foundCard) {
         return res.status(404).json({ error: "Card not found" });
       }
       
-      // Parallel execution of seller info and ratings
+      // Parallel execution of seller info and ratings for optimal performance
       const [sellerInfo, rating] = await Promise.all([
         storage.getSellerInfo(foundCard.userId),
         storage.getCardRating(cardId)
