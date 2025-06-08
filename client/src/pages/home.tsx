@@ -393,15 +393,18 @@ export default function Home() {
                         <div className="w-20 h-28 bg-gray-100 rounded-lg flex-shrink-0 relative overflow-hidden shadow-sm">
                           {item.cardImage ? (
                             <img
-                              src={item.cardImage}
+                              src={`/api/cards/${item.id}/image`}
                               alt={item.cardName}
                               className="w-full h-full object-cover group-active:scale-95 transition-transform duration-150"
+                              onError={(e) => {
+                                e.currentTarget.style.display = 'none';
+                                e.currentTarget.nextElementSibling?.classList.remove('hidden');
+                              }}
                             />
-                          ) : (
-                            <div className="w-full h-full flex items-center justify-center">
-                              <Package className="h-6 w-6 text-gray-300" />
-                            </div>
-                          )}
+                          ) : null}
+                          <div className={`w-full h-full flex items-center justify-center ${item.cardImage ? 'hidden' : ''}`}>
+                            <Package className="h-6 w-6 text-gray-300" />
+                          </div>
                           
                           {/* Condition Badge */}
                           {item.condition !== 'Near Mint' && (
@@ -476,15 +479,18 @@ export default function Home() {
                       <div className="h-48 bg-gray-100 relative overflow-hidden">
                         {item.cardImage ? (
                           <img
-                            src={item.cardImage}
+                            src={`/api/cards/${item.id}/image`}
                             alt={item.cardName}
                             className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                            onError={(e) => {
+                              e.currentTarget.style.display = 'none';
+                              e.currentTarget.nextElementSibling?.classList.remove('hidden');
+                            }}
                           />
-                        ) : (
-                          <div className="w-full h-full flex items-center justify-center">
-                            <Package className="h-16 w-16 text-gray-300" />
-                          </div>
-                        )}
+                        ) : null}
+                        <div className={`w-full h-full flex items-center justify-center ${item.cardImage ? 'hidden' : ''}`}>
+                          <Package className="h-16 w-16 text-gray-300" />
+                        </div>
                         
                         {/* Desktop Badges */}
                         <div className="absolute top-3 left-3">
