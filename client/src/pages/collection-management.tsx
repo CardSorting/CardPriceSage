@@ -683,10 +683,10 @@ function ProductsSection(props: ProductsSectionProps) {
                       )}
                     </td>
                     <td className="py-3 text-right">
-                      {formatPrice(card.estimatedValue || 0)}
+                      {formatPrice(card.forSale ? (card.salePrice || card.estimatedValue || 0) : (card.estimatedValue || 0))}
                     </td>
                     <td className="py-3 text-right font-medium">
-                      {formatPrice((card.estimatedValue || 0) * card.quantity)}
+                      {formatPrice((card.forSale ? (card.salePrice || card.estimatedValue || 0) : (card.estimatedValue || 0)) * card.quantity)}
                     </td>
                     <td className="py-3">
                       {card.forSale ? (
