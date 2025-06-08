@@ -162,16 +162,63 @@ export default function Home() {
 
         {/* Desktop Navigation */}
         <div className="hidden lg:block">
-          <div className="max-w-7xl mx-auto px-8 py-4">
-            <div className="flex items-center justify-between">
+          <div className="max-w-7xl mx-auto px-6">
+            {/* Top Row - Branding and User Actions */}
+            <div className="flex items-center justify-between py-3 border-b border-gray-100">
               <div className="flex items-center space-x-2">
-                <div className="w-10 h-10 bg-gradient-to-r from-blue-600 to-purple-600 rounded-xl flex items-center justify-center">
-                  <Package className="text-white" size={20} />
+                <div className="w-9 h-9 bg-gradient-to-r from-blue-600 to-purple-600 rounded-xl flex items-center justify-center">
+                  <Package className="text-white" size={18} />
                 </div>
-                <span className="text-2xl font-bold text-gray-900">CardSync</span>
+                <span className="text-xl font-bold text-gray-900">CardSync</span>
               </div>
+              
+              {/* User Actions - Compact */}
+              <nav className="flex items-center space-x-1">
+                {isAuthenticated ? (
+                  <>
+                    <Link href="/orders">
+                      <Button variant="ghost" size="sm" className="rounded-full px-3 py-2 text-sm">
+                        <ShoppingCart className="h-4 w-4 mr-1" />
+                        Orders
+                      </Button>
+                    </Link>
+                    <Link href="/scanner">
+                      <Button variant="outline" size="sm" className="rounded-full px-3 py-2 text-sm">
+                        <Camera className="h-4 w-4 mr-1" />
+                        Sell
+                      </Button>
+                    </Link>
+                    <Link href="/manage">
+                      <Button size="sm" className="rounded-full bg-blue-600 hover:bg-blue-700 px-3 py-2 text-sm">
+                        <Package className="h-4 w-4 mr-1" />
+                        Store
+                      </Button>
+                    </Link>
+                  </>
+                ) : (
+                  <>
+                    <Button 
+                      variant="ghost" 
+                      size="sm"
+                      className="rounded-full px-3 py-2 text-sm"
+                      onClick={() => window.location.href = "/api/login"}
+                    >
+                      Sign In
+                    </Button>
+                    <Link href="/scanner">
+                      <Button variant="outline" size="sm" className="rounded-full px-3 py-2 text-sm">
+                        <Camera className="h-4 w-4 mr-1" />
+                        Sell
+                      </Button>
+                    </Link>
+                  </>
+                )}
+              </nav>
+            </div>
 
-              <div className="flex items-center space-x-2 bg-gray-50 rounded-full p-1">
+            {/* Bottom Row - Filters and Search */}
+            <div className="flex items-center justify-between py-3">
+              <div className="flex items-center space-x-1 bg-gray-50 rounded-full p-1">
                 {[
                   { key: 'all', label: 'All' },
                   { key: 'Pokemon', label: 'Pokémon' },
@@ -181,7 +228,7 @@ export default function Home() {
                   <button
                     key={key}
                     onClick={() => setSelectedGame(key)}
-                    className={`px-6 py-3 text-sm font-medium rounded-full transition-all duration-200 ${
+                    className={`px-4 py-2 text-sm font-medium rounded-full transition-all duration-200 ${
                       selectedGame === key
                         ? 'bg-white text-blue-600 shadow-sm'
                         : 'text-gray-600 hover:text-gray-900 hover:bg-white/50'
@@ -192,58 +239,14 @@ export default function Home() {
                 ))}
               </div>
 
-              <div className="flex items-center space-x-4">
-                <div className="relative">
-                  <Search className="absolute left-4 top-1/2 transform -translate-y-1/2 text-gray-400 h-5 w-5" />
-                  <Input
-                    placeholder="Search cards..."
-                    value={searchQuery}
-                    onChange={(e) => setSearchQuery(e.target.value)}
-                    className="pl-12 pr-4 py-3 w-80 bg-gray-100 border-0 rounded-2xl focus:bg-white focus:ring-2 focus:ring-blue-500"
-                  />
-                </div>
-                
-                {/* Navigation Links */}
-                <nav className="flex items-center space-x-2">
-                  {isAuthenticated ? (
-                    <>
-                      <Link href="/orders">
-                        <Button variant="ghost" className="rounded-full px-4 py-2 text-gray-700 hover:text-gray-900">
-                          <ShoppingCart className="h-4 w-4 mr-2" />
-                          My Orders
-                        </Button>
-                      </Link>
-                      <Link href="/scanner">
-                        <Button variant="outline" className="rounded-full px-6 py-3">
-                          <Camera className="h-4 w-4 mr-2" />
-                          Sell Cards
-                        </Button>
-                      </Link>
-                      <Link href="/manage">
-                        <Button className="rounded-full bg-blue-600 hover:bg-blue-700 px-6 py-3">
-                          <Package className="h-4 w-4 mr-2" />
-                          My Store
-                        </Button>
-                      </Link>
-                    </>
-                  ) : (
-                    <>
-                      <Button 
-                        variant="ghost" 
-                        className="rounded-full px-4 py-2 text-gray-700 hover:text-gray-900"
-                        onClick={() => window.location.href = "/api/login"}
-                      >
-                        Sign In
-                      </Button>
-                      <Link href="/scanner">
-                        <Button variant="outline" className="rounded-full px-6 py-3">
-                          <Camera className="h-4 w-4 mr-2" />
-                          Sell Cards
-                        </Button>
-                      </Link>
-                    </>
-                  )}
-                </nav>
+              <div className="relative">
+                <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-4 w-4" />
+                <Input
+                  placeholder="Search cards..."
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  className="pl-10 pr-4 py-2 w-64 bg-gray-100 border-0 rounded-full text-sm focus:bg-white focus:ring-2 focus:ring-blue-500"
+                />
               </div>
             </div>
           </div>
