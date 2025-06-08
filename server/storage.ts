@@ -275,19 +275,32 @@ export class DatabaseStorage implements IStorage {
   }
 
   async getMarketplaceCard(cardId: number): Promise<UserCard | undefined> {
-    return this.cacheManager.getOrSet(
-      'query',
-      `marketplace:card:${cardId}`,
-      async () => {
-        const [card] = await db
-          .select()
-          .from(userCards)
-          .where(and(eq(userCards.id, cardId), eq(userCards.forSale, true)))
-          .limit(1);
-        return card;
-      },
-      300000 // 5 minute cache for individual cards
-    );
+    const cacheKey = `marketplace:card:${cardId}`;
+    
+    // Try Redis cache first for production performance
+    const cached = await this.productionCache.get(cacheKey);
+    if (cached) {
+      return cached;
+    }
+
+    const [card] = await db
+      .select()
+      .from(userCards)
+      .where(and(eq(userCards.id, cardId), eq(userCards.forSale, true)))
+      .limit(1);
+
+    if (card) {
+      const optimizedCard = {
+        ...card,
+        cardImage: card.cardImage ? 'has_image' : null
+      } as UserCard;
+      
+      // Cache in Redis for 10 minutes
+      await this.productionCache.set(cacheKey, optimizedCard, 600);
+      return optimizedCard;
+    }
+    
+    return undefined;
   }
 
   async addUserCard(card: InsertUserCard): Promise<UserCard> {

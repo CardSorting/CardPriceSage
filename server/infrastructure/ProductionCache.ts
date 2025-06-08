@@ -6,8 +6,10 @@ export class ProductionCache {
   private fallbackCache: Map<string, { data: any; expires: number }>;
 
   private constructor() {
-    // Initialize Redis with robust configuration
-    // Use Redis URL if available, otherwise fallback to individual params
+    // Fallback in-memory cache for when Redis is unavailable
+    this.fallbackCache = new Map();
+
+    // Only initialize Redis if URL is provided (production environment)
     const redisUrl = process.env.REDIS_URL;
     if (redisUrl) {
       this.redis = new Redis(redisUrl, {
@@ -15,25 +17,20 @@ export class ProductionCache {
         lazyConnect: true,
         commandTimeout: 5000,
       });
+
+      // Error handling
+      this.redis.on('error', (err) => {
+        console.warn('Redis connection error, using memory cache:', err.message);
+      });
+
+      this.redis.on('connect', () => {
+        console.log('Redis cache connected successfully');
+      });
     } else {
-      // Basic configuration for local/fallback
-      this.redis = new Redis(
-        parseInt(process.env.REDIS_PORT || '6379'),
-        process.env.REDIS_HOST || 'localhost'
-      );
+      // Use null to indicate no Redis connection in development
+      this.redis = null as any;
+      console.log('No Redis URL provided, using in-memory cache for development');
     }
-
-    // Fallback in-memory cache for when Redis is unavailable
-    this.fallbackCache = new Map();
-
-    // Error handling
-    this.redis.on('error', (err) => {
-      console.warn('Redis connection error, falling back to memory cache:', err.message);
-    });
-
-    this.redis.on('connect', () => {
-      console.log('Redis cache connected successfully');
-    });
   }
 
   static getInstance(): ProductionCache {
@@ -44,17 +41,22 @@ export class ProductionCache {
   }
 
   async get(key: string): Promise<any> {
-    try {
-      const result = await this.redis.get(key);
-      return result ? JSON.parse(result) : null;
-    } catch (error) {
-      // Fallback to memory cache
-      const cached = this.fallbackCache.get(key);
-      if (cached && cached.expires > Date.now()) {
-        return cached.data;
+    // Use Redis if available, otherwise fallback to memory cache
+    if (this.redis) {
+      try {
+        const result = await this.redis.get(key);
+        return result ? JSON.parse(result) : null;
+      } catch (error) {
+        // Silent fallback to memory cache
       }
-      return null;
     }
+    
+    // Fallback to memory cache
+    const cached = this.fallbackCache.get(key);
+    if (cached && cached.expires > Date.now()) {
+      return cached.data;
+    }
+    return null;
   }
 
   async set(key: string, value: any, ttlSeconds: number = 300): Promise<void> {
