@@ -73,10 +73,13 @@ export default function Home() {
     queryKey: ['/api/marketplace'],
   });
 
-  // Debug logging to see what data we're receiving
-  console.log('Marketplace items received:', marketplaceItems);
-  console.log('Items count:', marketplaceItems.length);
-  console.log('Is loading:', isLoading);
+  // Fetch cart data to show item count
+  const { data: cartData } = useQuery({
+    queryKey: ['/api/cart'],
+    enabled: isAuthenticated,
+  });
+
+  const cartItemCount = cartData?.itemCount || 0;
 
   const filteredItems = marketplaceItems.filter(item => {
     // Ensure item has required properties to prevent runtime errors
@@ -276,7 +279,11 @@ export default function Home() {
                     <Button variant="ghost" className="text-white hover:bg-gray-800 px-3 py-2 text-sm flex items-center">
                       <div className="relative">
                         <ShoppingCart className="h-6 w-6" />
-                        <span className="absolute -top-1 -right-1 bg-orange-500 text-white text-xs rounded-full h-4 w-4 flex items-center justify-center">0</span>
+                        {cartItemCount > 0 && (
+                          <span className="absolute -top-1 -right-1 bg-orange-500 text-white text-xs rounded-full h-4 w-4 flex items-center justify-center">
+                            {cartItemCount}
+                          </span>
+                        )}
                       </div>
                       <div className="text-left ml-1">
                         <div className="font-bold">Cart</div>
