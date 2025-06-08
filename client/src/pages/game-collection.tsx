@@ -44,14 +44,16 @@ interface UserCard {
   userId: string;
   cardName: string;
   setName: string | null;
+  cardNumber: string | null;
   game: string;
   condition: string;
   quantity: number;
   estimatedValue: number | null;
   forSale: boolean;
   salePrice: number | null;
-  notes: string | null;
+  personalNotes: string | null;
   cardImage: string | null;
+  rarity: string | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -70,6 +72,10 @@ const VALID_GAMES = [
 
 // Form schema for card editing
 const cardEditSchema = z.object({
+  cardName: z.string().min(1, "Card name is required"),
+  setName: z.string().min(1, "Set name is required"),
+  cardNumber: z.string().optional(),
+  rarity: z.string().optional(),
   quantity: z.number().min(1, "Quantity must be at least 1"),
   condition: z.string().min(1, "Condition is required"),
   salePrice: z.number().min(0, "Price must be positive").optional(),
@@ -93,16 +99,24 @@ function HorizontalCardRow({ card, onToggleListing, onUpdateCard, onDeleteCard }
   const form = useForm<CardEditForm>({
     resolver: zodResolver(cardEditSchema),
     defaultValues: {
+      cardName: card.cardName,
+      setName: card.setName || '',
+      cardNumber: card.cardNumber || '',
+      rarity: card.rarity || '',
       quantity: card.quantity,
       condition: card.condition,
       salePrice: card.salePrice ? card.salePrice / 100 : (card.estimatedValue ? card.estimatedValue / 100 : undefined),
       forSale: card.forSale,
-      personalNotes: card.notes || '',
+      personalNotes: card.personalNotes || '',
     },
   });
 
   const onSubmit = (data: CardEditForm) => {
     const updates: Partial<UserCard> = {
+      cardName: data.cardName,
+      setName: data.setName,
+      cardNumber: data.cardNumber || null,
+      rarity: data.rarity || null,
       quantity: data.quantity,
       condition: data.condition,
       forSale: data.forSale,
