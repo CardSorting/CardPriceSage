@@ -22,7 +22,7 @@ import {
   type InsertPurchase
 } from "@shared/schema";
 import { db } from "./db";
-import { eq, desc, and, avg, count, sql } from "drizzle-orm";
+import { eq, desc, and, or, avg, count, sql } from "drizzle-orm";
 import { CacheManager } from "./infrastructure/CacheManager";
 import { ProductionCache } from "./infrastructure/ProductionCache";
 import NodeCache from "node-cache";
@@ -61,8 +61,12 @@ export interface IStorage {
   // Purchase operations
   createPurchase(purchase: InsertPurchase): Promise<Purchase>;
   getUserPurchases(userId: string): Promise<Purchase[]>;
+  getBuyerOrders(buyerId: string, status?: string): Promise<Purchase[]>;
+  getSellerOrders(sellerId: string, status?: string): Promise<Purchase[]>;
+  updatePurchaseStatus(purchaseId: number, status: string, updates?: Partial<InsertPurchase>): Promise<Purchase>;
   verifyUserPurchased(userId: string, cardId: number): Promise<boolean>;
   getPurchase(buyerId: string, cardId: number): Promise<Purchase | undefined>;
+  getPurchaseById(purchaseId: number): Promise<Purchase | undefined>;
   
   // Review operations
   getCardReviews(cardId: number): Promise<Review[]>;
@@ -403,7 +407,10 @@ export class DatabaseStorage implements IStorage {
   async createPurchase(purchase: InsertPurchase): Promise<Purchase> {
     const [newPurchase] = await db
       .insert(purchases)
-      .values(purchase)
+      .values({
+        ...purchase,
+        updatedAt: new Date()
+      })
       .returning();
     return newPurchase;
   }
@@ -416,6 +423,45 @@ export class DatabaseStorage implements IStorage {
       .orderBy(desc(purchases.createdAt));
   }
 
+  async getBuyerOrders(buyerId: string, status?: string): Promise<Purchase[]> {
+    const conditions = [eq(purchases.buyerId, buyerId)];
+    if (status) {
+      conditions.push(eq(purchases.status, status));
+    }
+    
+    return await db
+      .select()
+      .from(purchases)
+      .where(and(...conditions))
+      .orderBy(desc(purchases.createdAt));
+  }
+
+  async getSellerOrders(sellerId: string, status?: string): Promise<Purchase[]> {
+    const conditions = [eq(purchases.sellerId, sellerId)];
+    if (status) {
+      conditions.push(eq(purchases.status, status));
+    }
+    
+    return await db
+      .select()
+      .from(purchases)
+      .where(and(...conditions))
+      .orderBy(desc(purchases.createdAt));
+  }
+
+  async updatePurchaseStatus(purchaseId: number, status: string, updates?: Partial<InsertPurchase>): Promise<Purchase> {
+    const [updatedPurchase] = await db
+      .update(purchases)
+      .set({
+        status,
+        updatedAt: new Date(),
+        ...updates
+      })
+      .where(eq(purchases.id, purchaseId))
+      .returning();
+    return updatedPurchase;
+  }
+
   async verifyUserPurchased(userId: string, cardId: number): Promise<boolean> {
     const [purchase] = await db
       .select({ id: purchases.id })
@@ -423,7 +469,11 @@ export class DatabaseStorage implements IStorage {
       .where(and(
         eq(purchases.buyerId, userId),
         eq(purchases.cardId, cardId),
-        eq(purchases.status, 'completed')
+        or(
+          eq(purchases.status, 'delivered'),
+          eq(purchases.status, 'shipped'),
+          eq(purchases.status, 'confirmed')
+        )
       ))
       .limit(1);
     return !!purchase;
@@ -435,10 +485,17 @@ export class DatabaseStorage implements IStorage {
       .from(purchases)
       .where(and(
         eq(purchases.buyerId, buyerId),
-        eq(purchases.cardId, cardId),
-        eq(purchases.status, 'completed')
+        eq(purchases.cardId, cardId)
       ))
       .limit(1);
+    return purchase;
+  }
+
+  async getPurchaseById(purchaseId: number): Promise<Purchase | undefined> {
+    const [purchase] = await db
+      .select()
+      .from(purchases)
+      .where(eq(purchases.id, purchaseId));
     return purchase;
   }
 

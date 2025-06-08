@@ -569,6 +569,129 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Purchase a card
+  app.post("/api/purchases", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const { cardId, quantity = 1, shippingAddress } = req.body;
+
+      // Get the card details
+      const card = await storage.getMarketplaceCard(cardId);
+      if (!card || !card.forSale) {
+        return res.status(404).json({ error: "Card not available for purchase" });
+      }
+
+      // Check if buyer is not the seller
+      if (card.userId === userId) {
+        return res.status(400).json({ error: "Cannot purchase your own card" });
+      }
+
+      // Check if enough quantity is available
+      if (card.quantity < quantity) {
+        return res.status(400).json({ error: "Insufficient quantity available" });
+      }
+
+      const purchasePrice = card.salePrice || 0;
+      
+      const purchaseData = {
+        buyerId: userId,
+        sellerId: card.userId,
+        cardId: cardId,
+        quantity: quantity,
+        purchasePrice: purchasePrice * quantity,
+        shippingAddress: shippingAddress,
+        status: "pending",
+        paymentStatus: "pending"
+      };
+
+      const purchase = await storage.createPurchase(purchaseData);
+
+      // Update card quantity
+      const newQuantity = card.quantity - quantity;
+      const updateData: any = { quantity: newQuantity };
+      
+      // If no quantity left, remove from sale
+      if (newQuantity <= 0) {
+        updateData.forSale = false;
+        updateData.salePrice = null;
+      }
+
+      await storage.updateUserCard(cardId, updateData);
+
+      res.json(purchase);
+    } catch (error: any) {
+      console.error("Purchase creation error:", error);
+      res.status(500).json({ error: "Failed to create purchase" });
+    }
+  });
+
+  // Get buyer's orders
+  app.get("/api/buyer/orders", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const status = req.query.status as string;
+      
+      const orders = await storage.getBuyerOrders(userId, status);
+      res.json(orders);
+    } catch (error: any) {
+      console.error("Buyer orders error:", error);
+      res.status(500).json({ error: "Failed to fetch buyer orders" });
+    }
+  });
+
+  // Get specific order details
+  app.get("/api/orders/:orderId", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const orderId = parseInt(req.params.orderId);
+      
+      const order = await storage.getPurchaseById(orderId);
+      if (!order) {
+        return res.status(404).json({ error: "Order not found" });
+      }
+
+      // Check if user is buyer or seller
+      if (order.buyerId !== userId && order.sellerId !== userId) {
+        return res.status(403).json({ error: "Access denied" });
+      }
+
+      res.json(order);
+    } catch (error: any) {
+      console.error("Order details error:", error);
+      res.status(500).json({ error: "Failed to fetch order details" });
+    }
+  });
+
+  // Update order status (for sellers)
+  app.patch("/api/orders/:orderId/status", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const orderId = parseInt(req.params.orderId);
+      const { status, trackingNumber, estimatedDelivery, notes } = req.body;
+
+      const order = await storage.getPurchaseById(orderId);
+      if (!order) {
+        return res.status(404).json({ error: "Order not found" });
+      }
+
+      // Only seller can update order status
+      if (order.sellerId !== userId) {
+        return res.status(403).json({ error: "Only seller can update order status" });
+      }
+
+      const updates: any = {};
+      if (trackingNumber) updates.trackingNumber = trackingNumber;
+      if (estimatedDelivery) updates.estimatedDelivery = new Date(estimatedDelivery);
+      if (notes) updates.notes = notes;
+
+      const updatedOrder = await storage.updatePurchaseStatus(orderId, status, updates);
+      res.json(updatedOrder);
+    } catch (error: any) {
+      console.error("Order status update error:", error);
+      res.status(500).json({ error: "Failed to update order status" });
+    }
+  });
+
   // Check purchase status for reviews (requires authentication)
   app.get("/api/reviews/:cardId/purchase-status", isAuthenticated, async (req: any, res) => {
     try {

@@ -138,16 +138,32 @@ export const userCards = pgTable("user_cards", {
   };
 });
 
-// Track purchases for review verification
+// Track purchases for review verification and order management
 export const purchases = pgTable("purchases", {
   id: serial("id").primaryKey(),
   buyerId: varchar("buyer_id").notNull().references(() => users.id),
   sellerId: varchar("seller_id").notNull().references(() => users.id),
   cardId: integer("card_id").notNull().references(() => userCards.id),
-  purchasePrice: varchar("purchase_price").notNull(), // Store as string to avoid precision issues
-  status: varchar("status", { length: 50 }).notNull().default("completed"), // completed, pending, cancelled
+  purchasePrice: integer("purchase_price").notNull(), // in cents
+  quantity: integer("quantity").notNull().default(1),
+  status: varchar("status", { length: 50 }).notNull().default("pending"), // pending, confirmed, shipped, delivered, cancelled, refunded
+  paymentStatus: varchar("payment_status", { length: 50 }).notNull().default("pending"), // pending, completed, failed, refunded
   transactionId: varchar("transaction_id", { length: 100 }),
+  trackingNumber: varchar("tracking_number", { length: 100 }),
+  shippingAddress: jsonb("shipping_address").$type<{
+    name: string;
+    address1: string;
+    address2?: string;
+    city: string;
+    state: string;
+    zipCode: string;
+    country: string;
+  }>(),
+  estimatedDelivery: timestamp("estimated_delivery"),
+  deliveredAt: timestamp("delivered_at"),
+  notes: text("notes"),
   createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
 });
 
 // Reviews for marketplace cards
