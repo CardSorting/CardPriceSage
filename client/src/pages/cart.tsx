@@ -289,15 +289,7 @@ export default function Cart() {
                                 <p className="text-sm text-gray-500">${(item.price * item.quantity).toFixed(2)} total</p>
                               )}
                             </div>
-                            <Button
-                              variant="ghost"
-                              size="sm"
-                              onClick={() => removeItemMutation.mutate(item.id)}
-                              disabled={removeItemMutation.isPending}
-                              className="text-gray-400 hover:text-red-500 p-2"
-                            >
-                              <X className="w-4 h-4" />
-                            </Button>
+
                           </div>
                         </div>
 
