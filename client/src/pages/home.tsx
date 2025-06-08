@@ -246,13 +246,25 @@ export default function Home() {
                     </Button>
                   </Link>
 
-                  {/* Cart/Store */}
-                  <Link href="/manage">
+                  {/* Cart */}
+                  <Link href="/cart">
                     <Button variant="ghost" className="text-white hover:bg-gray-800 px-3 py-2 text-sm flex items-center">
-                      <Package className="h-6 w-6 mr-1" />
-                      <div className="text-left">
-                        <div className="text-xs">Your</div>
-                        <div className="font-bold">Store</div>
+                      <div className="relative">
+                        <ShoppingCart className="h-6 w-6" />
+                        <span className="absolute -top-1 -right-1 bg-orange-500 text-white text-xs rounded-full h-4 w-4 flex items-center justify-center">0</span>
+                      </div>
+                      <div className="text-left ml-1">
+                        <div className="font-bold">Cart</div>
+                      </div>
+                    </Button>
+                  </Link>
+
+                  {/* Store */}
+                  <Link href="/manage">
+                    <Button variant="ghost" className="text-white hover:bg-gray-800 px-2 py-2 text-sm">
+                      <div className="text-center">
+                        <Package className="h-5 w-5 mx-auto" />
+                        <div className="text-xs font-bold">Store</div>
                       </div>
                     </Button>
                   </Link>
@@ -269,16 +281,54 @@ export default function Home() {
                   <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" />
                   </svg>
-                  <span className="font-bold">All</span>
+                  <span 
+                    className="font-bold cursor-pointer"
+                    onClick={() => setSelectedGame('all')}
+                  >
+                    All Games
+                  </span>
                 </div>
                 
-                <Link href="/scanner" className="hover:bg-gray-700 px-2 py-1 rounded">Sell Cards</Link>
-                <span className="hover:bg-gray-700 px-2 py-1 rounded cursor-pointer">Best Sellers</span>
-                <span className="hover:bg-gray-700 px-2 py-1 rounded cursor-pointer">New Releases</span>
-                <span className="hover:bg-gray-700 px-2 py-1 rounded cursor-pointer">TCG Singles</span>
-                <span className="hover:bg-gray-700 px-2 py-1 rounded cursor-pointer">Sealed Products</span>
-                <span className="hover:bg-gray-700 px-2 py-1 rounded cursor-pointer">Accessories</span>
-                <span className="hover:bg-gray-700 px-2 py-1 rounded cursor-pointer">Gift Cards</span>
+                <span 
+                  className="hover:bg-gray-700 px-2 py-1 rounded cursor-pointer"
+                  onClick={() => setSelectedGame('Pokemon')}
+                >
+                  Pokémon
+                </span>
+                <span 
+                  className="hover:bg-gray-700 px-2 py-1 rounded cursor-pointer"
+                  onClick={() => setSelectedGame('Magic: The Gathering')}
+                >
+                  Magic: The Gathering
+                </span>
+                <span 
+                  className="hover:bg-gray-700 px-2 py-1 rounded cursor-pointer"
+                  onClick={() => setSelectedGame('Yu-Gi-Oh!')}
+                >
+                  Yu-Gi-Oh!
+                </span>
+                <span 
+                  className="hover:bg-gray-700 px-2 py-1 rounded cursor-pointer"
+                  onClick={() => setSelectedGame('Flesh and Blood')}
+                >
+                  Flesh and Blood
+                </span>
+                <span 
+                  className="hover:bg-gray-700 px-2 py-1 rounded cursor-pointer"
+                  onClick={() => setSelectedGame('Disney Lorcana')}
+                >
+                  Disney Lorcana
+                </span>
+                <span 
+                  className="hover:bg-gray-700 px-2 py-1 rounded cursor-pointer"
+                  onClick={() => setSelectedGame('One Piece')}
+                >
+                  One Piece
+                </span>
+                
+                <div className="ml-auto">
+                  <Link href="/scanner" className="hover:bg-gray-700 px-2 py-1 rounded">Sell Cards</Link>
+                </div>
               </div>
             </div>
           </div>
