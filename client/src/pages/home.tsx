@@ -160,38 +160,74 @@ export default function Home() {
           </div>
         </div>
 
-        {/* Desktop Navigation */}
-        <div className="hidden lg:block">
-          <div className="max-w-7xl mx-auto px-6">
-            {/* Top Row - Branding and User Actions */}
-            <div className="flex items-center justify-between py-3 border-b border-gray-100">
-              <div className="flex items-center space-x-2">
-                <div className="w-9 h-9 bg-gradient-to-r from-blue-600 to-purple-600 rounded-xl flex items-center justify-center">
-                  <Package className="text-white" size={18} />
+        {/* Desktop Navigation - Amazon-inspired */}
+        <div className="hidden lg:block bg-gray-900 text-white">
+          <div className="max-w-7xl mx-auto px-4">
+            <div className="flex items-center h-14 space-x-4">
+              {/* Logo */}
+              <div className="flex items-center space-x-2 flex-shrink-0">
+                <div className="w-8 h-8 bg-gradient-to-r from-orange-500 to-orange-600 rounded-lg flex items-center justify-center">
+                  <Package className="text-white" size={16} />
                 </div>
-                <span className="text-xl font-bold text-gray-900">CardSync</span>
+                <span className="text-lg font-bold text-white">CardSync</span>
               </div>
-              
-              {/* User Actions - Compact */}
-              <nav className="flex items-center space-x-1">
+
+              {/* Category Dropdown */}
+              <div className="relative">
+                <select 
+                  value={selectedGame}
+                  onChange={(e) => setSelectedGame(e.target.value)}
+                  className="bg-gray-100 text-gray-900 px-3 py-2 rounded-l-md border-0 text-sm font-medium focus:outline-none focus:ring-1 focus:ring-orange-500 min-w-[120px]"
+                >
+                  <option value="all">All Categories</option>
+                  <option value="Pokemon">Pokémon</option>
+                  <option value="Magic: The Gathering">Magic</option>
+                  <option value="Yu-Gi-Oh!">Yu-Gi-Oh</option>
+                </select>
+              </div>
+
+              {/* Search Bar - Prominent */}
+              <div className="flex-1 max-w-2xl relative">
+                <Input
+                  placeholder="Search for cards, sets, or collections..."
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  className="w-full py-2 px-4 rounded-r-md border-0 text-gray-900 focus:outline-none focus:ring-2 focus:ring-orange-500"
+                />
+                <Button 
+                  className="absolute right-0 top-0 h-full px-4 bg-orange-500 hover:bg-orange-600 rounded-l-none rounded-r-md border-0"
+                  onClick={() => {/* Handle search */}}
+                >
+                  <Search className="h-4 w-4" />
+                </Button>
+              </div>
+
+              {/* User Actions */}
+              <nav className="flex items-center space-x-1 flex-shrink-0">
                 {isAuthenticated ? (
                   <>
                     <Link href="/orders">
-                      <Button variant="ghost" size="sm" className="rounded-full px-3 py-2 text-sm">
-                        <ShoppingCart className="h-4 w-4 mr-1" />
-                        Orders
+                      <Button variant="ghost" className="text-white hover:bg-gray-800 px-3 py-2 text-sm">
+                        <div className="flex flex-col items-center">
+                          <ShoppingCart className="h-4 w-4" />
+                          <span className="text-xs">Orders</span>
+                        </div>
                       </Button>
                     </Link>
                     <Link href="/scanner">
-                      <Button variant="outline" size="sm" className="rounded-full px-3 py-2 text-sm">
-                        <Camera className="h-4 w-4 mr-1" />
-                        Sell
+                      <Button variant="ghost" className="text-white hover:bg-gray-800 px-3 py-2 text-sm">
+                        <div className="flex flex-col items-center">
+                          <Camera className="h-4 w-4" />
+                          <span className="text-xs">Sell</span>
+                        </div>
                       </Button>
                     </Link>
                     <Link href="/manage">
-                      <Button size="sm" className="rounded-full bg-blue-600 hover:bg-blue-700 px-3 py-2 text-sm">
-                        <Package className="h-4 w-4 mr-1" />
-                        Store
+                      <Button variant="ghost" className="text-white hover:bg-gray-800 px-3 py-2 text-sm">
+                        <div className="flex flex-col items-center">
+                          <Package className="h-4 w-4" />
+                          <span className="text-xs">Store</span>
+                        </div>
                       </Button>
                     </Link>
                   </>
@@ -199,55 +235,25 @@ export default function Home() {
                   <>
                     <Button 
                       variant="ghost" 
-                      size="sm"
-                      className="rounded-full px-3 py-2 text-sm"
+                      className="text-white hover:bg-gray-800 px-3 py-2 text-sm"
                       onClick={() => window.location.href = "/api/login"}
                     >
-                      Sign In
+                      <div className="flex flex-col items-center">
+                        <User className="h-4 w-4" />
+                        <span className="text-xs">Sign In</span>
+                      </div>
                     </Button>
                     <Link href="/scanner">
-                      <Button variant="outline" size="sm" className="rounded-full px-3 py-2 text-sm">
-                        <Camera className="h-4 w-4 mr-1" />
-                        Sell
+                      <Button variant="ghost" className="text-white hover:bg-gray-800 px-3 py-2 text-sm">
+                        <div className="flex flex-col items-center">
+                          <Camera className="h-4 w-4" />
+                          <span className="text-xs">Sell</span>
+                        </div>
                       </Button>
                     </Link>
                   </>
                 )}
               </nav>
-            </div>
-
-            {/* Bottom Row - Filters and Search */}
-            <div className="flex items-center justify-between py-3">
-              <div className="flex items-center space-x-1 bg-gray-50 rounded-full p-1">
-                {[
-                  { key: 'all', label: 'All' },
-                  { key: 'Pokemon', label: 'Pokémon' },
-                  { key: 'Magic: The Gathering', label: 'Magic' },
-                  { key: 'Yu-Gi-Oh!', label: 'Yu-Gi-Oh' }
-                ].map(({ key, label }) => (
-                  <button
-                    key={key}
-                    onClick={() => setSelectedGame(key)}
-                    className={`px-4 py-2 text-sm font-medium rounded-full transition-all duration-200 ${
-                      selectedGame === key
-                        ? 'bg-white text-blue-600 shadow-sm'
-                        : 'text-gray-600 hover:text-gray-900 hover:bg-white/50'
-                    }`}
-                  >
-                    {label}
-                  </button>
-                ))}
-              </div>
-
-              <div className="relative">
-                <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-4 w-4" />
-                <Input
-                  placeholder="Search cards..."
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  className="pl-10 pr-4 py-2 w-64 bg-gray-100 border-0 rounded-full text-sm focus:bg-white focus:ring-2 focus:ring-blue-500"
-                />
-              </div>
             </div>
           </div>
         </div>
