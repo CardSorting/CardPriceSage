@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useLocation } from 'wouter';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '@/hooks/useAuth';
@@ -92,17 +92,19 @@ function SellerDashboard() {
   const getCurrentSection = (): string => {
     const pathSegments = location.split('/');
     const section = pathSegments[2];
-    
-    // If no section or invalid section, redirect to games
-    if (!section || !VALID_SECTIONS.includes(section)) {
-      navigate('/games');
-      return 'games';
-    }
-    
-    return section;
+    return VALID_SECTIONS.includes(section) ? section : 'games';
   };
 
   const activeSection = getCurrentSection();
+
+  // Handle navigation redirect in useEffect to avoid setState during render
+  useEffect(() => {
+    const pathSegments = location.split('/');
+    const section = pathSegments[2];
+    if (!section || !VALID_SECTIONS.includes(section)) {
+      navigate('/games');
+    }
+  }, [location, navigate]);
   const [expandedSections, setExpandedSections] = useState<Set<string>>(new Set(['inventory']));
 
   const handleNavigation = (sectionId: string) => {

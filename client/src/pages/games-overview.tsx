@@ -323,24 +323,29 @@ function GamesOverview() {
 
         {/* Main Content */}
         <div className="flex-1 flex flex-col overflow-hidden">
-          {/* Apple-style Header */}
-          <div className="sticky top-0 z-50 bg-white/80 dark:bg-black/80 backdrop-blur-xl border-b border-gray-200 dark:border-gray-800">
+          {/* Native Mobile Header */}
+          <div className="sticky top-0 z-50 bg-white/95 dark:bg-black/95 backdrop-blur-xl border-b border-gray-200/50 dark:border-gray-800/50 supports-[backdrop-filter]:bg-white/80 supports-[backdrop-filter]:dark:bg-black/80">
             <div className="px-4 sm:px-6 lg:px-8">
-              <div className="flex items-center justify-between h-16">
-                <div className="flex items-center space-x-4">
-                  <Button variant="ghost" size="sm" className="lg:hidden" onClick={() => setSidebarOpen(true)}>
+              <div className="flex items-center justify-between h-14 sm:h-16">
+                <div className="flex items-center space-x-3 sm:space-x-4">
+                  <Button 
+                    variant="ghost" 
+                    size="sm" 
+                    className="lg:hidden -ml-2 w-10 h-10 rounded-full bg-gray-100/80 dark:bg-gray-800/80 hover:bg-gray-200 dark:hover:bg-gray-700 transition-all duration-200 active:scale-95" 
+                    onClick={() => setSidebarOpen(true)}
+                  >
                     <Menu className="h-5 w-5" />
                   </Button>
-                  <h1 className="text-2xl font-semibold text-gray-900 dark:text-white">Collections</h1>
+                  <h1 className="text-xl sm:text-2xl font-bold text-gray-900 dark:text-white">Collections</h1>
                 </div>
-                <div className="flex items-center space-x-3">
+                <div className="flex items-center space-x-2 sm:space-x-3">
                   <div className="relative">
                     <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
                     <Input
                       placeholder="Search games..."
                       value={searchQuery}
                       onChange={(e) => setSearchQuery(e.target.value)}
-                      className="pl-10 w-48 h-9 bg-gray-100 dark:bg-gray-900 border-0 focus:ring-2 focus:ring-blue-500"
+                      className="pl-10 w-36 sm:w-48 h-8 sm:h-9 bg-gray-100/80 dark:bg-gray-900/80 border-0 rounded-full focus:ring-2 focus:ring-blue-500 focus:bg-white dark:focus:bg-gray-800 transition-all duration-200 placeholder:text-gray-500"
                     />
                   </div>
                 </div>
@@ -546,7 +551,7 @@ function AppleStyleGameGrid({ gameStats }: { gameStats: GameStats[] }) {
     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
       {gameStats.map((game, index) => (
         <Link key={game.game} href={`/game/${encodeURIComponent(game.game)}`}>
-          <div className="group relative overflow-hidden bg-white dark:bg-gray-900 rounded-2xl sm:rounded-3xl border border-gray-200/60 dark:border-gray-800/60 hover:border-gray-300 dark:hover:border-gray-700 transition-all duration-500 hover:shadow-2xl hover:shadow-black/10 dark:hover:shadow-black/20 hover:-translate-y-1 cursor-pointer">
+          <div className="group relative overflow-hidden bg-white dark:bg-gray-900 rounded-2xl sm:rounded-3xl border border-gray-200/60 dark:border-gray-800/60 hover:border-gray-300 dark:hover:border-gray-700 transition-all duration-300 hover:shadow-2xl hover:shadow-black/10 dark:hover:shadow-black/20 hover:-translate-y-1 cursor-pointer active:scale-[0.98] active:shadow-lg touch-manipulation">
             {/* Gradient Overlay */}
             <div className="absolute inset-0 bg-gradient-to-br from-transparent via-transparent to-gray-50/50 dark:to-gray-800/50 opacity-0 group-hover:opacity-100 transition-opacity duration-500"></div>
             
