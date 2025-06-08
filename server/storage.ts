@@ -6,6 +6,7 @@ import {
   cardSets,
   reviews,
   purchases,
+  cartItems,
   type User,
   type UpsertUser,
   type CardAnalysis, 
@@ -83,6 +84,29 @@ export interface IStorage {
     reviewCount: number; 
   } | undefined>;
   getSellerCards(sellerId: string): Promise<UserCard[]>;
+
+  // Cart operations
+  getCart(userId: string): Promise<{
+    items: Array<{
+      id: number;
+      cardId: number;
+      cardName: string;
+      setName: string;
+      game: string;
+      condition: string;
+      price: number;
+      quantity: number;
+      cardImage?: string;
+      sellerId: string;
+      sellerName: string;
+    }>;
+    total: number;
+    itemCount: number;
+  }>;
+  addToCart(userId: string, cardId: number, quantity: number): Promise<any>;
+  updateCartItem(userId: string, itemId: number, quantity: number): Promise<any>;
+  removeFromCart(userId: string, itemId: number): Promise<void>;
+  clearCart(userId: string): Promise<void>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -602,6 +626,100 @@ export class DatabaseStorage implements IStorage {
       .from(userCards)
       .where(and(eq(userCards.userId, sellerId), eq(userCards.forSale, true)))
       .orderBy(desc(userCards.createdAt));
+  }
+
+  async getCart(userId: string) {
+    const items = await db
+      .select({
+        id: cartItems.id,
+        cardId: cartItems.cardId,
+        cardName: userCards.cardName,
+        setName: sql<string>`coalesce(${cardSets.name}, ${userCards.setName})`,
+        game: userCards.game,
+        condition: userCards.condition,
+        price: userCards.salePrice,
+        quantity: cartItems.quantity,
+        cardImage: sql<string>`case when ${userCards.cardImage} is not null then 'has_image' else null end`,
+        sellerId: userCards.userId,
+        sellerName: sql<string>`coalesce(${users.firstName} || ' ' || ${users.lastName}, 'Unknown Seller')`,
+      })
+      .from(cartItems)
+      .innerJoin(userCards, eq(cartItems.cardId, userCards.id))
+      .leftJoin(users, eq(userCards.userId, users.id))
+      .leftJoin(cardSets, eq(userCards.cardSetId, cardSets.id))
+      .where(eq(cartItems.userId, userId))
+      .orderBy(desc(cartItems.createdAt));
+
+    const total = items.reduce((sum, item) => sum + (item.price || 0) * item.quantity, 0);
+    const itemCount = items.reduce((sum, item) => sum + item.quantity, 0);
+
+    return {
+      items: items.map(item => ({
+        ...item,
+        game: item.game || 'Unknown',
+        condition: item.condition || 'Unknown',
+        price: (item.price || 0) / 100, // Convert from cents to dollars
+      })),
+      total: total / 100, // Convert from cents to dollars
+      itemCount,
+    };
+  }
+
+  async addToCart(userId: string, cardId: number, quantity: number) {
+    // Check if item already exists in cart
+    const existingItem = await db
+      .select()
+      .from(cartItems)
+      .where(and(eq(cartItems.userId, userId), eq(cartItems.cardId, cardId)))
+      .limit(1);
+
+    if (existingItem.length > 0) {
+      // Update quantity
+      const [updatedItem] = await db
+        .update(cartItems)
+        .set({ 
+          quantity: existingItem[0].quantity + quantity,
+          updatedAt: new Date()
+        })
+        .where(eq(cartItems.id, existingItem[0].id))
+        .returning();
+      return updatedItem;
+    } else {
+      // Add new item
+      const [newItem] = await db
+        .insert(cartItems)
+        .values({
+          userId,
+          cardId,
+          quantity,
+        })
+        .returning();
+      return newItem;
+    }
+  }
+
+  async updateCartItem(userId: string, itemId: number, quantity: number) {
+    const [updatedItem] = await db
+      .update(cartItems)
+      .set({ 
+        quantity,
+        updatedAt: new Date()
+      })
+      .where(and(eq(cartItems.id, itemId), eq(cartItems.userId, userId)))
+      .returning();
+    return updatedItem;
+  }
+
+  async removeFromCart(userId: string, itemId: number): Promise<void> {
+    await db
+      .delete(cartItems)
+      .where(and(eq(cartItems.id, itemId), eq(cartItems.userId, userId)));
+  }
+
+  async clearCart(userId: string): Promise<void> {
+    await db
+      .delete(cartItems)
+      .where(eq(cartItems.userId, userId));
   }
 }
 
