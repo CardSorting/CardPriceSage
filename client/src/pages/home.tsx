@@ -73,6 +73,11 @@ export default function Home() {
     queryKey: ['/api/marketplace'],
   });
 
+  // Debug logging to see what data we're receiving
+  console.log('Marketplace items received:', marketplaceItems);
+  console.log('Items count:', marketplaceItems.length);
+  console.log('Is loading:', isLoading);
+
   const filteredItems = marketplaceItems.filter(item => {
     // Ensure item has required properties to prevent runtime errors
     if (!item || !item.cardName || !item.game) return false;
