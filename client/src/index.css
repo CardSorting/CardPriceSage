@@ -103,6 +103,65 @@
     border: 1px solid rgba(55, 65, 81, 0.3);
   }
 
+  /* Native mobile interactions */
+  .native-tap {
+    -webkit-tap-highlight-color: transparent;
+    -webkit-touch-callout: none;
+    -webkit-user-select: none;
+    user-select: none;
+    touch-action: manipulation;
+  }
+
+  .native-bounce {
+    transition: transform 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+  }
+
+  .native-bounce:active {
+    transform: scale(0.96);
+  }
+
+  /* iOS-style haptic feedback simulation */
+  @keyframes haptic-light {
+    0% { transform: scale(1); }
+    50% { transform: scale(0.98); }
+    100% { transform: scale(1); }
+  }
+
+  .haptic-light {
+    animation: haptic-light 0.1s ease-in-out;
+  }
+
+  /* Pull-to-refresh indicator */
+  @keyframes bounce-gentle {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-4px); }
+  }
+
+  .animate-bounce-gentle {
+    animation: bounce-gentle 1.5s ease-in-out infinite;
+  }
+
+  /* Native scrolling physics */
+  .native-scroll {
+    -webkit-overflow-scrolling: touch;
+    scroll-behavior: smooth;
+  }
+
+  /* Enhanced shadows for depth */
+  .shadow-native {
+    box-shadow: 
+      0 1px 3px 0 rgba(0, 0, 0, 0.1),
+      0 1px 2px -1px rgba(0, 0, 0, 0.1),
+      0 4px 6px -1px rgba(0, 0, 0, 0.05);
+  }
+
+  .shadow-native-lg {
+    box-shadow: 
+      0 4px 6px -1px rgba(0, 0, 0, 0.1),
+      0 2px 4px -1px rgba(0, 0, 0, 0.06),
+      0 10px 15px -3px rgba(0, 0, 0, 0.1);
+  }
+
   .shadow-apple-lg {
     box-shadow: 0 8px 24px 0 rgba(0, 0, 0, 0.06), 0 8px 48px 0 rgba(0, 0, 0, 0.06);
   }

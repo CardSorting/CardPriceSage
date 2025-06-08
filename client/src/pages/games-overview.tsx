@@ -354,8 +354,8 @@ function GamesOverview() {
           </div>
 
           {/* Content Area */}
-          <div className="flex-1 overflow-auto">
-            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+          <div className="flex-1 overflow-auto native-scroll">
+            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-6">
               {/* Hero Stats Section - Inspired by Linear */}
               <div className="mb-12">
                 {/* Main Portfolio Card */}
@@ -476,8 +476,8 @@ function GamesOverview() {
                   </div>
                   
                   <div className="flex items-center space-x-2 sm:space-x-3 overflow-x-auto">
-                    {/* Sort Toggle Group */}
-                    <div className="flex bg-white dark:bg-gray-800 rounded-xl p-1 shadow-sm border border-gray-200 dark:border-gray-700 min-w-fit">
+                    {/* Sort Toggle Group - Native Mobile Style */}
+                    <div className="flex bg-gray-100/80 dark:bg-gray-800/80 rounded-2xl p-1 shadow-sm border border-gray-200/50 dark:border-gray-700/50 min-w-fit backdrop-blur-sm">
                       {[
                         { key: 'value', label: 'Value', icon: DollarSign, color: 'text-green-600' },
                         { key: 'cards', label: 'Cards', icon: Package, color: 'text-blue-600' },
@@ -486,16 +486,16 @@ function GamesOverview() {
                         <button
                           key={key}
                           onClick={() => setSortBy(key as any)}
-                          className={`group relative flex items-center space-x-1.5 sm:space-x-2 px-2.5 sm:px-4 py-2 sm:py-2.5 rounded-lg text-xs sm:text-sm font-medium transition-all duration-200 whitespace-nowrap ${
+                          className={`group relative flex items-center space-x-1.5 sm:space-x-2 px-2.5 sm:px-4 py-2 sm:py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition-all duration-300 whitespace-nowrap touch-manipulation active:scale-95 ${
                             sortBy === key
-                              ? 'bg-gray-50 dark:bg-gray-700 text-gray-900 dark:text-white shadow-sm scale-105'
-                              : 'text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white hover:bg-gray-50 dark:hover:bg-gray-700/50'
+                              ? 'bg-white dark:bg-gray-700 text-gray-900 dark:text-white shadow-lg shadow-black/5 dark:shadow-black/20'
+                              : 'text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white hover:bg-white/50 dark:hover:bg-gray-700/50'
                           }`}
                         >
-                          <Icon className={`h-3 w-3 sm:h-4 sm:w-4 transition-colors ${sortBy === key ? color : ''}`} />
+                          <Icon className={`h-3 w-3 sm:h-4 sm:w-4 transition-all duration-300 ${sortBy === key ? `${color} scale-110` : 'scale-100'}`} />
                           <span>{label}</span>
                           {sortBy === key && (
-                            <div className="absolute inset-0 rounded-lg bg-gradient-to-r from-blue-500/10 to-purple-500/10 dark:from-blue-400/10 dark:to-purple-400/10"></div>
+                            <div className="absolute inset-0 rounded-xl bg-gradient-to-r from-blue-500/5 to-purple-500/5 dark:from-blue-400/5 dark:to-purple-400/5 animate-pulse"></div>
                           )}
                         </button>
                       ))}
@@ -551,7 +551,7 @@ function AppleStyleGameGrid({ gameStats }: { gameStats: GameStats[] }) {
     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
       {gameStats.map((game, index) => (
         <Link key={game.game} href={`/game/${encodeURIComponent(game.game)}`}>
-          <div className="group relative overflow-hidden bg-white dark:bg-gray-900 rounded-2xl sm:rounded-3xl border border-gray-200/60 dark:border-gray-800/60 hover:border-gray-300 dark:hover:border-gray-700 transition-all duration-300 hover:shadow-2xl hover:shadow-black/10 dark:hover:shadow-black/20 hover:-translate-y-1 cursor-pointer active:scale-[0.98] active:shadow-lg touch-manipulation">
+          <div className="group relative overflow-hidden bg-white dark:bg-gray-900 rounded-2xl sm:rounded-3xl border border-gray-200/60 dark:border-gray-800/60 hover:border-gray-300 dark:hover:border-gray-700 transition-all duration-300 hover:shadow-2xl hover:shadow-black/10 dark:hover:shadow-black/20 hover:-translate-y-1 cursor-pointer native-tap native-bounce shadow-native hover:shadow-native-lg">
             {/* Gradient Overlay */}
             <div className="absolute inset-0 bg-gradient-to-br from-transparent via-transparent to-gray-50/50 dark:to-gray-800/50 opacity-0 group-hover:opacity-100 transition-opacity duration-500"></div>
             
@@ -645,8 +645,8 @@ function AppleStyleGameGrid({ gameStats }: { gameStats: GameStats[] }) {
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-0">
                 <div className="flex items-center flex-wrap gap-2">
                   {game.listedCards > 0 && (
-                    <div className="flex items-center space-x-1 sm:space-x-1.5 bg-blue-100 dark:bg-blue-900/30 px-2 sm:px-3 py-1 sm:py-1.5 rounded-full">
-                      <div className="w-1.5 h-1.5 sm:w-2 sm:h-2 bg-blue-500 rounded-full animate-pulse"></div>
+                    <div className="flex items-center space-x-1 sm:space-x-1.5 bg-blue-100 dark:bg-blue-900/30 px-2 sm:px-3 py-1 sm:py-1.5 rounded-full shadow-sm border border-blue-200/50 dark:border-blue-800/50">
+                      <div className="w-1.5 h-1.5 sm:w-2 sm:h-2 bg-blue-500 rounded-full animate-bounce-gentle"></div>
                       <span className="text-xs font-semibold text-blue-700 dark:text-blue-400">
                         <span className="hidden sm:inline">Active </span>Sales
                       </span>
@@ -654,8 +654,8 @@ function AppleStyleGameGrid({ gameStats }: { gameStats: GameStats[] }) {
                   )}
                   
                   {game.lowStockCards > 0 && (
-                    <div className="flex items-center space-x-1 sm:space-x-1.5 bg-orange-100 dark:bg-orange-900/30 px-2 sm:px-3 py-1 sm:py-1.5 rounded-full">
-                      <AlertTriangle className="h-2.5 w-2.5 sm:h-3 sm:w-3 text-orange-600 dark:text-orange-400" />
+                    <div className="flex items-center space-x-1 sm:space-x-1.5 bg-orange-100 dark:bg-orange-900/30 px-2 sm:px-3 py-1 sm:py-1.5 rounded-full shadow-sm border border-orange-200/50 dark:border-orange-800/50">
+                      <AlertTriangle className="h-2.5 w-2.5 sm:h-3 sm:w-3 text-orange-600 dark:text-orange-400 animate-pulse-soft" />
                       <span className="text-xs font-semibold text-orange-700 dark:text-orange-400">
                         {game.lowStockCards} Low<span className="hidden sm:inline"> Stock</span>
                       </span>
