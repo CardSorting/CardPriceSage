@@ -69,7 +69,6 @@ const navigationItems = [
     label: 'Inventory',
     icon: Package,
     children: [
-      { id: 'unsorted', label: 'Unsorted Cards', icon: AlertTriangle },
       { id: 'games', label: 'Game Collections', icon: Package }
     ]
   },

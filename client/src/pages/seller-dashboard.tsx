@@ -50,7 +50,7 @@ interface NavItem {
   children?: NavItem[];
 }
 
-const VALID_SECTIONS = ['unsorted', 'games', 'orders', 'settings'];
+const VALID_SECTIONS = ['games', 'orders', 'settings'];
 
 const navigationItems: NavItem[] = [
   {
@@ -58,7 +58,6 @@ const navigationItems: NavItem[] = [
     label: 'Inventory',
     icon: Package,
     children: [
-      { id: 'unsorted', label: 'Unsorted Cards', icon: AlertTriangle },
       { id: 'games', label: 'Game Collections', icon: Package }
     ]
   },
@@ -426,8 +425,6 @@ function renderSectionContent(
   }
 
   switch (activeSection) {
-    case 'unsorted':
-      return <UnsortedCardsContent cards={userCards} viewMode={viewMode} onToggleListing={handleQuickToggleListing} />;
     case 'games':
       return <GamesRedirectContent />;
     case 'orders':
@@ -435,42 +432,10 @@ function renderSectionContent(
     case 'settings':
       return <SettingsContent />;
     default:
-      return <UnsortedCardsContent cards={userCards} viewMode={viewMode} onToggleListing={handleQuickToggleListing} />;
+      return <GamesRedirectContent />;
   }
 }
 
-function UnsortedCardsContent({ 
-  cards, 
-  viewMode, 
-  onToggleListing 
-}: { 
-  cards: UserCard[]; 
-  viewMode: 'grid' | 'list'; 
-  onToggleListing: (cardId: number) => void;
-}) {
-  const unsortedCards = cards.filter(card => !card.game || card.game === '' || card.game === 'Unknown');
-
-  if (unsortedCards.length === 0) {
-    return (
-      <div className="text-center py-12">
-        <AlertTriangle className="h-12 w-12 text-gray-400 mx-auto mb-4" />
-        <h3 className="text-lg font-medium text-gray-900 dark:text-gray-100 mb-2">No Unsorted Cards</h3>
-        <p className="text-gray-500">All your cards have been properly categorized.</p>
-      </div>
-    );
-  }
-
-  return (
-    <div className="space-y-4">
-      <div className="flex justify-between items-center">
-        <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-100">
-          Unsorted Cards ({unsortedCards.length})
-        </h2>
-      </div>
-      <CardGrid cards={unsortedCards} viewMode={viewMode} onToggleListing={onToggleListing} />
-    </div>
-  );
-}
 
 function GamesRedirectContent() {
   return (
@@ -650,7 +615,6 @@ function CardGrid({
 
 function getSectionTitle(section: string): string {
   const titles: Record<string, string> = {
-    unsorted: 'Unsorted Cards',
     games: 'Game Collections',
     listings: 'Active Listings',
     orders: 'Orders',
