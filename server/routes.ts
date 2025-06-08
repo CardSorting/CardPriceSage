@@ -329,9 +329,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(404).json({ error: "Image not found" });
       }
 
-      // Parse data URL to extract MIME type and base64 data
-      const [header, base64Data] = imageData.split(',');
-      const mimeType = header.match(/data:([^;]+)/)?.[1] || 'image/jpeg';
+      let base64Data;
+      let mimeType = 'image/jpeg';
+
+      // Check if it's a data URL format
+      if (imageData.startsWith('data:')) {
+        const [header, data] = imageData.split(',');
+        mimeType = header.match(/data:([^;]+)/)?.[1] || 'image/jpeg';
+        base64Data = data;
+      } else {
+        // Raw base64 data
+        base64Data = imageData;
+      }
       
       // Convert base64 to buffer
       const buffer = Buffer.from(base64Data, 'base64');
