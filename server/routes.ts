@@ -411,6 +411,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const seller = await storage.getUser(product.userId);
       const enhancedProduct = {
         ...product,
+        cardImage: product.cardImage && product.cardImage !== 'null' ? `/api/images/card/${product.id}` : null,
+        originalImage: product.originalImage && product.originalImage !== 'null' ? `/api/images/card/${product.id}` : null,
         sellerName: seller ? `${seller.firstName} ${seller.lastName}` : 'Unknown Seller',
         sellerId: product.userId
       };
@@ -503,15 +505,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
         imageBuffer = imageData;
       }
       
+      let buffer: Buffer;
       try {
-        const buffer = Buffer.from(imageBuffer, 'base64');
+        buffer = Buffer.from(imageBuffer, 'base64');
         console.log(`Successfully created buffer of ${buffer.length} bytes`);
       } catch (bufferError) {
         console.error('Failed to create buffer from base64:', bufferError);
         return res.status(400).json({ error: "Invalid base64 image data" });
       }
-      
-      const buffer = Buffer.from(imageBuffer, 'base64');
 
       // Set appropriate headers
       res.setHeader('Content-Type', `image/${imageType}`);
