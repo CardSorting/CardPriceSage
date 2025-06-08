@@ -246,10 +246,7 @@ export default function ProductDetails() {
     }
   };
 
-  const images = [
-    product.cardImage,
-    product.originalImage
-  ].filter(Boolean);
+  const images = product.cardImage ? [`/api/cards/${product.id}/image`] : [];
 
   const currentPrice = product.salePrice || product.estimatedValue;
   const originalPrice = product.salePrice ? product.estimatedValue : null;
