@@ -44,7 +44,7 @@ export function PriceAnalysis({ pricing, onExport, onReset, className }: PriceAn
     );
   }
 
-  const formatPrice = (price: number) => `$${price.toFixed(2)}`;
+  const formatPrice = (cents: number) => `$${(cents / 100).toFixed(2)}`;
 
   return (
     <Card className={className}>

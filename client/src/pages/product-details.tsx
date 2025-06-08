@@ -228,11 +228,11 @@ export default function ProductDetails() {
     );
   }
 
-  const formatPrice = (dollars: number) => {
+  const formatPrice = (cents: number) => {
     return new Intl.NumberFormat('en-US', {
       style: 'currency',
       currency: 'USD'
-    }).format(dollars);
+    }).format(cents / 100);
   };
 
   const getConditionColor = (condition: string) => {
