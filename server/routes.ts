@@ -454,19 +454,31 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Get reviews for a specific card
+  // Get reviews for a specific card with purchase verification status
   app.get("/api/reviews/:cardId", async (req, res) => {
     try {
       const cardId = parseInt(req.params.cardId);
       const reviews = await storage.getCardReviews(cardId);
       const rating = await storage.getCardRating(cardId);
       
+      // Check if authenticated user can review this card
+      let canReview = false;
+      try {
+        // Use session from middleware if available (for authenticated routes)
+        if (req.user?.claims?.sub) {
+          canReview = await storage.verifyUserPurchased(req.user.claims.sub, cardId);
+        }
+      } catch (e) {
+        // User not authenticated, canReview remains false
+      }
+      
       res.json({
         reviews,
         rating: {
           averageRating: rating.averageRating,
           totalReviews: rating.totalReviews
-        }
+        },
+        canReview
       });
     } catch (error: any) {
       console.error("Get reviews error:", error);

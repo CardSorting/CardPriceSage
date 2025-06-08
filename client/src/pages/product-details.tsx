@@ -87,6 +87,7 @@ interface ReviewData {
     averageRating: number;
     totalReviews: number;
   };
+  canReview: boolean;
 }
 
 const reviewSchema = z.object({
@@ -185,12 +186,48 @@ export default function ProductDetails() {
         description: "Thank you for your feedback!",
       });
     },
-    onError: (error: any) => {
-      toast({
-        title: "Error",
-        description: error.message || "Failed to submit review",
-        variant: "destructive",
-      });
+    onError: async (error: any) => {
+      // Try to get the actual error response
+      let errorMessage = "Failed to submit review";
+      let errorCode = null;
+      
+      if (error instanceof Error && error.message.includes('403')) {
+        try {
+          const response = await fetch('/api/reviews', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              cardId: parseInt(productId!),
+              sellerId: product?.sellerId,
+              rating: 5,
+              title: "test",
+              comment: "test",
+            }),
+          });
+          
+          if (!response.ok) {
+            const errorData = await response.json();
+            errorMessage = errorData.error || errorMessage;
+            errorCode = errorData.code;
+          }
+        } catch (e) {
+          // Use fallback error handling
+        }
+      }
+      
+      if (errorCode === "PURCHASE_REQUIRED") {
+        toast({
+          title: "Purchase Required",
+          description: "You must purchase this item before leaving a review. Only verified buyers can write reviews.",
+          variant: "destructive",
+        });
+      } else {
+        toast({
+          title: "Error",
+          description: errorMessage,
+          variant: "destructive",
+        });
+      }
     },
   });
 
@@ -972,14 +1009,34 @@ export default function ProductDetails() {
                     </>
                   )}
 
-                  {/* Add Review Button */}
-                  <div className="flex justify-center">
-                    <Button
-                      onClick={() => setShowReviewForm(true)}
-                      className="bg-blue-600 hover:bg-blue-700 text-white px-8 py-3 rounded-xl font-semibold"
-                    >
-                      Write a Review
-                    </Button>
+                  {/* Add Review Button with Purchase Verification */}
+                  <div className="flex flex-col items-center space-y-3">
+                    {reviewData?.canReview ? (
+                      <Button
+                        onClick={() => setShowReviewForm(true)}
+                        className="bg-blue-600 hover:bg-blue-700 text-white px-8 py-3 rounded-xl font-semibold"
+                      >
+                        Write a Review
+                      </Button>
+                    ) : (
+                      <div className="text-center">
+                        <div className="bg-amber-50 border border-amber-200 rounded-xl p-4 mb-3">
+                          <div className="flex items-center justify-center space-x-2 text-amber-800">
+                            <ShieldCheck className="h-5 w-5" />
+                            <span className="font-medium">Purchase Required</span>
+                          </div>
+                          <p className="text-sm text-amber-700 mt-2">
+                            Only verified buyers can leave reviews to ensure authenticity and quality.
+                          </p>
+                        </div>
+                        <Button
+                          disabled
+                          className="bg-gray-300 text-gray-500 px-8 py-3 rounded-xl font-semibold cursor-not-allowed"
+                        >
+                          Purchase Required to Review
+                        </Button>
+                      </div>
+                    )}
                   </div>
 
                   {/* Review Form */}
