@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useRoute, Link } from 'wouter';
 import { useQuery } from '@tanstack/react-query';
+import { createProductSlug, parseSellerSlug } from '@/../../shared/utils';
 import { 
   ArrowLeft, 
   Star, 
@@ -64,8 +65,16 @@ interface SellerCard {
 }
 
 export default function SellerStore() {
-  const [, params] = useRoute('/seller/:id');
-  const sellerId = params?.id;
+  const [, params] = useRoute('/seller/:slug');
+  
+  // Parse seller ID from slug
+  const sellerId = (() => {
+    if (params?.slug) {
+      const parsed = parseSellerSlug(params.slug);
+      return parsed?.id;
+    }
+    return null;
+  })();
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
   const [searchQuery, setSearchQuery] = useState('');
   const [sortBy, setSortBy] = useState('newest');
@@ -617,8 +626,10 @@ export default function SellerStore() {
                         ? 'grid-cols-2 md:grid-cols-3 lg:grid-cols-2 xl:grid-cols-3' 
                         : 'grid-cols-1'
                     }`}>
-                      {filteredCards.map((card) => (
-                        <Link key={card.id} href={`/product/${card.id}`}>
+                      {filteredCards.map((card) => {
+                        const productSlug = createProductSlug(card.cardName, card.setName, card.game, card.id);
+                        return (
+                          <Link key={card.id} href={`/product/${productSlug}`}>
                           <Card className={`group hover:shadow-xl transition-all duration-300 hover:scale-[1.02] cursor-pointer border-0 shadow-md ${
                             viewMode === 'list' ? 'flex-row flex overflow-hidden' : 'h-full flex flex-col'
                           }`}>
@@ -716,7 +727,8 @@ export default function SellerStore() {
                             </CardContent>
                           </Card>
                         </Link>
-                      ))}
+                        );
+                      })}
                     </div>
                   </>
                 ) : (

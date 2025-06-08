@@ -389,7 +389,7 @@ export default function Home() {
                     <div className="lg:hidden">
                       <div 
                         className="flex p-4 space-x-3 active:bg-gray-50 transition-colors duration-150 cursor-pointer touch-target group"
-                        onClick={() => handleProductClick(item.id)}
+                        onClick={() => handleProductClick(item)}
                       >
                         {/* Product Image */}
                         <div className="w-20 h-28 bg-gray-100 rounded-lg flex-shrink-0 relative overflow-hidden shadow-sm">
@@ -475,7 +475,7 @@ export default function Home() {
                     {/* Desktop Card Layout */}
                     <div 
                       className="hidden lg:block cursor-pointer"
-                      onClick={() => handleProductClick(item.id)}
+                      onClick={() => handleProductClick(item)}
                     >
                       {/* Product Image */}
                       <div className="h-48 bg-gray-100 relative overflow-hidden">
