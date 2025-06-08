@@ -8,7 +8,7 @@ import {
   timestamp, 
   varchar,
   decimal,
-  index 
+  index
 } from "drizzle-orm/pg-core";
 import { relations } from "drizzle-orm";
 import { createInsertSchema } from "drizzle-zod";
@@ -126,6 +126,16 @@ export const userCards = pgTable("user_cards", {
   rarity: varchar("rarity", { length: 100 }),
   createdAt: timestamp("created_at").defaultNow().notNull(),
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
+}, (table) => {
+  return {
+    userIdIdx: index("user_cards_user_id_idx").on(table.userId),
+    forSaleIdx: index("user_cards_for_sale_idx").on(table.forSale),
+    gameIdx: index("user_cards_game_idx").on(table.game),
+    cardNameIdx: index("user_cards_card_name_idx").on(table.cardName),
+    createdAtIdx: index("user_cards_created_at_idx").on(table.createdAt),
+    // Composite index for marketplace queries
+    marketplaceIdx: index("user_cards_marketplace_idx").on(table.forSale, table.createdAt),
+  };
 });
 
 // Track purchases for review verification
