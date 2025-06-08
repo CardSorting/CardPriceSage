@@ -279,39 +279,45 @@ export default function Home() {
                     </Button>
                   )}
 
-                  {/* Orders */}
-                  <Link href="/orders">
-                    <Button variant="ghost" className="text-white hover:bg-gray-800 px-2 py-1 text-sm">
-                      Orders
-                    </Button>
-                  </Link>
+                  {/* Orders - Only show for authenticated users */}
+                  {isAuthenticated && (
+                    <Link href="/orders">
+                      <Button variant="ghost" className="text-white hover:bg-gray-800 px-2 py-1 text-sm">
+                        Orders
+                      </Button>
+                    </Link>
+                  )}
 
-                  {/* Cart */}
-                  <Link href="/cart">
-                    <Button variant="ghost" className="text-white hover:bg-gray-800 px-3 py-2 text-sm flex items-center">
-                      <div className="relative">
-                        <ShoppingCart className="h-6 w-6" />
-                        {cartItemCount > 0 && (
-                          <span className="absolute -top-1 -right-1 bg-orange-500 text-white text-xs rounded-full h-4 w-4 flex items-center justify-center">
-                            {cartItemCount}
-                          </span>
-                        )}
-                      </div>
-                      <div className="text-left ml-1">
-                        <div className="font-bold">Cart</div>
-                      </div>
-                    </Button>
-                  </Link>
+                  {/* Cart - Only show for authenticated users */}
+                  {isAuthenticated && (
+                    <Link href="/cart">
+                      <Button variant="ghost" className="text-white hover:bg-gray-800 px-3 py-2 text-sm flex items-center">
+                        <div className="relative">
+                          <ShoppingCart className="h-6 w-6" />
+                          {cartItemCount > 0 && (
+                            <span className="absolute -top-1 -right-1 bg-orange-500 text-white text-xs rounded-full h-4 w-4 flex items-center justify-center">
+                              {cartItemCount}
+                            </span>
+                          )}
+                        </div>
+                        <div className="text-left ml-1">
+                          <div className="font-bold">Cart</div>
+                        </div>
+                      </Button>
+                    </Link>
+                  )}
 
-                  {/* Store */}
-                  <Link href="/manage">
-                    <Button variant="ghost" className="text-white hover:bg-gray-800 px-2 py-2 text-sm">
-                      <div className="text-center">
-                        <Package className="h-5 w-5 mx-auto" />
-                        <div className="text-xs font-bold">Store</div>
-                      </div>
-                    </Button>
-                  </Link>
+                  {/* Store - Only show for authenticated users */}
+                  {isAuthenticated && (
+                    <Link href="/manage">
+                      <Button variant="ghost" className="text-white hover:bg-gray-800 px-2 py-2 text-sm">
+                        <div className="text-center">
+                          <Package className="h-5 w-5 mx-auto" />
+                          <div className="text-xs font-bold">Store</div>
+                        </div>
+                      </Button>
+                    </Link>
+                  )}
                 </div>
               </div>
             </div>

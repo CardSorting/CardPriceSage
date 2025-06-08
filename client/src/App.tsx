@@ -56,6 +56,8 @@ function Router() {
           {/* Redirect to login for protected routes */}
           <Route path="/scanner" component={Landing} />
           <Route path="/collection" component={Landing} />
+          <Route path="/cart" component={Landing} />
+          <Route path="/orders" component={Landing} />
           <Route path="/manage*" component={Landing} />
         </>
       )}
