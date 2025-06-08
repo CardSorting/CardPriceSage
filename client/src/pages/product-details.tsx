@@ -161,6 +161,29 @@ export default function ProductDetails() {
     },
   });
 
+  // Add to cart mutation
+  const addToCartMutation = useMutation({
+    mutationFn: async ({ cardId, quantity }: { cardId: number; quantity: number }) => {
+      return apiRequest('POST', '/api/cart', { cardId, quantity });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/cart'] });
+      setAddedToCart(true);
+      setTimeout(() => setAddedToCart(false), 2000);
+      toast({
+        title: "Added to cart",
+        description: `${quantity} item(s) added to your cart`,
+      });
+    },
+    onError: (error) => {
+      toast({
+        title: "Error",
+        description: "Failed to add item to cart",
+        variant: "destructive",
+      });
+    },
+  });
+
   // Create review mutation
   const createReviewMutation = useMutation({
     mutationFn: async (data: z.infer<typeof reviewSchema>) => {
@@ -789,11 +812,18 @@ export default function ProductDetails() {
                     : 'bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-600 hover:to-amber-600 text-white shadow-orange-200'
                 }`}
                 onClick={() => {
-                  setAddedToCart(true);
-                  setTimeout(() => setAddedToCart(false), 2000);
+                  if (!addToCartMutation.isPending) {
+                    addToCartMutation.mutate({ cardId: parseInt(productId!), quantity });
+                  }
                 }}
+                disabled={addToCartMutation.isPending}
               >
-                {addedToCart ? (
+                {addToCartMutation.isPending ? (
+                  <>
+                    <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin mr-2"></div>
+                    Adding...
+                  </>
+                ) : addedToCart ? (
                   <>
                     <BadgeCheck className="h-5 w-5 mr-2" />
                     Added to Cart!
@@ -806,14 +836,16 @@ export default function ProductDetails() {
                 )}
               </Button>
               
-              {/* Secondary Action Button */}
-              <Button 
-                variant="outline" 
-                className="w-full py-4 text-lg font-bold rounded-2xl border-2 border-gray-300 hover:border-gray-400 hover:bg-gray-50 transition-all duration-200 active:scale-98"
-              >
-                <CreditCard className="h-5 w-5 mr-2" />
-                Buy Now
-              </Button>
+              {/* Secondary Action Button - Go to Cart */}
+              <Link href="/cart">
+                <Button 
+                  variant="outline" 
+                  className="w-full py-4 text-lg font-bold rounded-2xl border-2 border-gray-300 hover:border-gray-400 hover:bg-gray-50 transition-all duration-200 active:scale-98"
+                >
+                  <ShoppingCart className="h-5 w-5 mr-2" />
+                  View Cart
+                </Button>
+              </Link>
               
 
             </div>
@@ -1274,24 +1306,33 @@ export default function ProductDetails() {
                 size="lg" 
                 className="rounded-2xl border-gray-300 hover:border-gray-400 transition-all duration-200 px-8 py-4 text-lg font-semibold"
                 onClick={() => {
-                  setAddedToCart(true);
-                  setTimeout(() => setAddedToCart(false), 2000);
+                  if (!addToCartMutation.isPending) {
+                    addToCartMutation.mutate({ cardId: parseInt(productId!), quantity });
+                  }
                 }}
+                disabled={addToCartMutation.isPending}
               >
-                <ShoppingCart className="h-5 w-5 mr-2" />
-                Add to Cart
+                {addToCartMutation.isPending ? (
+                  <>
+                    <div className="w-5 h-5 border-2 border-gray-400/30 border-t-gray-400 rounded-full animate-spin mr-2"></div>
+                    Adding...
+                  </>
+                ) : (
+                  <>
+                    <ShoppingCart className="h-5 w-5 mr-2" />
+                    Add to Cart
+                  </>
+                )}
               </Button>
-              <Button 
-                size="lg" 
-                className="bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800 text-white rounded-2xl transition-all duration-200 px-12 py-4 text-lg font-semibold shadow-lg"
-                onClick={() => {
-                  setAddedToCart(true);
-                  setTimeout(() => setAddedToCart(false), 2000);
-                }}
-              >
-                <CreditCard className="h-5 w-5 mr-2" />
-                Buy Now
-              </Button>
+              <Link href="/cart">
+                <Button 
+                  size="lg" 
+                  className="bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800 text-white rounded-2xl transition-all duration-200 px-12 py-4 text-lg font-semibold shadow-lg"
+                >
+                  <ShoppingCart className="h-5 w-5 mr-2" />
+                  View Cart
+                </Button>
+              </Link>
             </div>
           </div>
         </div>
