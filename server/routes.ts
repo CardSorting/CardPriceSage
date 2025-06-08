@@ -326,6 +326,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
       let cards;
       try {
         cards = await storage.getMarketplaceListedCards();
+        console.log(`Marketplace API: Retrieved ${cards?.length || 0} cards from storage`);
+        
+        // Log first card details for debugging
+        if (cards && cards.length > 0) {
+          const firstCard = cards[0];
+          console.log(`First card: ${firstCard.cardName}, setName: ${firstCard.setName}, game: ${firstCard.game}`);
+        }
       } catch (dbError: any) {
         // Handle connection termination gracefully
         if (dbError.code === '57P01' || dbError.message?.includes('terminating connection')) {
@@ -333,6 +340,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
           // Short delay before retry
           await new Promise(resolve => setTimeout(resolve, 100));
           cards = await storage.getMarketplaceListedCards();
+          console.log(`Marketplace API (retry): Retrieved ${cards?.length || 0} cards from storage`);
         } else {
           throw dbError;
         }

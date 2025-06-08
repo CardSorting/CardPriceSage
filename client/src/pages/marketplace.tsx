@@ -47,9 +47,14 @@ export default function Marketplace() {
   });
 
   const filteredItems = marketplaceItems.filter(item => {
-    const matchesSearch = item.cardName.toLowerCase().includes(searchQuery.toLowerCase()) ||
-                         item.setName?.toLowerCase().includes(searchQuery.toLowerCase()) ||
-                         item.game.toLowerCase().includes(searchQuery.toLowerCase());
+    // Ensure item has required properties to prevent runtime errors
+    if (!item || !item.cardName || !item.game) return false;
+    
+    const searchLower = searchQuery.toLowerCase();
+    const matchesSearch = searchQuery === '' || 
+                         item.cardName.toLowerCase().includes(searchLower) ||
+                         (item.setName && item.setName.toLowerCase().includes(searchLower)) ||
+                         item.game.toLowerCase().includes(searchLower);
     const matchesGame = selectedGame === 'all' || item.game === selectedGame;
     return matchesSearch && matchesGame;
   });
