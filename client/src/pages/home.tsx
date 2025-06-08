@@ -204,11 +204,6 @@ export default function Home() {
                   Start Selling
                 </Button>
               </Link>
-              <Link href="#marketplace" className="w-full">
-                <Button variant="outline" className="w-full border-gray-300 text-gray-700 hover:bg-gray-50 py-4 text-lg font-medium rounded-lg">
-                  Browse Marketplace
-                </Button>
-              </Link>
             </div>
           </div>
         </div>
@@ -226,11 +221,6 @@ export default function Home() {
               <Link href="/scanner">
                 <Button size="lg" className="bg-blue-600 hover:bg-blue-700 text-white px-8 py-4 text-lg font-medium rounded-lg">
                   Start Selling
-                </Button>
-              </Link>
-              <Link href="#marketplace">
-                <Button size="lg" variant="outline" className="border-gray-300 text-gray-700 hover:bg-gray-50 px-8 py-4 text-lg font-medium rounded-lg">
-                  Browse Marketplace
                 </Button>
               </Link>
             </div>
