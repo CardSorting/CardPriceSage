@@ -697,8 +697,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ error: "Cart is empty" });
       }
 
-      // Convert cart total from dollars to cents (Stripe requires cents)
-      const amountInCents = Math.round(cart.total * 100);
+      // Calculate total including tax (matching frontend calculation)
+      const subtotal = cart.total;
+      const tax = subtotal * 0.08; // 8% tax rate
+      const totalWithTax = subtotal + tax;
+      
+      // Convert total from dollars to cents (Stripe requires cents)
+      const amountInCents = Math.round(totalWithTax * 100);
+      console.log("Subtotal:", subtotal, "Tax:", tax, "Total with tax:", totalWithTax);
       console.log("Payment amount (cents):", amountInCents);
 
       if (amountInCents < 50) { // Stripe minimum is $0.50
@@ -760,17 +766,26 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       const createdOrders = [];
 
+      // Calculate total with tax for proportional distribution
+      const cartSubtotal = cart.total;
+      const cartTax = cartSubtotal * 0.08;
+      const cartTotalWithTax = cartSubtotal + cartTax;
+
       // Create orders for each seller
       for (const [sellerId, items] of Object.entries(ordersBySeller)) {
-        const totalPrice = items.reduce((sum: number, item: any) => 
+        const sellerSubtotal = items.reduce((sum: number, item: any) => 
           sum + (item.price * item.quantity), 0);
+        
+        // Calculate proportional tax for this seller
+        const sellerTaxPortion = (sellerSubtotal / cartSubtotal) * cartTax;
+        const sellerTotalWithTax = sellerSubtotal + sellerTaxPortion;
 
         const orderData = {
           buyerId: userId,
           sellerId: sellerId,
           cardId: items[0].cardId,
           quantity: items.reduce((sum: number, item: any) => sum + item.quantity, 0),
-          purchasePrice: totalPrice,
+          purchasePrice: sellerTotalWithTax,
           status: 'confirmed',
           paymentStatus: 'completed',
           paymentMethod: 'stripe',
