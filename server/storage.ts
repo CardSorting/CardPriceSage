@@ -7,6 +7,9 @@ import {
   reviews,
   purchases,
   cartItems,
+  merchantBalances,
+  balanceTransactions,
+  payoutRequests,
   type User,
   type UpsertUser,
   type CardAnalysis, 
@@ -20,7 +23,13 @@ import {
   type Review,
   type InsertReview,
   type Purchase,
-  type InsertPurchase
+  type InsertPurchase,
+  type MerchantBalance,
+  type InsertMerchantBalance,
+  type BalanceTransaction,
+  type InsertBalanceTransaction,
+  type PayoutRequest,
+  type InsertPayoutRequest
 } from "@shared/schema";
 import { db } from "./db";
 import { eq, desc, and, or, avg, count, sql } from "drizzle-orm";
@@ -107,6 +116,20 @@ export interface IStorage {
   updateCartItem(userId: string, itemId: number, quantity: number): Promise<any>;
   removeFromCart(userId: string, itemId: number): Promise<void>;
   clearCart(userId: string): Promise<void>;
+
+  // Merchant balance operations
+  getMerchantBalance(userId: string): Promise<MerchantBalance>;
+  updateMerchantBalance(userId: string, updates: Partial<InsertMerchantBalance>): Promise<MerchantBalance>;
+  recordBalanceTransaction(transaction: InsertBalanceTransaction): Promise<BalanceTransaction>;
+  getBalanceTransactions(userId: string, limit?: number): Promise<BalanceTransaction[]>;
+  processPaymentForPurchase(purchase: Purchase): Promise<void>;
+  
+  // Payout operations
+  createPayoutRequest(payout: InsertPayoutRequest): Promise<PayoutRequest>;
+  getPayoutRequests(userId: string, status?: string): Promise<PayoutRequest[]>;
+  getAllPayoutRequests(status?: string): Promise<PayoutRequest[]>;
+  updatePayoutRequest(payoutId: number, updates: Partial<InsertPayoutRequest>): Promise<PayoutRequest>;
+  processPayoutRequest(payoutId: number): Promise<PayoutRequest>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -897,6 +920,211 @@ export class DatabaseStorage implements IStorage {
     await db
       .delete(cartItems)
       .where(eq(cartItems.userId, userId));
+  }
+
+  // Merchant balance operations
+  async getMerchantBalance(userId: string): Promise<MerchantBalance> {
+    let [balance] = await db
+      .select()
+      .from(merchantBalances)
+      .where(eq(merchantBalances.userId, userId));
+
+    if (!balance) {
+      // Create initial balance for new merchants
+      [balance] = await db
+        .insert(merchantBalances)
+        .values({
+          userId,
+          availableBalance: "0.00",
+          pendingBalance: "0.00",
+          totalEarnings: "0.00",
+          totalPayouts: "0.00"
+        })
+        .returning();
+    }
+
+    return balance;
+  }
+
+  async updateMerchantBalance(userId: string, updates: Partial<InsertMerchantBalance>): Promise<MerchantBalance> {
+    const [updatedBalance] = await db
+      .update(merchantBalances)
+      .set({
+        ...updates,
+        updatedAt: new Date()
+      })
+      .where(eq(merchantBalances.userId, userId))
+      .returning();
+
+    return updatedBalance;
+  }
+
+  async recordBalanceTransaction(transaction: InsertBalanceTransaction): Promise<BalanceTransaction> {
+    const [newTransaction] = await db
+      .insert(balanceTransactions)
+      .values(transaction)
+      .returning();
+
+    return newTransaction;
+  }
+
+  async getBalanceTransactions(userId: string, limit: number = 50): Promise<BalanceTransaction[]> {
+    return await db
+      .select()
+      .from(balanceTransactions)
+      .where(eq(balanceTransactions.userId, userId))
+      .orderBy(desc(balanceTransactions.createdAt))
+      .limit(limit);
+  }
+
+  async processPaymentForPurchase(purchase: Purchase): Promise<void> {
+    const platformFeeRate = 0.05; // 5% platform fee
+    const saleAmount = Number(purchase.purchasePrice) / 100; // Convert from cents
+    const platformFee = saleAmount * platformFeeRate;
+    const sellerEarnings = saleAmount - platformFee;
+
+    // Get current merchant balance
+    const currentBalance = await this.getMerchantBalance(purchase.sellerId);
+    
+    // Update pending balance (funds held until order completion)
+    const newPendingBalance = Number(currentBalance.pendingBalance) + sellerEarnings;
+    
+    await this.updateMerchantBalance(purchase.sellerId, {
+      pendingBalance: newPendingBalance.toFixed(2)
+    });
+
+    // Record the transaction
+    await this.recordBalanceTransaction({
+      userId: purchase.sellerId,
+      type: "sale",
+      amount: sellerEarnings.toFixed(2),
+      status: "pending",
+      description: `Sale earnings for order #${purchase.id} (${purchase.quantity}x cards)`,
+      referenceId: purchase.id.toString(),
+      referenceType: "purchase",
+      metadata: {
+        originalAmount: saleAmount,
+        platformFee: platformFee,
+        buyerId: purchase.buyerId,
+        cardId: purchase.cardId
+      }
+    });
+  }
+
+  // Payout operations
+  async createPayoutRequest(payout: InsertPayoutRequest): Promise<PayoutRequest> {
+    // Verify user has sufficient available balance
+    const balance = await this.getMerchantBalance(payout.userId);
+    const requestedAmount = Number(payout.amount);
+    const availableAmount = Number(balance.availableBalance);
+
+    if (requestedAmount > availableAmount) {
+      throw new Error(`Insufficient balance. Available: $${availableAmount}, Requested: $${requestedAmount}`);
+    }
+
+    // Create payout request
+    const [newPayout] = await db
+      .insert(payoutRequests)
+      .values(payout)
+      .returning();
+
+    // Record balance transaction for payout request
+    await this.recordBalanceTransaction({
+      userId: payout.userId,
+      type: "payout",
+      amount: `-${payout.amount}`, // Negative amount for payout
+      status: "pending",
+      description: `Payout request #${newPayout.id} via ${payout.payoutMethod}`,
+      referenceId: newPayout.id.toString(),
+      referenceType: "payout"
+    });
+
+    // Update available balance (reduce by payout amount)
+    const newAvailableBalance = availableAmount - requestedAmount;
+    await this.updateMerchantBalance(payout.userId, {
+      availableBalance: newAvailableBalance.toFixed(2)
+    });
+
+    return newPayout;
+  }
+
+  async getPayoutRequests(userId: string, status?: string): Promise<PayoutRequest[]> {
+    const whereConditions = [eq(payoutRequests.userId, userId)];
+    
+    if (status) {
+      whereConditions.push(eq(payoutRequests.status, status));
+    }
+
+    return await db
+      .select()
+      .from(payoutRequests)
+      .where(and(...whereConditions))
+      .orderBy(desc(payoutRequests.createdAt));
+  }
+
+  async getAllPayoutRequests(status?: string): Promise<PayoutRequest[]> {
+    const whereConditions = status ? [eq(payoutRequests.status, status)] : [];
+
+    return await db
+      .select()
+      .from(payoutRequests)
+      .where(whereConditions.length > 0 ? and(...whereConditions) : undefined)
+      .orderBy(desc(payoutRequests.createdAt));
+  }
+
+  async updatePayoutRequest(payoutId: number, updates: Partial<InsertPayoutRequest>): Promise<PayoutRequest> {
+    const [updatedPayout] = await db
+      .update(payoutRequests)
+      .set({
+        ...updates,
+        updatedAt: new Date()
+      })
+      .where(eq(payoutRequests.id, payoutId))
+      .returning();
+
+    return updatedPayout;
+  }
+
+  async processPayoutRequest(payoutId: number): Promise<PayoutRequest> {
+    const [payout] = await db
+      .select()
+      .from(payoutRequests)
+      .where(eq(payoutRequests.id, payoutId));
+
+    if (!payout) {
+      throw new Error("Payout request not found");
+    }
+
+    if (payout.status !== "pending") {
+      throw new Error("Payout request is not pending");
+    }
+
+    // Update payout status to completed
+    const updatedPayout = await this.updatePayoutRequest(payoutId, {
+      status: "completed",
+      processedAt: new Date(),
+      externalTransactionId: `txn_${Date.now()}` // Mock transaction ID
+    });
+
+    // Update balance transaction status
+    await db
+      .update(balanceTransactions)
+      .set({ status: "completed" })
+      .where(and(
+        eq(balanceTransactions.referenceId, payoutId.toString()),
+        eq(balanceTransactions.referenceType, "payout")
+      ));
+
+    // Update total payouts in merchant balance
+    const balance = await this.getMerchantBalance(payout.userId);
+    const newTotalPayouts = Number(balance.totalPayouts) + Number(payout.amount);
+    
+    await this.updateMerchantBalance(payout.userId, {
+      totalPayouts: newTotalPayouts.toFixed(2),
+      lastPayoutAt: new Date()
+    });
+
+    return updatedPayout;
   }
 }
 

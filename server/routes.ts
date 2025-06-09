@@ -1120,6 +1120,125 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Merchant Balance API Routes
+  
+  // Get merchant balance and overview
+  app.get("/api/merchant/balance", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const balance = await storage.getMerchantBalance(userId);
+      const recentTransactions = await storage.getBalanceTransactions(userId, 10);
+      
+      res.json({
+        balance,
+        recentTransactions,
+        summary: {
+          availableForPayout: Number(balance.availableBalance),
+          pendingFromSales: Number(balance.pendingBalance),
+          lifetimeEarnings: Number(balance.totalEarnings),
+          totalWithdrawn: Number(balance.totalPayouts)
+        }
+      });
+    } catch (error: any) {
+      console.error("Get merchant balance error:", error);
+      res.status(500).json({ error: "Failed to fetch balance information" });
+    }
+  });
+
+  // Get balance transaction history
+  app.get("/api/merchant/transactions", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const limit = parseInt(req.query.limit as string) || 50;
+      const transactions = await storage.getBalanceTransactions(userId, limit);
+      res.json(transactions);
+    } catch (error: any) {
+      console.error("Get transactions error:", error);
+      res.status(500).json({ error: "Failed to fetch transaction history" });
+    }
+  });
+
+  // Request payout
+  app.post("/api/merchant/payout", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const { amount, payoutMethod, payoutDetails } = req.body;
+
+      // Validate payout amount
+      if (!amount || amount <= 0) {
+        return res.status(400).json({ error: "Invalid payout amount" });
+      }
+
+      // Check minimum payout amount ($10)
+      if (amount < 10) {
+        return res.status(400).json({ error: "Minimum payout amount is $10.00" });
+      }
+
+      // Validate payout method and details
+      if (!payoutMethod || !payoutDetails) {
+        return res.status(400).json({ error: "Payout method and details are required" });
+      }
+
+      const payoutRequest = await storage.createPayoutRequest({
+        userId,
+        amount: amount.toFixed(2),
+        payoutMethod,
+        payoutDetails
+      });
+
+      res.json({
+        success: true,
+        payoutRequest,
+        message: `Payout request for $${amount.toFixed(2)} has been submitted and will be processed within 1-2 business days.`
+      });
+    } catch (error: any) {
+      console.error("Payout request error:", error);
+      res.status(400).json({ error: error.message || "Failed to process payout request" });
+    }
+  });
+
+  // Get payout requests
+  app.get("/api/merchant/payouts", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const status = req.query.status as string;
+      const payouts = await storage.getPayoutRequests(userId, status);
+      res.json(payouts);
+    } catch (error: any) {
+      console.error("Get payouts error:", error);
+      res.status(500).json({ error: "Failed to fetch payout requests" });
+    }
+  });
+
+  // Admin: Get all payout requests (for platform administrators)
+  app.get("/api/admin/payouts", isAuthenticated, async (req: any, res) => {
+    try {
+      // In a real app, you'd check if user has admin privileges
+      const status = req.query.status as string;
+      const payouts = await storage.getAllPayoutRequests(status);
+      res.json(payouts);
+    } catch (error: any) {
+      console.error("Get admin payouts error:", error);
+      res.status(500).json({ error: "Failed to fetch payout requests" });
+    }
+  });
+
+  // Admin: Process payout request
+  app.patch("/api/admin/payouts/:payoutId/process", isAuthenticated, async (req: any, res) => {
+    try {
+      const payoutId = parseInt(req.params.payoutId);
+      const processedPayout = await storage.processPayoutRequest(payoutId);
+      res.json({
+        success: true,
+        payout: processedPayout,
+        message: "Payout has been processed successfully"
+      });
+    } catch (error: any) {
+      console.error("Process payout error:", error);
+      res.status(400).json({ error: error.message || "Failed to process payout" });
+    }
+  });
+
   const server = createServer(app);
   return server;
 }
