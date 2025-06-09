@@ -427,7 +427,7 @@ export default function SellerOrdersPage() {
               {/* Navigation Breadcrumb */}
               <div className="flex items-center space-x-1 sm:space-x-2 text-sm text-slate-600 dark:text-slate-400">
                 <Link 
-                  href="/seller/dashboard" 
+                  href="/games" 
                   className="flex items-center space-x-1 hover:text-blue-600 dark:hover:text-blue-400 transition-colors"
                 >
                   <ChevronRight className="h-3 w-3 sm:h-4 sm:w-4 rotate-180" />
