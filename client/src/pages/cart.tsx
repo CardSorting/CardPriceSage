@@ -547,111 +547,163 @@ export default function Cart() {
 
           </div>
 
-          {/* Order Summary - Right Column */}
-          <div className="lg:col-span-4 mt-8 lg:mt-0">
-            <div className="sticky top-24 space-y-6">
-              {/* Order Summary Content */}
-              <div className="px-4 lg:px-0">
-                <div className="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
-                  <div className="p-6 border-b border-gray-100">
-                    <h3 className="text-lg font-semibold text-gray-900 mb-4">Order Summary</h3>
-                    
-                    <div className="space-y-3">
-                      <div className="flex justify-between text-sm">
-                        <span className="text-gray-600">Subtotal ({cart.itemCount} items)</span>
-                        <span className="font-medium">${subtotal.toFixed(2)}</span>
-                      </div>
-                      
-                      <div className="flex justify-between text-sm">
-                        <span className="text-gray-600">Shipping</span>
-                        <span className="text-green-600 font-medium">Free</span>
-                      </div>
-                      
-                      <div className="flex justify-between text-sm">
-                        <span className="text-gray-600">Estimated tax</span>
-                        <span className="font-medium">${tax.toFixed(2)}</span>
-                      </div>
-                      
-                      <div className="pt-3 border-t border-gray-200">
-                        <div className="flex justify-between">
-                          <span className="text-lg font-semibold text-gray-900">Total</span>
-                          <span className="text-lg font-bold text-gray-900">${finalTotal.toFixed(2)}</span>
+          {/* Ultra-Premium Order Summary - Right Column */}
+          <div className="lg:col-span-4">
+            <div className="sticky top-32 space-y-6">
+              {/* World-Class Order Summary */}
+              <div className="relative group">
+                <div className="absolute inset-0 bg-gradient-to-r from-blue-600/10 via-indigo-600/5 to-purple-600/10 rounded-3xl blur-xl opacity-50 group-hover:opacity-75 transition-opacity duration-500"></div>
+                <div className="relative bg-white/95 backdrop-blur-xl rounded-3xl shadow-2xl shadow-slate-900/10 border border-slate-200/50 overflow-hidden">
+                  {/* Premium Header */}
+                  <div className="relative overflow-hidden">
+                    <div className="absolute inset-0 bg-gradient-to-r from-slate-50 via-blue-50/30 to-indigo-50/20"></div>
+                    <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-blue-600 via-indigo-600 to-purple-600"></div>
+                    <div className="relative p-6">
+                      <div className="flex items-center gap-3 mb-4">
+                        <div className="w-10 h-10 bg-gradient-to-br from-blue-600 to-indigo-600 rounded-xl flex items-center justify-center">
+                          <ShoppingBag className="w-5 h-5 text-white" />
                         </div>
-                        <p className="text-xs text-gray-500 mt-1">Including tax and shipping</p>
+                        <div>
+                          <h3 className="text-xl font-bold text-slate-900">Order Summary</h3>
+                          <p className="text-sm text-slate-600">{cart.itemCount} {cart.itemCount === 1 ? 'item' : 'items'} ready for checkout</p>
+                        </div>
                       </div>
                     </div>
                   </div>
 
-                  {/* Checkout Actions */}
+                  {/* Enhanced Summary Details */}
                   <div className="p-6 space-y-4">
-                    <Button
-                      onClick={handleCheckout}
-                      disabled={isCheckingOut}
-                      className="w-full bg-black hover:bg-gray-900 text-white py-3 text-base font-medium rounded-lg transition-colors"
-                      size="lg"
-                    >
-                      {isCheckingOut ? (
+                    <div className="space-y-4">
+                      {/* Subtotal */}
+                      <div className="flex justify-between items-center p-3 bg-slate-50/50 rounded-xl">
+                        <span className="text-slate-600 font-medium">Subtotal ({cart.itemCount} items)</span>
+                        <span className="text-lg font-bold text-slate-900">${subtotal.toFixed(2)}</span>
+                      </div>
+                      
+                      {/* Shipping */}
+                      <div className="flex justify-between items-center p-3 bg-emerald-50/50 rounded-xl border border-emerald-200/30">
                         <div className="flex items-center gap-2">
-                          <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin"></div>
-                          Processing...
+                          <Truck className="w-4 h-4 text-emerald-600" />
+                          <span className="text-slate-600 font-medium">Shipping</span>
                         </div>
-                      ) : (
-                        <div className="flex items-center gap-2">
-                          <CreditCard className="w-5 h-5" />
-                          Secure Checkout
+                        <div className="text-right">
+                          <span className="text-emerald-700 font-bold">{finalTotal >= 50 ? 'FREE' : '$4.99'}</span>
+                          {finalTotal < 50 && (
+                            <p className="text-xs text-slate-500">${(50 - finalTotal).toFixed(2)} more for free shipping</p>
+                          )}
                         </div>
-                      )}
-                    </Button>
+                      </div>
+                      
+                      {/* Tax */}
+                      <div className="flex justify-between items-center p-3 bg-slate-50/50 rounded-xl">
+                        <span className="text-slate-600 font-medium">Estimated tax (8%)</span>
+                        <span className="text-lg font-bold text-slate-900">${tax.toFixed(2)}</span>
+                      </div>
+                      
+                      {/* Total */}
+                      <div className="relative overflow-hidden p-4 bg-gradient-to-r from-blue-50 to-indigo-50 rounded-2xl border-2 border-blue-200/50">
+                        <div className="flex justify-between items-center">
+                          <span className="text-xl font-bold text-slate-900">Total</span>
+                          <span className="text-2xl font-bold bg-gradient-to-r from-blue-600 to-indigo-600 bg-clip-text text-transparent">
+                            ${finalTotal.toFixed(2)}
+                          </span>
+                        </div>
+                        <p className="text-sm text-slate-600 mt-1">Including all taxes and fees</p>
+                        <div className="absolute top-0 right-0 w-20 h-20 bg-blue-500/10 rounded-full -mr-10 -mt-10"></div>
+                      </div>
+                    </div>
+                  </div>
 
+                  {/* Premium Checkout Actions */}
+                  <div className="p-6 space-y-6 border-t border-slate-200/50">
+                    {/* Main Checkout Button */}
+                    <div className="relative group/button">
+                      <div className="absolute inset-0 bg-gradient-to-r from-blue-600 to-indigo-600 rounded-2xl blur opacity-25 group-hover/button:opacity-40 transition-opacity duration-300"></div>
+                      <Button
+                        onClick={handleCheckout}
+                        disabled={isCheckingOut}
+                        className="relative w-full h-14 bg-gradient-to-r from-blue-600 via-indigo-600 to-purple-600 hover:from-blue-700 hover:via-indigo-700 hover:to-purple-700 text-white text-lg font-bold rounded-2xl shadow-xl transition-all duration-300 hover:scale-[1.02] active:scale-[0.98] disabled:opacity-50"
+                      >
+                        {isCheckingOut ? (
+                          <div className="flex items-center justify-center gap-3">
+                            <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin"></div>
+                            <span>Processing...</span>
+                          </div>
+                        ) : (
+                          <div className="flex items-center justify-center gap-3">
+                            <Shield className="w-6 h-6" />
+                            <span>Secure Checkout</span>
+                            <div className="w-2 h-2 bg-white/30 rounded-full animate-pulse"></div>
+                          </div>
+                        )}
+                      </Button>
+                    </div>
+
+                    {/* Continue Shopping Link */}
                     <div className="text-center">
-                      <Link href="/" className="text-sm text-blue-600 hover:text-blue-700 font-medium">
-                        Continue shopping
+                      <Link 
+                        href="/marketplace" 
+                        className="inline-flex items-center gap-2 text-blue-600 hover:text-blue-700 font-medium transition-colors duration-200 group"
+                      >
+                        <ArrowLeft className="w-4 h-4 group-hover:-translate-x-1 transition-transform duration-200" />
+                        <span>Continue shopping</span>
                       </Link>
                     </div>
 
-                    {/* Trust Badges */}
-                    <div className="grid grid-cols-3 gap-4 pt-4 border-t border-gray-100">
-                      <div className="text-center">
-                        <div className="w-8 h-8 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-2">
-                          <Shield className="w-4 h-4 text-green-600" />
+                    {/* Enhanced Trust Indicators */}
+                    <div className="grid grid-cols-3 gap-3 pt-4 border-t border-slate-200/50">
+                      <div className="text-center group">
+                        <div className="w-10 h-10 bg-gradient-to-br from-emerald-100 to-green-100 rounded-xl flex items-center justify-center mx-auto mb-2 group-hover:scale-110 transition-transform duration-200">
+                          <Shield className="w-5 h-5 text-emerald-600" />
                         </div>
-                        <p className="text-xs text-gray-600">Secure Payment</p>
+                        <p className="text-xs font-medium text-slate-700">Secure Payment</p>
                       </div>
-                      <div className="text-center">
-                        <div className="w-8 h-8 bg-blue-100 rounded-full flex items-center justify-center mx-auto mb-2">
-                          <Truck className="w-4 h-4 text-blue-600" />
+                      <div className="text-center group">
+                        <div className="w-10 h-10 bg-gradient-to-br from-blue-100 to-indigo-100 rounded-xl flex items-center justify-center mx-auto mb-2 group-hover:scale-110 transition-transform duration-200">
+                          <Truck className="w-5 h-5 text-blue-600" />
                         </div>
-                        <p className="text-xs text-gray-600">Free Shipping</p>
+                        <p className="text-xs font-medium text-slate-700">Fast Delivery</p>
                       </div>
-                      <div className="text-center">
-                        <div className="w-8 h-8 bg-purple-100 rounded-full flex items-center justify-center mx-auto mb-2">
-                          <Heart className="w-4 h-4 text-purple-600" />
+                      <div className="text-center group">
+                        <div className="w-10 h-10 bg-gradient-to-br from-purple-100 to-pink-100 rounded-xl flex items-center justify-center mx-auto mb-2 group-hover:scale-110 transition-transform duration-200">
+                          <Star className="w-5 h-5 text-purple-600" />
                         </div>
-                        <p className="text-xs text-gray-600">Protected</p>
+                        <p className="text-xs font-medium text-slate-700">Top Rated</p>
                       </div>
-                    </div>
-                  </div>
-                </div>
-
-                {/* Additional Info */}
-                <div className="bg-blue-50 rounded-xl border border-blue-200 p-4 mt-4">
-                  <div className="flex items-start gap-3">
-                    <Info className="w-5 h-5 text-blue-600 mt-0.5" />
-                    <div>
-                      <h4 className="font-medium text-blue-900 mb-1">Need help?</h4>
-                      <p className="text-sm text-blue-700">Our support team is available 24/7 to assist with your purchase.</p>
-                      <Button variant="link" className="text-blue-600 hover:text-blue-700 p-0 h-auto mt-2 text-sm">
-                        Contact support →
-                      </Button>
                     </div>
                   </div>
                 </div>
               </div>
+
+              {/* Additional Promotional Card */}
+              <div className="bg-gradient-to-r from-emerald-50 to-green-50 border border-emerald-200/50 rounded-2xl p-6">
+                <div className="flex items-center gap-3 mb-3">
+                  <div className="w-8 h-8 bg-emerald-600 rounded-full flex items-center justify-center">
+                    <Star className="w-4 h-4 text-white fill-current" />
+                  </div>
+                  <h4 className="font-bold text-emerald-900">Buyer Protection</h4>
+                </div>
+                <p className="text-sm text-emerald-800 mb-3">
+                  Every purchase is protected by our comprehensive buyer guarantee program.
+                </p>
+                <ul className="space-y-1 text-xs text-emerald-700">
+                  <li className="flex items-center gap-2">
+                    <div className="w-1 h-1 bg-emerald-600 rounded-full"></div>
+                    <span>Money-back guarantee</span>
+                  </li>
+                  <li className="flex items-center gap-2">
+                    <div className="w-1 h-1 bg-emerald-600 rounded-full"></div>
+                    <span>Verified authentic items</span>
+                  </li>
+                  <li className="flex items-center gap-2">
+                    <div className="w-1 h-1 bg-emerald-600 rounded-full"></div>
+                    <span>Secure dispute resolution</span>
+                  </li>
+                </ul>
+              </div>
             </div>
           </div>
         </div>
-
-
       </div>
     </div>
   );
