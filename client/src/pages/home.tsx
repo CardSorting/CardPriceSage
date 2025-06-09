@@ -152,7 +152,7 @@ export default function Home() {
               <div className="w-8 h-8 bg-gradient-to-r from-blue-600 to-purple-600 rounded-xl flex items-center justify-center">
                 <Package className="text-white" size={16} />
               </div>
-              <span className="text-xl font-bold text-gray-900">CardSync</span>
+              <span className="text-xl font-bold text-gray-900">PlayMoreTCG</span>
             </div>
             <div className="flex items-center space-x-1">
               {isAuthenticated ? (
@@ -214,7 +214,7 @@ export default function Home() {
                   <div className="w-8 h-8 bg-gradient-to-r from-orange-500 to-orange-600 rounded-lg flex items-center justify-center">
                     <Package className="text-white" size={16} />
                   </div>
-                  <span className="text-lg font-bold text-white">CardSync</span>
+                  <span className="text-lg font-bold text-white">PlayMoreTCG</span>
                 </div>
 
                 {/* Delivery Location */}
@@ -244,7 +244,7 @@ export default function Home() {
                   </select>
                   <div className="flex-1 relative">
                     <Input
-                      placeholder="Search CardSync"
+                      placeholder="Search PlayMoreTCG"
                       value={searchQuery}
                       onChange={(e) => setSearchQuery(e.target.value)}
                       className="w-full py-2 px-4 border-0 text-gray-900 focus:outline-none rounded-none"
@@ -818,7 +818,7 @@ export default function Home() {
                 <div className="w-8 h-8 bg-gradient-to-r from-blue-600 to-purple-600 rounded-lg flex items-center justify-center">
                   <Package className="text-white" size={16} />
                 </div>
-                <span className="text-xl font-bold">CardSync</span>
+                <span className="text-xl font-bold">PlayMoreTCG</span>
               </div>
               <p className="text-gray-300 text-sm">
                 The trusted marketplace for trading card collectors. Buy and sell with confidence using AI-verified pricing.
@@ -874,7 +874,7 @@ export default function Home() {
           {/* Bottom Section */}
           <div className="border-t border-gray-800 mt-8 pt-8 flex flex-col sm:flex-row justify-between items-center">
             <p className="text-sm text-gray-400">
-              © 2025 CardSync. All rights reserved.
+              © 2025 PlayMoreTCG. All rights reserved.
             </p>
             <div className="flex items-center space-x-6 mt-4 sm:mt-0">
               <div className="flex items-center space-x-2 text-sm text-gray-400">

@@ -32,7 +32,7 @@ export default function Landing() {
                 <Sparkles className="h-5 w-5 text-white" />
               </div>
               <span className="text-xl font-bold bg-gradient-to-r from-gray-900 to-gray-600 dark:from-white dark:to-gray-300 bg-clip-text text-transparent">
-                CardSync
+                PlayMoreTCG
               </span>
             </div>
             <Button 
@@ -275,7 +275,7 @@ export default function Landing() {
               <div className="h-6 w-6 bg-gradient-to-br from-blue-600 to-purple-600 rounded-lg flex items-center justify-center">
                 <Sparkles className="h-4 w-4 text-white" />
               </div>
-              <span className="text-lg font-bold text-gray-900 dark:text-white">CardSync</span>
+              <span className="text-lg font-bold text-gray-900 dark:text-white">PlayMoreTCG</span>
             </div>
             <p className="text-sm text-gray-500 dark:text-gray-400">
               Built for collectors, by collectors. Transforming the trading card experience with AI.
