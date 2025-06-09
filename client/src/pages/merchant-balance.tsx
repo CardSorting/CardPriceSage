@@ -1,24 +1,6 @@
 import { useState, useMemo } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
-import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
-import { Textarea } from "@/components/ui/textarea";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Separator } from "@/components/ui/separator";
-import { Progress } from "@/components/ui/progress";
-import { ScrollArea } from "@/components/ui/scroll-area";
-import { useToast } from "@/hooks/use-toast";
-import { useAuth } from "@/hooks/useAuth";
-import { useForm } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
-import { z } from "zod";
-import { apiRequest } from "@/lib/queryClient";
+import { format, subDays, parseISO, startOfMonth, endOfMonth, isWithinInterval } from "date-fns";
 import { 
   DollarSign, 
   TrendingUp, 
@@ -47,9 +29,33 @@ import {
   ExternalLink,
   RefreshCw,
   TrendingDown,
-  ArrowRight
+  ArrowRight,
+  Settings,
+  BarChart3,
+  LineChart,
+  Activity
 } from "lucide-react";
-import { format, subDays, startOfMonth, endOfMonth, isWithinInterval } from "date-fns";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
+import { Textarea } from "@/components/ui/textarea";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Separator } from "@/components/ui/separator";
+import { Progress } from "@/components/ui/progress";
+import { ScrollArea } from "@/components/ui/scroll-area";
+import { Switch } from "@/components/ui/switch";
+import { useToast } from "@/hooks/use-toast";
+import { useAuth } from "@/hooks/useAuth";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { z } from "zod";
+import { apiRequest } from "@/lib/queryClient";
+import { EarningsChart, TransactionVolumeChart, PayoutTrendChart } from "@/components/ui/chart";
 
 interface MerchantBalance {
   id: number;
@@ -506,6 +512,67 @@ export default function MerchantBalance() {
               <Eye className="h-4 w-4 mr-2" />
               {viewMode === "overview" ? "Detailed View" : "Overview"}
             </Button>
+
+            <Dialog>
+              <DialogTrigger asChild>
+                <Button 
+                  variant="outline" 
+                  size="lg"
+                  className="bg-white/10 border-white/20 text-white hover:bg-white/20"
+                >
+                  <Settings className="h-4 w-4 mr-2" />
+                  Auto-Payout
+                </Button>
+              </DialogTrigger>
+              <DialogContent className="sm:max-w-[400px]">
+                <DialogHeader>
+                  <DialogTitle>Automated Payout Settings</DialogTitle>
+                  <DialogDescription>
+                    Configure automatic payouts when your balance reaches a threshold
+                  </DialogDescription>
+                </DialogHeader>
+                <div className="space-y-6">
+                  <div className="flex items-center justify-between">
+                    <div className="space-y-0.5">
+                      <Label className="text-base">Enable Auto-Payout</Label>
+                      <p className="text-sm text-gray-500">Automatically withdraw when threshold is reached</p>
+                    </div>
+                    <Switch 
+                      checked={autoPayoutEnabled} 
+                      onCheckedChange={setAutoPayoutEnabled}
+                    />
+                  </div>
+                  
+                  {autoPayoutEnabled && (
+                    <>
+                      <div className="space-y-2">
+                        <Label htmlFor="threshold">Payout Threshold</Label>
+                        <Input
+                          id="threshold"
+                          type="number"
+                          min="25"
+                          value={payoutThreshold}
+                          onChange={(e) => setPayoutThreshold(Number(e.target.value))}
+                          placeholder="Enter threshold amount"
+                        />
+                        <p className="text-xs text-gray-500">
+                          Minimum threshold is $25. Auto-payouts will use your default payment method.
+                        </p>
+                      </div>
+                    </>
+                  )}
+                  
+                  <div className="flex justify-end space-x-2">
+                    <Button type="button" variant="outline">
+                      Cancel
+                    </Button>
+                    <Button type="submit">
+                      Save Settings
+                    </Button>
+                  </div>
+                </div>
+              </DialogContent>
+            </Dialog>
           </div>
         </div>
       </div>
@@ -628,14 +695,36 @@ export default function MerchantBalance() {
           </CardHeader>
         </Card>
 
+        {/* Enhanced Analytics Charts */}
+        <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3 mb-8">
+          <EarningsChart 
+            data={earningsChartData} 
+            className="bg-white/90 backdrop-blur-sm border-0 shadow-lg"
+          />
+          <TransactionVolumeChart 
+            data={transactionVolumeData} 
+            className="bg-white/90 backdrop-blur-sm border-0 shadow-lg"
+          />
+          <PayoutTrendChart 
+            data={payoutTrendData} 
+            className="bg-white/90 backdrop-blur-sm border-0 shadow-lg"
+          />
+        </div>
+
         {/* Enhanced Transaction List */}
         <Tabs defaultValue="transactions" className="space-y-6">
-          <TabsList className="grid w-full grid-cols-2 bg-white/50 backdrop-blur-sm">
+          <TabsList className="grid w-full grid-cols-3 bg-white/50 backdrop-blur-sm">
             <TabsTrigger value="transactions" className="data-[state=active]:bg-white data-[state=active]:shadow-sm">
+              <Activity className="h-4 w-4 mr-2" />
               Transaction History
             </TabsTrigger>
             <TabsTrigger value="payouts" className="data-[state=active]:bg-white data-[state=active]:shadow-sm">
+              <Download className="h-4 w-4 mr-2" />
               Payout Requests
+            </TabsTrigger>
+            <TabsTrigger value="analytics" className="data-[state=active]:bg-white data-[state=active]:shadow-sm">
+              <BarChart3 className="h-4 w-4 mr-2" />
+              Analytics
             </TabsTrigger>
           </TabsList>
 
