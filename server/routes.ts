@@ -722,8 +722,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
           userId: userId,
           cartTotal: cart.total.toString(),
           itemCount: cart.items.length.toString(),
-          shippingAddress: typeof shippingAddress === 'string' ? shippingAddress : JSON.stringify(shippingAddress),
-          billingAddress: typeof billingAddress === 'string' ? billingAddress : JSON.stringify(billingAddress),
+          shippingAddress: JSON.stringify(shippingAddress),
+          billingAddress: JSON.stringify(billingAddress),
         },
       });
 
@@ -764,18 +764,23 @@ export async function registerRoutes(app: Express): Promise<Server> {
         try {
           const paymentIntent = await stripe.paymentIntents.retrieve(paymentIntentId);
           if (paymentIntent.metadata.shippingAddress) {
-            const addressString = paymentIntent.metadata.shippingAddress;
-            // Parse the address string back to object format
-            const lines = addressString.split('\n');
-            finalShippingAddress = {
-              name: lines[0] || '',
-              address1: lines[1] || '',
-              address2: lines[2] && lines[2] !== lines[3] ? lines[2] : '',
-              city: lines[lines.length - 2]?.split(',')[0] || '',
-              state: lines[lines.length - 2]?.split(',')[1]?.trim().split(' ')[0] || '',
-              zipCode: lines[lines.length - 2]?.split(' ').pop() || '',
-              country: lines[lines.length - 1] || 'United States'
-            };
+            try {
+              // Try to parse as JSON object first
+              finalShippingAddress = JSON.parse(paymentIntent.metadata.shippingAddress);
+            } catch (parseError) {
+              // Fallback to string parsing if JSON parse fails
+              const addressString = paymentIntent.metadata.shippingAddress;
+              const lines = addressString.split('\n');
+              finalShippingAddress = {
+                name: lines[0] || '',
+                address1: lines[1] || '',
+                address2: lines[2] && lines[2] !== lines[3] ? lines[2] : '',
+                city: lines[lines.length - 2]?.split(',')[0] || '',
+                state: lines[lines.length - 2]?.split(',')[1]?.trim().split(' ')[0] || '',
+                zipCode: lines[lines.length - 2]?.split(' ').pop() || '',
+                country: lines[lines.length - 1] || 'United States'
+              };
+            }
           }
         } catch (stripeError) {
           console.error("Error retrieving shipping address from Stripe:", stripeError);

@@ -441,9 +441,108 @@ export default function SellerOrdersPage() {
 
                         {order.shippingAddress && (
                           <div>
-                            <h4 className="font-semibold text-gray-900 dark:text-white mb-2">Shipping Address</h4>
-                            <div className="text-sm text-gray-600 dark:text-gray-300 whitespace-pre-line">
-                              {typeof order.shippingAddress === 'string' ? order.shippingAddress : JSON.stringify(order.shippingAddress)}
+                            <h4 className="font-semibold text-gray-900 dark:text-white mb-2 flex items-center">
+                              <MapPin className="h-4 w-4 mr-2" />
+                              Shipping Address
+                            </h4>
+                            <div className="bg-blue-50 dark:bg-blue-900/20 p-4 rounded-lg border border-blue-200 dark:border-blue-800">
+                              {typeof order.shippingAddress === 'string' ? (
+                                <div className="text-sm text-gray-600 dark:text-gray-300 whitespace-pre-line">
+                                  {order.shippingAddress}
+                                </div>
+                              ) : (
+                                <div className="text-sm space-y-1">
+                                  <p className="font-medium text-gray-900 dark:text-white">{order.shippingAddress.name}</p>
+                                  <p className="text-gray-700 dark:text-gray-300">{order.shippingAddress.address1}</p>
+                                  {order.shippingAddress.address2 && (
+                                    <p className="text-gray-700 dark:text-gray-300">{order.shippingAddress.address2}</p>
+                                  )}
+                                  <p className="text-gray-700 dark:text-gray-300">
+                                    {order.shippingAddress.city}, {order.shippingAddress.state} {order.shippingAddress.zipCode}
+                                  </p>
+                                  <p className="text-gray-700 dark:text-gray-300">{order.shippingAddress.country}</p>
+                                </div>
+                              )}
+                              <div className="mt-3 pt-3 border-t border-blue-200 dark:border-blue-700">
+                                <div className="flex items-center justify-between">
+                                  <div className="flex items-center text-xs text-blue-700 dark:text-blue-300">
+                                    <Package className="h-3 w-3 mr-1" />
+                                    Ship to this address for Order #{order.id}
+                                  </div>
+                                  <div className="flex gap-2">
+                                    <Button
+                                      size="sm"
+                                      variant="outline"
+                                      onClick={() => {
+                                        const address = typeof order.shippingAddress === 'string' 
+                                          ? order.shippingAddress
+                                          : `${order.shippingAddress.name}\n${order.shippingAddress.address1}\n${order.shippingAddress.address2 ? order.shippingAddress.address2 + '\n' : ''}${order.shippingAddress.city}, ${order.shippingAddress.state} ${order.shippingAddress.zipCode}\n${order.shippingAddress.country}`;
+                                        navigator.clipboard.writeText(address);
+                                        toast({
+                                          title: "Address Copied",
+                                          description: "Shipping address copied to clipboard",
+                                        });
+                                      }}
+                                      className="text-xs h-7"
+                                    >
+                                      Copy Address
+                                    </Button>
+                                    <Button
+                                      size="sm"
+                                      variant="outline"
+                                      onClick={() => {
+                                        const printWindow = window.open('', '_blank');
+                                        const address = typeof order.shippingAddress === 'string' 
+                                          ? order.shippingAddress.split('\n')
+                                          : [
+                                              order.shippingAddress.name,
+                                              order.shippingAddress.address1,
+                                              order.shippingAddress.address2,
+                                              `${order.shippingAddress.city}, ${order.shippingAddress.state} ${order.shippingAddress.zipCode}`,
+                                              order.shippingAddress.country
+                                            ].filter(Boolean);
+                                        
+                                        if (printWindow) {
+                                          printWindow.document.write(`
+                                            <html>
+                                              <head>
+                                                <title>Shipping Label - Order #${order.id}</title>
+                                                <style>
+                                                  body { font-family: Arial, sans-serif; padding: 20px; }
+                                                  .shipping-label { border: 2px solid #000; padding: 20px; margin: 20px 0; }
+                                                  .order-info { font-size: 14px; margin-bottom: 15px; }
+                                                  .address { font-size: 16px; line-height: 1.5; }
+                                                  .barcode { margin-top: 20px; font-family: monospace; font-size: 12px; }
+                                                </style>
+                                              </head>
+                                              <body>
+                                                <div class="shipping-label">
+                                                  <div class="order-info">
+                                                    <strong>Order #${order.id}</strong> | 
+                                                    ${new Date(order.createdAt).toLocaleDateString()}
+                                                  </div>
+                                                  <div class="address">
+                                                    ${address.map(line => `<div>${line}</div>`).join('')}
+                                                  </div>
+                                                  <div class="barcode">
+                                                    Order ID: ${order.id} | Tracking: ${order.trackingNumber || 'TBD'}
+                                                  </div>
+                                                </div>
+                                              </body>
+                                            </html>
+                                          `);
+                                          printWindow.document.close();
+                                          printWindow.focus();
+                                          printWindow.print();
+                                        }
+                                      }}
+                                      className="text-xs h-7"
+                                    >
+                                      Print Label
+                                    </Button>
+                                  </div>
+                                </div>
+                              </div>
                             </div>
                           </div>
                         )}
