@@ -43,6 +43,8 @@ export interface IStorage {
   getAllUsers(): Promise<User[]>;
   upsertUser(user: UpsertUser): Promise<User>;
   updateUserStripeInfo(userId: string, stripeAccountId: string, onboardingComplete: boolean, accountStatus: string): Promise<User>;
+  updateUserStoreName(userId: string, storeName: string): Promise<User>;
+  checkStoreNameAvailability(storeName: string, excludeUserId?: string): Promise<boolean>;
   
   // Card analysis operations
   getCardAnalysis(id: number): Promise<CardAnalysis | undefined>;
@@ -193,6 +195,48 @@ export class DatabaseStorage implements IStorage {
     }
     
     return user;
+  }
+
+  async updateUserStoreName(userId: string, storeName: string): Promise<User> {
+    // First check if store name is available
+    const isAvailable = await this.checkStoreNameAvailability(storeName, userId);
+    if (!isAvailable) {
+      throw new Error('Store name is already taken');
+    }
+
+    const [user] = await db
+      .update(users)
+      .set({
+        storeName: storeName,
+        updatedAt: new Date(),
+      })
+      .where(eq(users.id, userId))
+      .returning();
+
+    if (!user) {
+      throw new Error('User not found');
+    }
+    
+    return user;
+  }
+
+  async checkStoreNameAvailability(storeName: string, excludeUserId?: string): Promise<boolean> {
+    const query = db.select().from(users).where(eq(users.storeName, storeName));
+    
+    if (excludeUserId) {
+      // If we're excluding a user (for updates), check if any OTHER user has this store name
+      const [existingUser] = await db.select().from(users).where(
+        and(
+          eq(users.storeName, storeName),
+          sql`${users.id} != ${excludeUserId}`
+        )
+      );
+      return !existingUser;
+    } else {
+      // For new store names, just check if anyone has it
+      const [existingUser] = await query;
+      return !existingUser;
+    }
   }
 
   // Card analysis operations

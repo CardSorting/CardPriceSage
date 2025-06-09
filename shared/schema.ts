@@ -32,6 +32,7 @@ export const users = pgTable("users", {
   firstName: varchar("first_name"),
   lastName: varchar("last_name"),
   profileImageUrl: varchar("profile_image_url"),
+  storeName: varchar("store_name").unique(), // Unique store name for sellers
   stripeConnectAccountId: varchar("stripe_connect_account_id"),
   stripeOnboardingComplete: boolean("stripe_onboarding_complete").default(false),
   stripeAccountStatus: varchar("stripe_account_status").default("inactive"), // inactive, pending, active
