@@ -3,11 +3,19 @@ import { Search, Package, Home, User, ShoppingCart, ClipboardList } from "lucide
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/hooks/useAuth";
 
+interface NavItem {
+  href: string;
+  icon: React.ComponentType<{ className?: string }>;
+  label: string;
+  active: boolean;
+  onClick?: () => void;
+}
+
 export function BottomNavigation() {
   const [location] = useLocation();
   const { isAuthenticated } = useAuth();
 
-  const navItems = isAuthenticated ? [
+  const navItems: NavItem[] = isAuthenticated ? [
     {
       href: "/",
       icon: Home,
@@ -52,10 +60,11 @@ export function BottomNavigation() {
       active: location === "/games" || location.startsWith("/game/"),
     },
     {
-      href: "/api/login",
+      href: "#",
       icon: User,
       label: "Sign In",
       active: false,
+      onClick: () => window.location.href = "/api/login",
     },
   ];
 
@@ -65,21 +74,41 @@ export function BottomNavigation() {
         "grid h-16",
         isAuthenticated ? "grid-cols-5" : "grid-cols-3"
       )}>
-        {navItems.map((item) => (
-          <Link key={item.href} href={item.href}>
-            <div
-              className={cn(
-                "flex flex-col items-center justify-center h-full text-xs font-medium transition-colors cursor-pointer",
-                item.active
-                  ? "text-blue-600 bg-blue-50"
-                  : "text-gray-600 hover:text-gray-900"
-              )}
-            >
-              <item.icon className={cn("h-5 w-5 mb-1", item.active ? "text-blue-600" : "text-gray-600")} />
-              <span>{item.label}</span>
-            </div>
-          </Link>
-        ))}
+        {navItems.map((item) => {
+          if (item.onClick) {
+            return (
+              <div
+                key={item.label}
+                onClick={item.onClick}
+                className={cn(
+                  "flex flex-col items-center justify-center h-full text-xs font-medium transition-colors cursor-pointer",
+                  item.active
+                    ? "text-blue-600 bg-blue-50"
+                    : "text-gray-600 hover:text-gray-900"
+                )}
+              >
+                <item.icon className={cn("h-5 w-5 mb-1", item.active ? "text-blue-600" : "text-gray-600")} />
+                <span>{item.label}</span>
+              </div>
+            );
+          }
+          
+          return (
+            <Link key={item.href} href={item.href}>
+              <div
+                className={cn(
+                  "flex flex-col items-center justify-center h-full text-xs font-medium transition-colors cursor-pointer",
+                  item.active
+                    ? "text-blue-600 bg-blue-50"
+                    : "text-gray-600 hover:text-gray-900"
+                )}
+              >
+                <item.icon className={cn("h-5 w-5 mb-1", item.active ? "text-blue-600" : "text-gray-600")} />
+                <span>{item.label}</span>
+              </div>
+            </Link>
+          );
+        })}
       </div>
     </nav>
   );
