@@ -744,14 +744,46 @@ export default function CheckoutPage() {
                   {cart.items.map((item: any) => (
                     <div key={item.id} className="group relative">
                       <div className="flex gap-4">
-                        <div className="w-16 h-20 bg-gradient-to-br from-slate-100 to-slate-200 dark:from-slate-700 dark:to-slate-800 rounded-xl flex items-center justify-center overflow-hidden">
-                          {item.cardImage ? (
+                        <div className="w-16 h-20 bg-gradient-to-br from-slate-100 to-slate-200 dark:from-slate-700 dark:to-slate-800 rounded-xl overflow-hidden relative group-hover:shadow-lg transition-all duration-300">
+                          {item.cardImage === 'has_image' ? (
+                            <>
+                              <img 
+                                src={`/api/cards/${item.cardId}/image`}
+                                alt={item.cardName}
+                                className="w-full h-full object-cover rounded-xl transition-transform duration-300 group-hover:scale-105"
+                                onLoad={(e) => {
+                                  const target = e.target as HTMLImageElement;
+                                  target.nextElementSibling?.classList.add('hidden');
+                                }}
+                                onError={(e) => {
+                                  const target = e.target as HTMLImageElement;
+                                  target.style.display = 'none';
+                                  target.nextElementSibling?.classList.remove('hidden');
+                                }}
+                              />
+                              {/* Loading placeholder */}
+                              <div className="absolute inset-0 bg-slate-200 dark:bg-slate-700 rounded-xl flex items-center justify-center">
+                                <div className="w-4 h-4 border-2 border-slate-400 border-t-transparent rounded-full animate-spin"></div>
+                              </div>
+                            </>
+                          ) : (
                             <div className="w-full h-full bg-slate-200 dark:bg-slate-700 rounded-xl flex items-center justify-center">
                               <Package className="h-6 w-6 text-slate-400" />
                             </div>
-                          ) : (
-                            <Package className="h-6 w-6 text-slate-400" />
                           )}
+                          
+                          {/* Card condition badge */}
+                          <div className="absolute -top-1 -right-1 px-1.5 py-0.5 bg-emerald-500 text-white text-xs font-medium rounded-full shadow-lg backdrop-blur-sm">
+                            {item.condition === 'Near Mint' ? 'NM' : 
+                             item.condition === 'Lightly Played' ? 'LP' :
+                             item.condition === 'Moderately Played' ? 'MP' :
+                             item.condition === 'Heavily Played' ? 'HP' :
+                             item.condition === 'Damaged' ? 'DM' : 
+                             item.condition.charAt(0)}
+                          </div>
+
+                          {/* Hover overlay */}
+                          <div className="absolute inset-0 bg-gradient-to-t from-black/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300 rounded-xl"></div>
                         </div>
                         <div className="flex-1 min-w-0">
                           <h4 className="font-semibold text-slate-900 dark:text-white text-sm leading-tight">
