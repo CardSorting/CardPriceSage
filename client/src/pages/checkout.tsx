@@ -568,6 +568,197 @@ export default function CheckoutPage() {
           {/* Advanced Payment Form */}
           <div className="lg:col-span-7">
             <div className="space-y-6">
+              {/* Shipping Address Section */}
+              <div className="relative group">
+                <div className="absolute inset-0 bg-gradient-to-r from-green-600/10 via-emerald-600/5 to-teal-600/10 rounded-3xl blur-xl opacity-50 group-hover:opacity-75 transition-opacity duration-500"></div>
+                <div className="relative bg-white/90 dark:bg-slate-800/90 backdrop-blur-xl rounded-3xl shadow-2xl shadow-slate-900/10 dark:shadow-slate-900/30 border border-slate-200/50 dark:border-slate-700/50 overflow-hidden">
+                  <div className="relative overflow-hidden">
+                    <div className="absolute inset-0 bg-gradient-to-r from-green-50 via-emerald-50/50 to-teal-50 dark:from-slate-800/50 dark:via-slate-700/30 dark:to-slate-800/50"></div>
+                    <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-green-600 via-emerald-600 to-teal-600"></div>
+                    <div className="relative px-8 py-6">
+                      <div className="flex items-center justify-between">
+                        <div className="flex items-center gap-4">
+                          <div className="relative">
+                            <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-green-600 to-emerald-600 shadow-xl shadow-green-600/25 flex items-center justify-center">
+                              <MapPin className="h-6 w-6 text-white" />
+                            </div>
+                            <div className="absolute -top-1 -right-1 w-4 h-4 bg-emerald-500 rounded-full flex items-center justify-center">
+                              <Truck className="h-2.5 w-2.5 text-white" />
+                            </div>
+                          </div>
+                          <div>
+                            <h2 className="text-xl font-bold bg-gradient-to-r from-slate-900 to-slate-700 dark:from-white dark:to-slate-300 bg-clip-text text-transparent">
+                              Shipping Address
+                            </h2>
+                            <div className="flex items-center gap-3 mt-1">
+                              <div className="flex items-center gap-1.5">
+                                <div className="w-2 h-2 bg-green-500 rounded-full animate-pulse"></div>
+                                <span className="text-sm font-medium text-green-600">Secure delivery</span>
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="p-8">
+                    <Form {...form}>
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div className="md:col-span-2">
+                          <FormField
+                            control={form.control}
+                            name="shippingName"
+                            render={({ field }) => (
+                              <FormItem>
+                                <FormLabel className="text-sm font-semibold text-slate-700 dark:text-slate-300">Full Name</FormLabel>
+                                <FormControl>
+                                  <Input 
+                                    placeholder="Enter your full name" 
+                                    className="h-12 rounded-xl border-2 border-slate-200 dark:border-slate-600 focus:border-green-500 dark:focus:border-green-400 transition-colors"
+                                    {...field} 
+                                  />
+                                </FormControl>
+                                <FormMessage />
+                              </FormItem>
+                            )}
+                          />
+                        </div>
+
+                        <div className="md:col-span-2">
+                          <FormField
+                            control={form.control}
+                            name="shippingAddress1"
+                            render={({ field }) => (
+                              <FormItem>
+                                <FormLabel className="text-sm font-semibold text-slate-700 dark:text-slate-300">Street Address</FormLabel>
+                                <FormControl>
+                                  <Input 
+                                    placeholder="Enter your street address" 
+                                    className="h-12 rounded-xl border-2 border-slate-200 dark:border-slate-600 focus:border-green-500 dark:focus:border-green-400 transition-colors"
+                                    {...field} 
+                                  />
+                                </FormControl>
+                                <FormMessage />
+                              </FormItem>
+                            )}
+                          />
+                        </div>
+
+                        <div className="md:col-span-2">
+                          <FormField
+                            control={form.control}
+                            name="shippingAddress2"
+                            render={({ field }) => (
+                              <FormItem>
+                                <FormLabel className="text-sm font-semibold text-slate-700 dark:text-slate-300">Apartment, suite, etc. (optional)</FormLabel>
+                                <FormControl>
+                                  <Input 
+                                    placeholder="Apartment, suite, floor, etc." 
+                                    className="h-12 rounded-xl border-2 border-slate-200 dark:border-slate-600 focus:border-green-500 dark:focus:border-green-400 transition-colors"
+                                    {...field} 
+                                  />
+                                </FormControl>
+                                <FormMessage />
+                              </FormItem>
+                            )}
+                          />
+                        </div>
+
+                        <div>
+                          <FormField
+                            control={form.control}
+                            name="shippingCity"
+                            render={({ field }) => (
+                              <FormItem>
+                                <FormLabel className="text-sm font-semibold text-slate-700 dark:text-slate-300">City</FormLabel>
+                                <FormControl>
+                                  <Input 
+                                    placeholder="Enter your city" 
+                                    className="h-12 rounded-xl border-2 border-slate-200 dark:border-slate-600 focus:border-green-500 dark:focus:border-green-400 transition-colors"
+                                    {...field} 
+                                  />
+                                </FormControl>
+                                <FormMessage />
+                              </FormItem>
+                            )}
+                          />
+                        </div>
+
+                        <div>
+                          <FormField
+                            control={form.control}
+                            name="shippingState"
+                            render={({ field }) => (
+                              <FormItem>
+                                <FormLabel className="text-sm font-semibold text-slate-700 dark:text-slate-300">State/Province</FormLabel>
+                                <FormControl>
+                                  <Input 
+                                    placeholder="Enter your state" 
+                                    className="h-12 rounded-xl border-2 border-slate-200 dark:border-slate-600 focus:border-green-500 dark:focus:border-green-400 transition-colors"
+                                    {...field} 
+                                  />
+                                </FormControl>
+                                <FormMessage />
+                              </FormItem>
+                            )}
+                          />
+                        </div>
+
+                        <div>
+                          <FormField
+                            control={form.control}
+                            name="shippingZip"
+                            render={({ field }) => (
+                              <FormItem>
+                                <FormLabel className="text-sm font-semibold text-slate-700 dark:text-slate-300">ZIP/Postal Code</FormLabel>
+                                <FormControl>
+                                  <Input 
+                                    placeholder="Enter ZIP code" 
+                                    className="h-12 rounded-xl border-2 border-slate-200 dark:border-slate-600 focus:border-green-500 dark:focus:border-green-400 transition-colors"
+                                    {...field} 
+                                  />
+                                </FormControl>
+                                <FormMessage />
+                              </FormItem>
+                            )}
+                          />
+                        </div>
+
+                        <div>
+                          <FormField
+                            control={form.control}
+                            name="shippingCountry"
+                            render={({ field }) => (
+                              <FormItem>
+                                <FormLabel className="text-sm font-semibold text-slate-700 dark:text-slate-300">Country</FormLabel>
+                                <Select onValueChange={field.onChange} defaultValue={field.value}>
+                                  <FormControl>
+                                    <SelectTrigger className="h-12 rounded-xl border-2 border-slate-200 dark:border-slate-600 focus:border-green-500">
+                                      <SelectValue placeholder="Select country" />
+                                    </SelectTrigger>
+                                  </FormControl>
+                                  <SelectContent>
+                                    <SelectItem value="United States">United States</SelectItem>
+                                    <SelectItem value="Canada">Canada</SelectItem>
+                                    <SelectItem value="United Kingdom">United Kingdom</SelectItem>
+                                    <SelectItem value="Australia">Australia</SelectItem>
+                                    <SelectItem value="Germany">Germany</SelectItem>
+                                    <SelectItem value="France">France</SelectItem>
+                                    <SelectItem value="Japan">Japan</SelectItem>
+                                  </SelectContent>
+                                </Select>
+                                <FormMessage />
+                              </FormItem>
+                            )}
+                          />
+                        </div>
+                      </div>
+                    </Form>
+                  </div>
+                </div>
+              </div>
+
               {/* Premium Payment Section */}
               <div className="relative group">
                 <div className="absolute inset-0 bg-gradient-to-r from-blue-600/10 via-indigo-600/5 to-purple-600/10 rounded-3xl blur-xl opacity-50 group-hover:opacity-75 transition-opacity duration-500"></div>
