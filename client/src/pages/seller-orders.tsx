@@ -157,7 +157,7 @@ export default function SellerOrdersPage() {
     }
   }, [selectedOrder, isUpdateDialogOpen, form]);
 
-  const filteredOrders = orders.filter((order: Purchase) => {
+  const filteredOrders = orders.filter((order: PurchaseWithCardDetails) => {
     const matchesSearch = searchTerm === "" || 
       order.id.toString().includes(searchTerm) ||
       (order.trackingNumber && order.trackingNumber.toLowerCase().includes(searchTerm.toLowerCase())) ||
@@ -218,14 +218,14 @@ export default function SellerOrdersPage() {
     updateOrderMutation.mutate({ orderId: selectedOrder.id, data });
   };
 
-  const handleOrderAction = (order: Purchase, action: string) => {
+  const handleOrderAction = (order: PurchaseWithCardDetails, action: string) => {
     setSelectedOrder(order);
     if (action === 'update') {
       setIsUpdateDialogOpen(true);
     }
   };
 
-  const openPackingList = (order: Purchase) => {
+  const openPackingList = (order: PurchaseWithCardDetails) => {
     setPackingListOrder(order);
     setIsPackingListOpen(true);
     setCheckedItems(new Set());
@@ -241,7 +241,7 @@ export default function SellerOrdersPage() {
     setCheckedItems(newChecked);
   };
 
-  const generatePackingSlip = (order: Purchase) => {
+  const generatePackingSlip = (order: PurchaseWithCardDetails) => {
     if (!order.shippingAddress) return;
     
     const printWindow = window.open('', '_blank');
@@ -518,7 +518,7 @@ export default function SellerOrdersPage() {
           </Card>
         ) : (
           <div className="space-y-6">
-            {filteredOrders.map((order: Purchase) => (
+            {filteredOrders.map((order: PurchaseWithCardDetails) => (
               <Card key={order.id} className="overflow-hidden">
                 <CardHeader className="bg-gray-50 dark:bg-gray-800/50 border-b">
                   <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
@@ -845,6 +845,234 @@ export default function SellerOrdersPage() {
                 </div>
               </form>
             </Form>
+          </DialogContent>
+        </Dialog>
+
+        {/* Packing List Dialog */}
+        <Dialog open={isPackingListOpen} onOpenChange={setIsPackingListOpen}>
+          <DialogContent className="sm:max-w-[800px] max-h-[90vh] overflow-y-auto">
+            <DialogHeader>
+              <DialogTitle className="flex items-center gap-2">
+                <ClipboardList className="h-5 w-5" />
+                Packing List - Order #{packingListOrder?.id}
+              </DialogTitle>
+              <DialogDescription>
+                Review and check off items as you pack them. Generate shipping labels when ready.
+              </DialogDescription>
+            </DialogHeader>
+
+            {packingListOrder && (
+              <div className="space-y-6">
+                {/* Order Summary */}
+                <Card>
+                  <CardHeader className="pb-3">
+                    <CardTitle className="text-lg">Order Information</CardTitle>
+                  </CardHeader>
+                  <CardContent className="space-y-3">
+                    <div className="grid grid-cols-2 gap-4 text-sm">
+                      <div>
+                        <span className="font-medium text-gray-600">Order ID:</span>
+                        <p className="font-mono">#{packingListOrder.id}</p>
+                      </div>
+                      <div>
+                        <span className="font-medium text-gray-600">Date:</span>
+                        <p>{formatDate(packingListOrder.createdAt)}</p>
+                      </div>
+                      <div>
+                        <span className="font-medium text-gray-600">Status:</span>
+                        <div className="mt-1">{getStatusBadge(packingListOrder.status)}</div>
+                      </div>
+                      <div>
+                        <span className="font-medium text-gray-600">Payment:</span>
+                        <div className="mt-1">{getPaymentStatusBadge(packingListOrder.paymentStatus)}</div>
+                      </div>
+                    </div>
+                  </CardContent>
+                </Card>
+
+                {/* Shipping Address */}
+                {packingListOrder.shippingAddress && (
+                  <Card>
+                    <CardHeader className="pb-3">
+                      <CardTitle className="text-lg flex items-center gap-2">
+                        <MapPin className="h-4 w-4" />
+                        Shipping Address
+                      </CardTitle>
+                    </CardHeader>
+                    <CardContent>
+                      <div className="bg-gray-50 dark:bg-gray-800 rounded-lg p-4">
+                        {typeof packingListOrder.shippingAddress === 'string' ? (
+                          <div className="whitespace-pre-line text-sm">
+                            {packingListOrder.shippingAddress}
+                          </div>
+                        ) : (
+                          <div className="text-sm space-y-1">
+                            <div className="font-medium">{packingListOrder.shippingAddress.name}</div>
+                            <div>{packingListOrder.shippingAddress.address1}</div>
+                            {packingListOrder.shippingAddress.address2 && (
+                              <div>{packingListOrder.shippingAddress.address2}</div>
+                            )}
+                            <div>
+                              {packingListOrder.shippingAddress.city}, {packingListOrder.shippingAddress.state} {packingListOrder.shippingAddress.zipCode}
+                            </div>
+                            <div>{packingListOrder.shippingAddress.country}</div>
+                          </div>
+                        )}
+                      </div>
+                    </CardContent>
+                  </Card>
+                )}
+
+                {/* Items to Pack */}
+                <Card>
+                  <CardHeader className="pb-3">
+                    <CardTitle className="text-lg flex items-center gap-2">
+                      <Package className="h-4 w-4" />
+                      Items to Pack
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="space-y-3">
+                      <div className="flex items-center justify-between p-4 border rounded-lg bg-white dark:bg-gray-800">
+                        <div className="flex items-center gap-4">
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => toggleItemCheck(packingListOrder.cardId)}
+                            className="p-1"
+                          >
+                            {checkedItems.has(packingListOrder.cardId) ? (
+                              <CheckSquare className="h-5 w-5 text-green-600" />
+                            ) : (
+                              <Square className="h-5 w-5 text-gray-400" />
+                            )}
+                          </Button>
+                          
+                          <div className="flex-1">
+                            <div className="font-medium text-lg">
+                              {packingListOrder.cardName || 'Trading Card'}
+                            </div>
+                            <div className="text-sm text-gray-600 dark:text-gray-400">
+                              {packingListOrder.setName && (
+                                <span>{packingListOrder.setName} • </span>
+                              )}
+                              {packingListOrder.game && (
+                                <span>{packingListOrder.game} • </span>
+                              )}
+                              <span className="capitalize">{packingListOrder.condition}</span>
+                            </div>
+                            <div className="text-xs text-gray-500 mt-1">
+                              Quantity: {packingListOrder.quantity}
+                            </div>
+                          </div>
+
+                          <div className="text-right">
+                            <div className="font-bold text-lg">
+                              ${packingListOrder.purchasePrice.toFixed(2)}
+                            </div>
+                            <div className="text-xs text-gray-500">
+                              Unit Price
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* Packing Notes */}
+                      <div className="bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded-lg p-4">
+                        <h4 className="font-medium text-blue-900 dark:text-blue-100 mb-2">Packing Instructions</h4>
+                        <ul className="text-sm text-blue-800 dark:text-blue-200 space-y-1">
+                          <li>• Ensure card is in protective sleeve or toploader</li>
+                          <li>• Use appropriate packaging for card condition</li>
+                          <li>• Include tracking number with shipment</li>
+                          <li>• Take photos of packaged item if high value</li>
+                        </ul>
+                      </div>
+                    </div>
+                  </CardContent>
+                </Card>
+
+                {/* Actions */}
+                <div className="flex flex-wrap gap-3 pt-4 border-t">
+                  <Button
+                    onClick={() => generatePackingSlip(packingListOrder)}
+                    className="flex items-center gap-2"
+                  >
+                    <Printer className="h-4 w-4" />
+                    Print Packing Slip
+                  </Button>
+                  
+                  <Button
+                    variant="outline"
+                    onClick={() => {
+                      if (!packingListOrder.shippingAddress) return;
+                      const address = typeof packingListOrder.shippingAddress === 'string' 
+                        ? packingListOrder.shippingAddress
+                        : `${packingListOrder.shippingAddress.name}\n${packingListOrder.shippingAddress.address1}\n${packingListOrder.shippingAddress.address2 ? packingListOrder.shippingAddress.address2 + '\n' : ''}${packingListOrder.shippingAddress.city}, ${packingListOrder.shippingAddress.state} ${packingListOrder.shippingAddress.zipCode}\n${packingListOrder.shippingAddress.country}`;
+                      navigator.clipboard.writeText(address);
+                      toast({
+                        title: "Address Copied",
+                        description: "Shipping address copied to clipboard",
+                      });
+                    }}
+                    className="flex items-center gap-2"
+                  >
+                    <FileText className="h-4 w-4" />
+                    Copy Address
+                  </Button>
+
+                  <Button
+                    variant="outline"
+                    onClick={() => {
+                      const allItemsChecked = checkedItems.has(packingListOrder.cardId);
+                      if (allItemsChecked) {
+                        toast({
+                          title: "Ready to Ship",
+                          description: "All items have been checked and are ready for shipping",
+                        });
+                        // Could automatically update order status to 'processing' or 'ready_to_ship'
+                      } else {
+                        toast({
+                          title: "Items Pending",
+                          description: "Please check off all items before marking as complete",
+                          variant: "destructive",
+                        });
+                      }
+                    }}
+                    className="flex items-center gap-2"
+                    disabled={!checkedItems.has(packingListOrder.cardId)}
+                  >
+                    <CheckCircle className="h-4 w-4" />
+                    Mark as Packed
+                  </Button>
+
+                  <Button
+                    variant="secondary"
+                    onClick={() => setIsPackingListOpen(false)}
+                    className="ml-auto"
+                  >
+                    Close
+                  </Button>
+                </div>
+
+                {/* Progress Indicator */}
+                <div className="bg-gray-50 dark:bg-gray-800 rounded-lg p-4">
+                  <div className="flex items-center justify-between mb-2">
+                    <span className="text-sm font-medium">Packing Progress</span>
+                    <span className="text-sm text-gray-600">
+                      {checkedItems.has(packingListOrder.cardId) ? '1' : '0'} of 1 items checked
+                    </span>
+                  </div>
+                  <div className="w-full bg-gray-200 dark:bg-gray-700 rounded-full h-2">
+                    <div 
+                      className="bg-green-600 h-2 rounded-full transition-all duration-300"
+                      style={{ 
+                        width: checkedItems.has(packingListOrder.cardId) ? '100%' : '0%' 
+                      }}
+                    ></div>
+                  </div>
+                </div>
+              </div>
+            )}
           </DialogContent>
         </Dialog>
       </div>
