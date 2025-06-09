@@ -525,15 +525,6 @@ export default function Cart() {
                                             <Button
                                               variant="ghost"
                                               size="sm"
-                                              className="text-slate-600 hover:text-blue-600 flex items-center gap-2 px-4 py-2 rounded-xl hover:bg-blue-50 transition-all duration-300 border border-transparent hover:border-blue-200"
-                                            >
-                                              <Heart className="w-4 h-4" />
-                                              <span className="text-sm font-medium">Save</span>
-                                            </Button>
-                                            
-                                            <Button
-                                              variant="ghost"
-                                              size="sm"
                                               onClick={() => removeItemMutation.mutate(item.id)}
                                               disabled={removeItemMutation.isPending}
                                               className="text-slate-600 hover:text-red-600 flex items-center gap-2 px-4 py-2 rounded-xl hover:bg-red-50 transition-all duration-300 disabled:opacity-50 border border-transparent hover:border-red-200"
