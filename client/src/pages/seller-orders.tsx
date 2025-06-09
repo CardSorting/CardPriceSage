@@ -41,7 +41,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { apiRequest } from "@/lib/queryClient";
 
-import type { Purchase } from "@/../../shared/schema";
+import type { PurchaseWithCardDetails } from "@/../../shared/schema";
 
 const updateOrderSchema = z.object({
   status: z.string().min(1, "Status is required"),
@@ -75,9 +75,9 @@ export default function SellerOrdersPage() {
   const queryClient = useQueryClient();
   const [statusFilter, setStatusFilter] = useState<string>("all");
   const [searchTerm, setSearchTerm] = useState("");
-  const [selectedOrder, setSelectedOrder] = useState<Purchase | null>(null);
+  const [selectedOrder, setSelectedOrder] = useState<PurchaseWithCardDetails | null>(null);
   const [isUpdateDialogOpen, setIsUpdateDialogOpen] = useState(false);
-  const [packingListOrder, setPackingListOrder] = useState<Purchase | null>(null);
+  const [packingListOrder, setPackingListOrder] = useState<PurchaseWithCardDetails | null>(null);
   const [isPackingListOpen, setIsPackingListOpen] = useState(false);
   const [checkedItems, setCheckedItems] = useState<Set<number>>(new Set());
 
@@ -96,7 +96,7 @@ export default function SellerOrdersPage() {
     }
   }, [isAuthenticated, isLoading, toast]);
 
-  const { data: orders = [], isLoading: ordersLoading } = useQuery<Purchase[]>({
+  const { data: orders = [], isLoading: ordersLoading } = useQuery<PurchaseWithCardDetails[]>({
     queryKey: ["/api/seller/orders", statusFilter !== "all" ? statusFilter : undefined],
     enabled: isAuthenticated,
     retry: false,
@@ -222,6 +222,134 @@ export default function SellerOrdersPage() {
     setSelectedOrder(order);
     if (action === 'update') {
       setIsUpdateDialogOpen(true);
+    }
+  };
+
+  const openPackingList = (order: Purchase) => {
+    setPackingListOrder(order);
+    setIsPackingListOpen(true);
+    setCheckedItems(new Set());
+  };
+
+  const toggleItemCheck = (itemId: number) => {
+    const newChecked = new Set(checkedItems);
+    if (newChecked.has(itemId)) {
+      newChecked.delete(itemId);
+    } else {
+      newChecked.add(itemId);
+    }
+    setCheckedItems(newChecked);
+  };
+
+  const generatePackingSlip = (order: Purchase) => {
+    if (!order.shippingAddress) return;
+    
+    const printWindow = window.open('', '_blank');
+    const address = typeof order.shippingAddress === 'string' 
+      ? order.shippingAddress.split('\n')
+      : [
+          order.shippingAddress.name,
+          order.shippingAddress.address1,
+          order.shippingAddress.address2,
+          `${order.shippingAddress.city}, ${order.shippingAddress.state} ${order.shippingAddress.zipCode}`,
+          order.shippingAddress.country
+        ].filter(Boolean);
+
+    if (printWindow) {
+      printWindow.document.write(`
+        <html>
+          <head>
+            <title>Packing Slip - Order #${order.id}</title>
+            <style>
+              body { font-family: Arial, sans-serif; padding: 20px; max-width: 800px; margin: 0 auto; }
+              .header { text-align: center; border-bottom: 2px solid #000; padding-bottom: 20px; margin-bottom: 30px; }
+              .order-info { display: flex; justify-content: space-between; margin-bottom: 30px; }
+              .shipping-address { margin-bottom: 30px; }
+              .items-table { width: 100%; border-collapse: collapse; margin-bottom: 30px; }
+              .items-table th, .items-table td { border: 1px solid #ddd; padding: 12px; text-align: left; }
+              .items-table th { background-color: #f5f5f5; font-weight: bold; }
+              .total-row { font-weight: bold; background-color: #f9f9f9; }
+              .notes { margin-top: 20px; padding: 15px; background-color: #f9f9f9; border-radius: 5px; }
+              .signature { margin-top: 40px; border-top: 1px solid #000; padding-top: 20px; }
+              @media print {
+                .no-print { display: none; }
+              }
+            </style>
+          </head>
+          <body>
+            <div class="header">
+              <h1>PACKING SLIP</h1>
+              <p>Trading Card Marketplace</p>
+            </div>
+            
+            <div class="order-info">
+              <div>
+                <h3>Order Information</h3>
+                <p><strong>Order #:</strong> ${order.id}</p>
+                <p><strong>Date:</strong> ${new Date(order.createdAt).toLocaleDateString()}</p>
+                <p><strong>Payment Status:</strong> ${order.paymentStatus}</p>
+                <p><strong>Order Status:</strong> ${order.status}</p>
+              </div>
+              <div>
+                <h3>Tracking Information</h3>
+                <p><strong>Tracking #:</strong> ${order.trackingNumber || 'Not assigned'}</p>
+                <p><strong>Shipping Method:</strong> Standard</p>
+                <p><strong>Est. Delivery:</strong> ${order.estimatedDelivery || 'TBD'}</p>
+              </div>
+            </div>
+
+            <div class="shipping-address">
+              <h3>Ship To:</h3>
+              <div style="font-size: 16px; line-height: 1.6;">
+                ${address.map((line: string) => `<div>${line}</div>`).join('')}
+              </div>
+            </div>
+
+            <table class="items-table">
+              <thead>
+                <tr>
+                  <th style="width: 50%;">Item Description</th>
+                  <th style="width: 15%;">Condition</th>
+                  <th style="width: 10%;">Qty</th>
+                  <th style="width: 15%;">Unit Price</th>
+                  <th style="width: 15%;">Total</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>
+                    <strong>${order.cardName}</strong><br>
+                    <small>${order.setName} - ${order.game}</small>
+                  </td>
+                  <td>${order.condition}</td>
+                  <td>1</td>
+                  <td>$${order.purchasePrice.toFixed(2)}</td>
+                  <td>$${order.purchasePrice.toFixed(2)}</td>
+                </tr>
+                <tr class="total-row">
+                  <td colspan="4"><strong>Total Amount</strong></td>
+                  <td><strong>$${order.purchasePrice.toFixed(2)}</strong></td>
+                </tr>
+              </tbody>
+            </table>
+
+            ${order.notes ? `
+              <div class="notes">
+                <h4>Order Notes:</h4>
+                <p>${order.notes}</p>
+              </div>
+            ` : ''}
+
+            <div class="signature">
+              <p><strong>Packed by:</strong> _____________________ <strong>Date:</strong> _____________________</p>
+              <p><small>Please verify all items before shipping. Contact customer service if any issues arise.</small></p>
+            </div>
+          </body>
+        </html>
+      `);
+      printWindow.document.close();
+      printWindow.focus();
+      printWindow.print();
     }
   };
 
@@ -581,6 +709,16 @@ export default function SellerOrdersPage() {
                       >
                         <Edit className="h-4 w-4 mr-2" />
                         Update Order
+                      </Button>
+                      
+                      <Button 
+                        variant="outline" 
+                        size="sm" 
+                        className="w-full justify-start"
+                        onClick={() => openPackingList(order)}
+                      >
+                        <ClipboardList className="h-4 w-4 mr-2" />
+                        Packing List
                       </Button>
                       
                       <Button variant="outline" size="sm" className="w-full justify-start">

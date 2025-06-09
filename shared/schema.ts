@@ -342,6 +342,15 @@ export type UserCard = typeof userCards.$inferSelect;
 export type InsertUserCard = z.infer<typeof insertUserCardSchema>;
 export type Purchase = typeof purchases.$inferSelect;
 export type InsertPurchase = z.infer<typeof insertPurchaseSchema>;
+
+// Extended Purchase type with card details for seller order management
+export type PurchaseWithCardDetails = Purchase & {
+  cardName: string | null;
+  setName: string | null;
+  game: string | null;
+  condition: string | null;
+  cardImage: string | null;
+};
 export type Review = typeof reviews.$inferSelect;
 export type InsertReview = z.infer<typeof insertReviewSchema>;
 export type CartItem = typeof cartItems.$inferSelect;

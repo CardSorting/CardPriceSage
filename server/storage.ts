@@ -460,8 +460,33 @@ export class DatabaseStorage implements IStorage {
     }
     
     return await db
-      .select()
+      .select({
+        id: purchases.id,
+        buyerId: purchases.buyerId,
+        sellerId: purchases.sellerId,
+        cardId: purchases.cardId,
+        purchasePrice: purchases.purchasePrice,
+        quantity: purchases.quantity,
+        status: purchases.status,
+        paymentStatus: purchases.paymentStatus,
+        transactionId: purchases.transactionId,
+        trackingNumber: purchases.trackingNumber,
+        shippingAddress: purchases.shippingAddress,
+        estimatedDelivery: purchases.estimatedDelivery,
+        notes: purchases.notes,
+        createdAt: purchases.createdAt,
+        updatedAt: purchases.updatedAt,
+        shippedAt: purchases.shippedAt,
+        deliveredAt: purchases.deliveredAt,
+        // Include card details for packing lists
+        cardName: userCards.cardName,
+        setName: userCards.setName,
+        game: userCards.game,
+        condition: userCards.condition,
+        cardImage: userCards.cardImage,
+      })
       .from(purchases)
+      .leftJoin(userCards, eq(purchases.cardId, userCards.id))
       .where(and(...conditions))
       .orderBy(desc(purchases.createdAt));
   }
