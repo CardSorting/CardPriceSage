@@ -25,8 +25,21 @@ interface CartItem {
 
 interface CartSummary {
   items: CartItem[];
+  subtotal: number;
+  shipping: number;
   total: number;
   itemCount: number;
+  sellerGroups: any[];
+  shippingDetails: {
+    freeShippingThreshold: number;
+    remainingForFreeShipping: number;
+    isFreeShipping: boolean;
+    sellerCount: number;
+    hasConsolidatedDiscount: boolean;
+    hasVolumeDiscount: boolean;
+    shippingPolicy: string;
+    explanation: string;
+  };
 }
 
 export default function Cart() {
@@ -105,9 +118,10 @@ export default function Cart() {
     window.location.href = '/checkout';
   };
 
-  const subtotal = cart?.total || 0;
-  const tax = subtotal * 0.08;
-  const finalTotal = subtotal + tax;
+  const subtotal = cart?.subtotal || 0;
+  const shipping = cart?.shipping || 0;
+  const tax = (subtotal + shipping) * 0.08;
+  const finalTotal = subtotal + shipping + tax;
 
   if (isLoading) {
     return (
@@ -363,6 +377,58 @@ export default function Cart() {
               </div>
             </div>
 
+            {/* Smart Seller Breakdown */}
+            {cart.sellerGroups && cart.sellerGroups.length > 1 && (
+              <div className="relative group overflow-hidden">
+                <div className="absolute inset-0 bg-gradient-to-r from-blue-600/10 via-indigo-600/5 to-purple-600/10 rounded-2xl blur-xl opacity-50 group-hover:opacity-75 transition-opacity duration-500"></div>
+                <div className="relative bg-white/90 backdrop-blur-xl border border-slate-200/50 rounded-2xl p-6 shadow-lg">
+                  <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-blue-600 via-indigo-600 to-purple-600 rounded-t-2xl"></div>
+                  
+                  <div className="flex items-center gap-3 mb-4">
+                    <div className="w-10 h-10 bg-gradient-to-br from-blue-100 to-indigo-100 rounded-xl flex items-center justify-center">
+                      <Users className="w-5 h-5 text-blue-600" />
+                    </div>
+                    <div>
+                      <h3 className="font-bold text-slate-900">Multi-Seller Order</h3>
+                      <p className="text-sm text-slate-600">Items from {cart.sellerGroups.length} verified sellers with consolidated shipping</p>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                    {cart.sellerGroups.map((group: any, index: number) => (
+                      <div key={group.sellerId} className="p-3 bg-slate-50/80 rounded-xl border border-slate-200/50">
+                        <div className="flex items-center gap-3 mb-2">
+                          <div className="w-8 h-8 bg-gradient-to-br from-purple-100 to-pink-100 rounded-full flex items-center justify-center">
+                            <span className="text-sm font-bold text-purple-700">{group.sellerName.charAt(0)}</span>
+                          </div>
+                          <div className="flex-1 min-w-0">
+                            <p className="font-medium text-slate-900 truncate">{group.sellerName}</p>
+                            <p className="text-xs text-slate-500">{group.items.length} {group.items.length === 1 ? 'item' : 'items'}</p>
+                          </div>
+                          <div className="text-right">
+                            <p className="text-sm font-bold text-slate-900">${group.subtotal.toFixed(2)}</p>
+                            <p className="text-xs text-blue-600">
+                              {index === 0 ? 'Base shipping' : 'Consolidated +$2.99'}
+                            </p>
+                          </div>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+
+                  <div className="mt-4 p-3 bg-gradient-to-r from-emerald-50 to-green-50 rounded-xl border border-emerald-200/30">
+                    <div className="flex items-center gap-2 mb-1">
+                      <Zap className="w-4 h-4 text-emerald-600" />
+                      <span className="text-sm font-medium text-emerald-900">Smart Consolidation Savings</span>
+                    </div>
+                    <p className="text-xs text-emerald-700">
+                      Saved ${((cart.sellerGroups.length - 1) * 2.00).toFixed(2)} vs separate shipping from each seller
+                    </p>
+                  </div>
+                </div>
+              </div>
+            )}
+
 
 
             {/* Ultra-Premium Cart Items */}
@@ -580,18 +646,54 @@ export default function Cart() {
                         <span className="text-lg font-bold text-slate-900">${subtotal.toFixed(2)}</span>
                       </div>
                       
-                      {/* Shipping */}
-                      <div className="flex justify-between items-center p-3 bg-emerald-50/50 rounded-xl border border-emerald-200/30">
-                        <div className="flex items-center gap-2">
-                          <Truck className="w-4 h-4 text-emerald-600" />
-                          <span className="text-slate-600 font-medium">Shipping</span>
+                      {/* Intelligent Shipping */}
+                      <div className="space-y-3">
+                        <div className="flex justify-between items-center p-3 bg-emerald-50/50 rounded-xl border border-emerald-200/30">
+                          <div className="flex items-center gap-2">
+                            <Truck className="w-4 h-4 text-emerald-600" />
+                            <span className="text-slate-600 font-medium">Shipping</span>
+                          </div>
+                          <div className="text-right">
+                            <span className="text-emerald-700 font-bold">
+                              {cart.shippingDetails?.isFreeShipping ? 'FREE' : `$${shipping.toFixed(2)}`}
+                            </span>
+                            {!cart.shippingDetails?.isFreeShipping && cart.shippingDetails?.remainingForFreeShipping > 0 && (
+                              <p className="text-xs text-slate-500">
+                                ${cart.shippingDetails.remainingForFreeShipping.toFixed(2)} more for free shipping
+                              </p>
+                            )}
+                          </div>
                         </div>
-                        <div className="text-right">
-                          <span className="text-emerald-700 font-bold">{finalTotal >= 50 ? 'FREE' : '$4.99'}</span>
-                          {finalTotal < 50 && (
-                            <p className="text-xs text-slate-500">${(50 - finalTotal).toFixed(2)} more for free shipping</p>
-                          )}
-                        </div>
+
+                        {/* Smart Shipping Breakdown */}
+                        {cart.shippingDetails && !cart.shippingDetails.isFreeShipping && (
+                          <div className="p-3 bg-blue-50/50 rounded-xl border border-blue-200/30">
+                            <div className="flex items-center gap-2 mb-2">
+                              <Users className="w-4 h-4 text-blue-600" />
+                              <span className="text-sm font-medium text-blue-900">Smart Consolidation</span>
+                            </div>
+                            <p className="text-xs text-blue-700 mb-2">{cart.shippingDetails.explanation}</p>
+                            
+                            {cart.shippingDetails.sellerCount > 1 && (
+                              <div className="space-y-1 text-xs text-blue-600">
+                                <div className="flex justify-between">
+                                  <span>Base shipping (1st seller):</span>
+                                  <span>$4.99</span>
+                                </div>
+                                <div className="flex justify-between">
+                                  <span>Additional sellers ({cart.shippingDetails.sellerCount - 1}):</span>
+                                  <span>${((cart.shippingDetails.sellerCount - 1) * 2.99).toFixed(2)}</span>
+                                </div>
+                                {cart.shippingDetails.hasVolumeDiscount && (
+                                  <div className="flex justify-between text-emerald-600">
+                                    <span>Volume discount (5+ items):</span>
+                                    <span>-15%</span>
+                                  </div>
+                                )}
+                              </div>
+                            )}
+                          </div>
+                        )}
                       </div>
                       
                       {/* Tax */}

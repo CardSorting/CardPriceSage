@@ -652,8 +652,28 @@ export class DatabaseStorage implements IStorage {
       .where(eq(cartItems.userId, userId))
       .orderBy(desc(cartItems.createdAt));
 
-    const total = items.reduce((sum, item) => sum + (item.price || 0) * item.quantity, 0);
+    const subtotal = items.reduce((sum, item) => sum + (item.price || 0) * item.quantity, 0);
     const itemCount = items.reduce((sum, item) => sum + item.quantity, 0);
+
+    // Group items by seller for smart shipping calculation
+    const sellerGroups = items.reduce((groups, item) => {
+      const sellerId = item.sellerId;
+      if (!groups[sellerId]) {
+        groups[sellerId] = {
+          sellerId,
+          sellerName: item.sellerName,
+          items: [],
+          subtotal: 0
+        };
+      }
+      groups[sellerId].items.push(item);
+      groups[sellerId].subtotal += (item.price || 0) * item.quantity;
+      return groups;
+    }, {} as Record<string, any>);
+
+    // Calculate intelligent shipping costs
+    const shipping = this.calculateSmartShipping(Object.values(sellerGroups), subtotal);
+    const shippingDetails = this.getShippingBreakdown(Object.values(sellerGroups), subtotal);
 
     return {
       items: items.map(item => ({
@@ -663,9 +683,102 @@ export class DatabaseStorage implements IStorage {
         price: (item.price || 0) / 100, // Convert from cents to dollars
         availableQuantity: item.availableQuantity || 1, // Available inventory
       })),
-      total: total / 100, // Convert from cents to dollars
+      subtotal: subtotal / 100, // Convert from cents to dollars
+      shipping: shipping / 100, // Convert from cents to dollars
+      total: (subtotal + shipping) / 100, // Convert from cents to dollars
       itemCount,
+      sellerGroups: Object.values(sellerGroups).map(group => ({
+        ...group,
+        subtotal: group.subtotal / 100,
+        items: group.items.map((item: any) => ({
+          ...item,
+          price: (item.price || 0) / 100
+        }))
+      })),
+      shippingDetails
     };
+  }
+
+  private calculateSmartShipping(sellerGroups: any[], totalSubtotal: number): number {
+    // Smart shipping policy:
+    // - Free shipping on orders $50+
+    // - $4.99 base shipping for first seller
+    // - $2.99 for each additional seller (consolidated shipping discount)
+    // - Volume discount: 15% off shipping if 5+ items total
+    // - Cap maximum shipping at $14.99 regardless of seller count
+
+    if (totalSubtotal >= 5000) { // $50+ = free shipping
+      return 0;
+    }
+
+    if (sellerGroups.length === 0) {
+      return 0;
+    }
+
+    if (sellerGroups.length === 1) {
+      // Single seller - standard $4.99 shipping
+      return 499;
+    }
+
+    // Multiple sellers - smart consolidation
+    let shippingCost = 499; // Base shipping for first seller
+    
+    // Add $2.99 for each additional seller (consolidated discount)
+    shippingCost += (sellerGroups.length - 1) * 299;
+
+    // Volume discount: 15% off if total items >= 5
+    const totalItems = sellerGroups.reduce((sum, group) => 
+      sum + group.items.reduce((itemSum: number, item: any) => itemSum + item.quantity, 0), 0
+    );
+    
+    if (totalItems >= 5) {
+      shippingCost = Math.round(shippingCost * 0.85); // 15% discount
+    }
+
+    // Cap maximum shipping at $14.99 regardless of seller count
+    return Math.min(shippingCost, 1499);
+  }
+
+  private getShippingBreakdown(sellerGroups: any[], totalSubtotal: number) {
+    const totalItems = sellerGroups.reduce((sum, group) => 
+      sum + group.items.reduce((itemSum: number, item: any) => itemSum + item.quantity, 0), 0
+    );
+
+    const breakdown = {
+      freeShippingThreshold: 50.00, // $50
+      remainingForFreeShipping: Math.max(0, (5000 - totalSubtotal) / 100),
+      isFreeShipping: totalSubtotal >= 5000,
+      sellerCount: sellerGroups.length,
+      hasConsolidatedDiscount: sellerGroups.length > 1,
+      hasVolumeDiscount: totalItems >= 5,
+      shippingPolicy: 'Smart Consolidation',
+      baseShipping: 4.99,
+      additionalSellerRate: 2.99,
+      volumeDiscountThreshold: 5,
+      volumeDiscountRate: 0.15,
+      maxShippingCap: 14.99,
+      explanation: this.getShippingExplanation(sellerGroups, totalSubtotal, totalItems)
+    };
+
+    return breakdown;
+  }
+
+  private getShippingExplanation(sellerGroups: any[], totalSubtotal: number, totalItems: number): string {
+    if (totalSubtotal >= 5000) {
+      return "Free shipping on orders $50+";
+    }
+
+    if (sellerGroups.length === 1) {
+      return "Standard shipping from one seller";
+    }
+
+    let explanation = `Consolidated shipping from ${sellerGroups.length} sellers`;
+    
+    if (totalItems >= 5) {
+      explanation += " with volume discount";
+    }
+    
+    return explanation;
   }
 
   async addToCart(userId: string, cardId: number, quantity: number) {
