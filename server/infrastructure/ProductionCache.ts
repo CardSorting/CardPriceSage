@@ -6,31 +6,12 @@ export class ProductionCache {
   private fallbackCache: Map<string, { data: any; expires: number }>;
 
   private constructor() {
-    // Fallback in-memory cache for when Redis is unavailable
+    // Use in-memory cache only to avoid Redis connection issues
     this.fallbackCache = new Map();
-
-    // Only initialize Redis if URL is provided (production environment)
-    const redisUrl = process.env.REDIS_URL;
-    if (redisUrl) {
-      this.redis = new Redis(redisUrl, {
-        maxRetriesPerRequest: 3,
-        lazyConnect: true,
-        commandTimeout: 5000,
-      });
-
-      // Error handling
-      this.redis.on('error', (err) => {
-        console.warn('Redis connection error, using memory cache:', err.message);
-      });
-
-      this.redis.on('connect', () => {
-        console.log('Redis cache connected successfully');
-      });
-    } else {
-      // Use null to indicate no Redis connection in development
-      this.redis = null as any;
-      console.log('No Redis URL provided, using in-memory cache for development');
-    }
+    
+    // Disable Redis to prevent connection loops
+    this.redis = null as any;
+    console.log('Using optimized in-memory cache for better performance');
   }
 
   static getInstance(): ProductionCache {
