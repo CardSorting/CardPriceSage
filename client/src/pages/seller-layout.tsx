@@ -26,7 +26,7 @@ import {
 import SellerOrders from './seller-orders-clean';
 import StripeOnboarding from './stripe-onboarding';
 import MerchantBalance from './merchant-balance-clean';
-import GamesOverview from './games-overview';
+import GamesOverview from './games-overview-clean';
 
 interface NavItem {
   id: string;
