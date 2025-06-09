@@ -16,6 +16,7 @@ import SellerStore from "@/pages/seller-store";
 import GamesOverview from "@/pages/games-overview";
 import GameCollection from "@/pages/game-collection";
 import Cart from "@/pages/cart";
+import Checkout from "@/pages/checkout";
 import Landing from "@/pages/landing";
 import NotFound from "@/pages/not-found";
 
@@ -47,6 +48,7 @@ function Router() {
           <Route path="/scanner" component={Scanner} />
           <Route path="/collection" component={Collection} />
           <Route path="/cart" component={Cart} />
+          <Route path="/checkout" component={Checkout} />
           <Route path="/orders" component={BuyerDashboard} />
           <Route path="/manage/product/:id" component={ProductDetails} />
           <Route path="/manage" component={SellerDashboard} />

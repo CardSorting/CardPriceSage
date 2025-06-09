@@ -78,12 +78,20 @@ const paymentStatusConfig = {
   refunded: { label: "Refunded", color: "bg-gray-100 text-gray-800" }
 };
 
+const cancelOrderSchema = z.object({
+  reason: z.string().min(10, "Please provide a reason (at least 10 characters)")
+});
+
+type CancelOrderForm = z.infer<typeof cancelOrderSchema>;
+
 export default function BuyerDashboard() {
   const { isAuthenticated, isLoading, user } = useAuth();
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const [statusFilter, setStatusFilter] = useState<string>("all");
   const [searchTerm, setSearchTerm] = useState("");
+  const [selectedOrder, setSelectedOrder] = useState<Purchase | null>(null);
+  const [isCancelDialogOpen, setIsCancelDialogOpen] = useState(false);
 
   // Redirect to login if not authenticated
   useEffect(() => {
@@ -100,10 +108,51 @@ export default function BuyerDashboard() {
     }
   }, [isAuthenticated, isLoading, toast]);
 
-  const { data: orders = [], isLoading: ordersLoading } = useQuery({
+  const { data: orders = [], isLoading: ordersLoading } = useQuery<Purchase[]>({
     queryKey: ["/api/buyer/orders", statusFilter !== "all" ? statusFilter : undefined],
     enabled: isAuthenticated,
     retry: false,
+  });
+
+  const cancelForm = useForm<CancelOrderForm>({
+    resolver: zodResolver(cancelOrderSchema),
+    defaultValues: {
+      reason: ""
+    }
+  });
+
+  const cancelOrderMutation = useMutation({
+    mutationFn: async ({ orderId, reason }: { orderId: number; reason: string }) => {
+      const response = await fetch(`/api/orders/${orderId}/cancel`, {
+        method: "PATCH",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        credentials: "include",
+        body: JSON.stringify({ reason }),
+      });
+      if (!response.ok) {
+        throw new Error("Failed to cancel order");
+      }
+      return response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/buyer/orders"] });
+      setIsCancelDialogOpen(false);
+      setSelectedOrder(null);
+      cancelForm.reset();
+      toast({
+        title: "Success",
+        description: "Order cancelled successfully",
+      });
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Error",
+        description: error.message || "Failed to cancel order",
+        variant: "destructive",
+      });
+    },
   });
 
   const filteredOrders = orders.filter((order: Purchase) => {
