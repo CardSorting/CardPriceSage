@@ -61,6 +61,7 @@ function Router() {
           <Route path="/scanner" component={Landing} />
           <Route path="/collection" component={Landing} />
           <Route path="/cart" component={Landing} />
+          <Route path="/checkout" component={Landing} />
           <Route path="/orders" component={Landing} />
           <Route path="/manage*" component={Landing} />
         </>

@@ -16,7 +16,7 @@ if (!process.env.STRIPE_SECRET_KEY) {
   throw new Error('Missing required Stripe secret: STRIPE_SECRET_KEY');
 }
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY, {
-  apiVersion: "2024-12-18.acacia",
+  apiVersion: "2023-10-16",
 });
 
 // Configure multer for file uploads
@@ -687,16 +687,31 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const userId = req.user.claims.sub;
       const { shippingAddress, billingAddress } = req.body;
 
+      console.log("Creating payment intent for user:", userId);
+
       // Get cart items
       const cart = await storage.getCart(userId);
+      console.log("Cart data:", cart);
+      
       if (!cart.items || cart.items.length === 0) {
         return res.status(400).json({ error: "Cart is empty" });
       }
 
+      // Convert cart total from dollars to cents (Stripe requires cents)
+      const amountInCents = Math.round(cart.total * 100);
+      console.log("Payment amount (cents):", amountInCents);
+
+      if (amountInCents < 50) { // Stripe minimum is $0.50
+        return res.status(400).json({ error: "Order total must be at least $0.50" });
+      }
+
       // Create PaymentIntent with Stripe
       const paymentIntent = await stripe.paymentIntents.create({
-        amount: cart.total, // Amount in cents
+        amount: amountInCents,
         currency: "usd",
+        automatic_payment_methods: {
+          enabled: true,
+        },
         metadata: {
           userId: userId,
           cartTotal: cart.total.toString(),
@@ -706,13 +721,19 @@ export async function registerRoutes(app: Express): Promise<Server> {
         },
       });
 
+      console.log("Payment intent created:", paymentIntent.id);
+
       res.json({ 
         clientSecret: paymentIntent.client_secret,
         paymentIntentId: paymentIntent.id
       });
     } catch (error: any) {
       console.error("Payment Intent creation error:", error);
-      res.status(500).json({ error: "Failed to create payment intent" });
+      console.error("Error details:", error.message, error.code, error.type);
+      res.status(500).json({ 
+        error: "Failed to create payment intent",
+        details: error.message 
+      });
     }
   });
 
