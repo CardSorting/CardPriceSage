@@ -1,0 +1,605 @@
+import { useState, useEffect } from "react";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { Link } from "wouter";
+import { 
+  Package, 
+  Truck, 
+  CheckCircle, 
+  XCircle, 
+  Clock, 
+  Search, 
+  Filter,
+  Eye,
+  Edit,
+  Calendar,
+  DollarSign,
+  User,
+  MapPin,
+  Phone,
+  Mail,
+  ExternalLink
+} from "lucide-react";
+
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { Input } from "@/components/ui/input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
+import { Textarea } from "@/components/ui/textarea";
+import { useToast } from "@/hooks/use-toast";
+import { useAuth } from "@/hooks/useAuth";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { z } from "zod";
+import { apiRequest } from "@/lib/queryClient";
+
+import type { Purchase } from "@/../../shared/schema";
+
+const updateOrderSchema = z.object({
+  status: z.string().min(1, "Status is required"),
+  trackingNumber: z.string().optional(),
+  estimatedDelivery: z.string().optional(),
+  notes: z.string().optional()
+});
+
+type UpdateOrderForm = z.infer<typeof updateOrderSchema>;
+
+const statusConfig = {
+  pending: { label: "Pending", color: "bg-yellow-100 text-yellow-800 dark:bg-yellow-900/20 dark:text-yellow-300", icon: Clock },
+  confirmed: { label: "Confirmed", color: "bg-blue-100 text-blue-800 dark:bg-blue-900/20 dark:text-blue-300", icon: CheckCircle },
+  processing: { label: "Processing", color: "bg-purple-100 text-purple-800 dark:bg-purple-900/20 dark:text-purple-300", icon: Package },
+  shipped: { label: "Shipped", color: "bg-orange-100 text-orange-800 dark:bg-orange-900/20 dark:text-orange-300", icon: Truck },
+  delivered: { label: "Delivered", color: "bg-green-100 text-green-800 dark:bg-green-900/20 dark:text-green-300", icon: CheckCircle },
+  cancelled: { label: "Cancelled", color: "bg-red-100 text-red-800 dark:bg-red-900/20 dark:text-red-300", icon: XCircle },
+  refunded: { label: "Refunded", color: "bg-gray-100 text-gray-800 dark:bg-gray-900/20 dark:text-gray-300", icon: XCircle }
+};
+
+const paymentStatusConfig = {
+  pending: { label: "Payment Pending", color: "bg-yellow-100 text-yellow-800 dark:bg-yellow-900/20 dark:text-yellow-300" },
+  completed: { label: "Payment Complete", color: "bg-green-100 text-green-800 dark:bg-green-900/20 dark:text-green-300" },
+  failed: { label: "Payment Failed", color: "bg-red-100 text-red-800 dark:bg-red-900/20 dark:text-red-300" },
+  refunded: { label: "Refunded", color: "bg-gray-100 text-gray-800 dark:bg-gray-900/20 dark:text-gray-300" }
+};
+
+export default function SellerOrdersPage() {
+  const { isAuthenticated, isLoading, user } = useAuth();
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
+  const [statusFilter, setStatusFilter] = useState<string>("all");
+  const [searchTerm, setSearchTerm] = useState("");
+  const [selectedOrder, setSelectedOrder] = useState<Purchase | null>(null);
+  const [isUpdateDialogOpen, setIsUpdateDialogOpen] = useState(false);
+
+  // Redirect to login if not authenticated
+  useEffect(() => {
+    if (!isLoading && !isAuthenticated) {
+      toast({
+        title: "Unauthorized",
+        description: "You are logged out. Logging in again...",
+        variant: "destructive",
+      });
+      setTimeout(() => {
+        window.location.href = "/api/login";
+      }, 500);
+      return;
+    }
+  }, [isAuthenticated, isLoading, toast]);
+
+  const { data: orders = [], isLoading: ordersLoading } = useQuery<Purchase[]>({
+    queryKey: ["/api/seller/orders", statusFilter !== "all" ? statusFilter : undefined],
+    enabled: isAuthenticated,
+    retry: false,
+  });
+
+  const updateOrderMutation = useMutation({
+    mutationFn: async ({ orderId, data }: { orderId: number; data: UpdateOrderForm }) => {
+      const response = await fetch(`/api/orders/${orderId}/status`, {
+        method: "PATCH",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        credentials: "include",
+        body: JSON.stringify(data),
+      });
+      if (!response.ok) {
+        throw new Error("Failed to update order");
+      }
+      return response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/seller/orders"] });
+      setIsUpdateDialogOpen(false);
+      setSelectedOrder(null);
+      toast({
+        title: "Success",
+        description: "Order updated successfully",
+      });
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Error",
+        description: error.message || "Failed to update order",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const form = useForm<UpdateOrderForm>({
+    resolver: zodResolver(updateOrderSchema),
+    defaultValues: {
+      status: "",
+      trackingNumber: "",
+      estimatedDelivery: "",
+      notes: ""
+    }
+  });
+
+  useEffect(() => {
+    if (selectedOrder && isUpdateDialogOpen) {
+      form.reset({
+        status: selectedOrder.status,
+        trackingNumber: selectedOrder.trackingNumber || "",
+        estimatedDelivery: selectedOrder.estimatedDelivery ? 
+          new Date(selectedOrder.estimatedDelivery).toISOString().split('T')[0] : "",
+        notes: selectedOrder.notes || ""
+      });
+    }
+  }, [selectedOrder, isUpdateDialogOpen, form]);
+
+  const filteredOrders = orders.filter((order: Purchase) => {
+    const matchesSearch = searchTerm === "" || 
+      order.id.toString().includes(searchTerm) ||
+      (order.trackingNumber && order.trackingNumber.toLowerCase().includes(searchTerm.toLowerCase())) ||
+      (order.transactionId && order.transactionId.toLowerCase().includes(searchTerm.toLowerCase()));
+    
+    return matchesSearch;
+  });
+
+  const getOrderSummary = () => {
+    const totalOrders = orders.length;
+    const pendingOrders = orders.filter((o) => o.status === 'pending').length;
+    const processingOrders = orders.filter((o) => ['confirmed', 'processing'].includes(o.status)).length;
+    const shippedOrders = orders.filter((o) => o.status === 'shipped').length;
+    const completedOrders = orders.filter((o) => o.status === 'delivered').length;
+    const totalRevenue = orders
+      .filter((o) => ['delivered', 'shipped'].includes(o.status))
+      .reduce((sum: number, order) => sum + order.purchasePrice, 0);
+
+    return { totalOrders, pendingOrders, processingOrders, shippedOrders, completedOrders, totalRevenue };
+  };
+
+  const getStatusBadge = (status: string) => {
+    const config = statusConfig[status as keyof typeof statusConfig] || statusConfig.pending;
+    const Icon = config.icon;
+    return (
+      <Badge className={`${config.color} flex items-center space-x-1`}>
+        <Icon className="h-3 w-3" />
+        <span>{config.label}</span>
+      </Badge>
+    );
+  };
+
+  const getPaymentStatusBadge = (status: string) => {
+    const config = paymentStatusConfig[status as keyof typeof paymentStatusConfig] || paymentStatusConfig.pending;
+    return (
+      <Badge className={config.color}>
+        {config.label}
+      </Badge>
+    );
+  };
+
+  const formatPrice = (price: number) => {
+    return `$${(price / 100).toFixed(2)}`;
+  };
+
+  const formatDate = (dateString: string) => {
+    return new Date(dateString).toLocaleDateString('en-US', {
+      year: 'numeric',
+      month: 'short',
+      day: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit'
+    });
+  };
+
+  const handleUpdateOrder = (data: UpdateOrderForm) => {
+    if (!selectedOrder) return;
+    updateOrderMutation.mutate({ orderId: selectedOrder.id, data });
+  };
+
+  const handleOrderAction = (order: Purchase, action: string) => {
+    setSelectedOrder(order);
+    if (action === 'update') {
+      setIsUpdateDialogOpen(true);
+    }
+  };
+
+  if (!isAuthenticated || isLoading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <div className="animate-spin w-8 h-8 border-4 border-primary border-t-transparent rounded-full" />
+      </div>
+    );
+  }
+
+  const summary = getOrderSummary();
+
+  return (
+    <div className="min-h-screen bg-gray-50 dark:bg-gray-900">
+      <div className="container mx-auto px-4 py-8 max-w-7xl">
+        {/* Header */}
+        <div className="mb-8">
+          <div className="flex items-center justify-between">
+            <div>
+              <h1 className="text-3xl font-bold text-gray-900 dark:text-white mb-2">
+                Order Management
+              </h1>
+              <p className="text-gray-600 dark:text-gray-300">
+                Manage your sales and track order fulfillment
+              </p>
+            </div>
+            <Link href="/manage">
+              <Button variant="outline">
+                Back to Dashboard
+              </Button>
+            </Link>
+          </div>
+        </div>
+
+        {/* Summary Cards */}
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-6 gap-6 mb-8">
+          <Card>
+            <CardContent className="p-6">
+              <div className="flex items-center">
+                <Package className="h-8 w-8 text-blue-600" />
+                <div className="ml-3">
+                  <p className="text-2xl font-bold">{summary.totalOrders}</p>
+                  <p className="text-sm text-gray-500">Total Orders</p>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardContent className="p-6">
+              <div className="flex items-center">
+                <Clock className="h-8 w-8 text-yellow-600" />
+                <div className="ml-3">
+                  <p className="text-2xl font-bold">{summary.pendingOrders}</p>
+                  <p className="text-sm text-gray-500">Pending</p>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardContent className="p-6">
+              <div className="flex items-center">
+                <Package className="h-8 w-8 text-purple-600" />
+                <div className="ml-3">
+                  <p className="text-2xl font-bold">{summary.processingOrders}</p>
+                  <p className="text-sm text-gray-500">Processing</p>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardContent className="p-6">
+              <div className="flex items-center">
+                <Truck className="h-8 w-8 text-orange-600" />
+                <div className="ml-3">
+                  <p className="text-2xl font-bold">{summary.shippedOrders}</p>
+                  <p className="text-sm text-gray-500">Shipped</p>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardContent className="p-6">
+              <div className="flex items-center">
+                <CheckCircle className="h-8 w-8 text-green-600" />
+                <div className="ml-3">
+                  <p className="text-2xl font-bold">{summary.completedOrders}</p>
+                  <p className="text-sm text-gray-500">Completed</p>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardContent className="p-6">
+              <div className="flex items-center">
+                <DollarSign className="h-8 w-8 text-green-600" />
+                <div className="ml-3">
+                  <p className="text-2xl font-bold">{formatPrice(summary.totalRevenue)}</p>
+                  <p className="text-sm text-gray-500">Revenue</p>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+
+        {/* Filters */}
+        <Card className="mb-6">
+          <CardContent className="p-6">
+            <div className="flex flex-col sm:flex-row gap-4">
+              <div className="flex-1">
+                <div className="relative">
+                  <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-4 w-4" />
+                  <Input
+                    placeholder="Search by order ID, tracking number..."
+                    value={searchTerm}
+                    onChange={(e) => setSearchTerm(e.target.value)}
+                    className="pl-10"
+                  />
+                </div>
+              </div>
+              <div className="sm:w-48">
+                <Select value={statusFilter} onValueChange={setStatusFilter}>
+                  <SelectTrigger>
+                    <Filter className="h-4 w-4 mr-2" />
+                    <SelectValue placeholder="Filter by status" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">All Orders</SelectItem>
+                    <SelectItem value="pending">Pending</SelectItem>
+                    <SelectItem value="confirmed">Confirmed</SelectItem>
+                    <SelectItem value="processing">Processing</SelectItem>
+                    <SelectItem value="shipped">Shipped</SelectItem>
+                    <SelectItem value="delivered">Delivered</SelectItem>
+                    <SelectItem value="cancelled">Cancelled</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Orders List */}
+        {ordersLoading ? (
+          <div className="flex justify-center py-12">
+            <div className="animate-spin w-8 h-8 border-4 border-primary border-t-transparent rounded-full" />
+          </div>
+        ) : filteredOrders.length === 0 ? (
+          <Card>
+            <CardContent className="text-center py-12">
+              <Package className="h-12 w-12 text-gray-400 mx-auto mb-4" />
+              <h3 className="text-lg font-medium text-gray-900 dark:text-white mb-2">
+                {searchTerm || statusFilter !== "all" ? "No matching orders" : "No orders yet"}
+              </h3>
+              <p className="text-gray-500 dark:text-gray-400">
+                {searchTerm || statusFilter !== "all" 
+                  ? "Try adjusting your search or filter criteria"
+                  : "Orders from buyers will appear here"
+                }
+              </p>
+            </CardContent>
+          </Card>
+        ) : (
+          <div className="space-y-6">
+            {filteredOrders.map((order: Purchase) => (
+              <Card key={order.id} className="overflow-hidden">
+                <CardHeader className="bg-gray-50 dark:bg-gray-800/50 border-b">
+                  <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+                    <div>
+                      <CardTitle className="text-lg">Order #{order.id}</CardTitle>
+                      <p className="text-sm text-gray-500 dark:text-gray-400">
+                        Placed on {formatDate(order.createdAt)}
+                      </p>
+                    </div>
+                    <div className="flex flex-wrap gap-2">
+                      {getStatusBadge(order.status)}
+                      {getPaymentStatusBadge(order.paymentStatus)}
+                    </div>
+                  </div>
+                </CardHeader>
+
+                <CardContent className="p-6">
+                  <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                    {/* Order Details */}
+                    <div className="lg:col-span-2">
+                      <div className="space-y-4">
+                        <div>
+                          <h4 className="font-semibold text-gray-900 dark:text-white mb-2">Order Details</h4>
+                          <div className="grid grid-cols-2 gap-4 text-sm">
+                            <div>
+                              <span className="text-gray-500 dark:text-gray-400">Card ID:</span>
+                              <span className="ml-2 font-medium">#{order.cardId}</span>
+                            </div>
+                            <div>
+                              <span className="text-gray-500 dark:text-gray-400">Quantity:</span>
+                              <span className="ml-2 font-medium">{order.quantity}</span>
+                            </div>
+                            <div>
+                              <span className="text-gray-500 dark:text-gray-400">Total Price:</span>
+                              <span className="ml-2 font-medium">{formatPrice(order.purchasePrice)}</span>
+                            </div>
+                            {order.transactionId && (
+                              <div>
+                                <span className="text-gray-500 dark:text-gray-400">Transaction ID:</span>
+                                <span className="ml-2 font-medium text-xs">{order.transactionId}</span>
+                              </div>
+                            )}
+                            {order.trackingNumber && (
+                              <div>
+                                <span className="text-gray-500 dark:text-gray-400">Tracking:</span>
+                                <span className="ml-2 font-medium">{order.trackingNumber}</span>
+                              </div>
+                            )}
+                            {order.estimatedDelivery && (
+                              <div>
+                                <span className="text-gray-500 dark:text-gray-400">Est. Delivery:</span>
+                                <span className="ml-2 font-medium">{formatDate(order.estimatedDelivery)}</span>
+                              </div>
+                            )}
+                          </div>
+                        </div>
+
+                        {order.shippingAddress && (
+                          <div>
+                            <h4 className="font-semibold text-gray-900 dark:text-white mb-2">Shipping Address</h4>
+                            <div className="text-sm text-gray-600 dark:text-gray-300 whitespace-pre-line">
+                              {order.shippingAddress}
+                            </div>
+                          </div>
+                        )}
+
+                        {order.notes && (
+                          <div>
+                            <h4 className="font-semibold text-gray-900 dark:text-white mb-2">Notes</h4>
+                            <div className="text-sm text-gray-600 dark:text-gray-300">
+                              {order.notes}
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+
+                    {/* Actions */}
+                    <div className="space-y-3">
+                      <h4 className="font-semibold text-gray-900 dark:text-white">Actions</h4>
+                      
+                      <Button 
+                        variant="outline" 
+                        size="sm" 
+                        className="w-full justify-start"
+                        onClick={() => handleOrderAction(order, 'update')}
+                      >
+                        <Edit className="h-4 w-4 mr-2" />
+                        Update Order
+                      </Button>
+                      
+                      <Button variant="outline" size="sm" className="w-full justify-start">
+                        <Eye className="h-4 w-4 mr-2" />
+                        View Details
+                      </Button>
+                      
+                      <Button variant="outline" size="sm" className="w-full justify-start">
+                        <User className="h-4 w-4 mr-2" />
+                        Contact Buyer
+                      </Button>
+
+                      {order.trackingNumber && (
+                        <Button variant="outline" size="sm" className="w-full justify-start">
+                          <ExternalLink className="h-4 w-4 mr-2" />
+                          Track Package
+                        </Button>
+                      )}
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+            ))}
+          </div>
+        )}
+
+        {/* Update Order Dialog */}
+        <Dialog open={isUpdateDialogOpen} onOpenChange={setIsUpdateDialogOpen}>
+          <DialogContent className="sm:max-w-[500px]">
+            <DialogHeader>
+              <DialogTitle>Update Order #{selectedOrder?.id}</DialogTitle>
+              <DialogDescription>
+                Update the order status and shipping information
+              </DialogDescription>
+            </DialogHeader>
+
+            <Form {...form}>
+              <form onSubmit={form.handleSubmit(handleUpdateOrder)} className="space-y-4">
+                <FormField
+                  control={form.control}
+                  name="status"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Order Status</FormLabel>
+                      <Select onValueChange={field.onChange} defaultValue={field.value}>
+                        <FormControl>
+                          <SelectTrigger>
+                            <SelectValue placeholder="Select status" />
+                          </SelectTrigger>
+                        </FormControl>
+                        <SelectContent>
+                          <SelectItem value="pending">Pending</SelectItem>
+                          <SelectItem value="confirmed">Confirmed</SelectItem>
+                          <SelectItem value="processing">Processing</SelectItem>
+                          <SelectItem value="shipped">Shipped</SelectItem>
+                          <SelectItem value="delivered">Delivered</SelectItem>
+                          <SelectItem value="cancelled">Cancelled</SelectItem>
+                        </SelectContent>
+                      </Select>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+
+                <FormField
+                  control={form.control}
+                  name="trackingNumber"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Tracking Number (Optional)</FormLabel>
+                      <FormControl>
+                        <Input placeholder="Enter tracking number" {...field} />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+
+                <FormField
+                  control={form.control}
+                  name="estimatedDelivery"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Estimated Delivery (Optional)</FormLabel>
+                      <FormControl>
+                        <Input type="date" {...field} />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+
+                <FormField
+                  control={form.control}
+                  name="notes"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Notes (Optional)</FormLabel>
+                      <FormControl>
+                        <Textarea 
+                          placeholder="Add any notes about this order..."
+                          {...field}
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+
+                <div className="flex justify-end space-x-2">
+                  <Button 
+                    type="button" 
+                    variant="outline" 
+                    onClick={() => setIsUpdateDialogOpen(false)}
+                  >
+                    Cancel
+                  </Button>
+                  <Button 
+                    type="submit" 
+                    disabled={updateOrderMutation.isPending}
+                  >
+                    {updateOrderMutation.isPending ? "Updating..." : "Update Order"}
+                  </Button>
+                </div>
+              </form>
+            </Form>
+          </DialogContent>
+        </Dialog>
+      </div>
+    </div>
+  );
+}

@@ -571,6 +571,20 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Get seller's orders
+  app.get("/api/seller/orders", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const status = req.query.status as string;
+      
+      const orders = await storage.getSellerOrders(userId, status);
+      res.json(orders);
+    } catch (error: any) {
+      console.error("Seller orders error:", error);
+      res.status(500).json({ error: "Failed to fetch seller orders" });
+    }
+  });
+
   // Get specific order details
   app.get("/api/orders/:orderId", isAuthenticated, async (req: any, res) => {
     try {
@@ -621,6 +635,101 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error: any) {
       console.error("Order status update error:", error);
       res.status(500).json({ error: "Failed to update order status" });
+    }
+  });
+
+  // Cancel order (for buyers)
+  app.patch("/api/orders/:orderId/cancel", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const orderId = parseInt(req.params.orderId);
+      const { reason } = req.body;
+
+      const order = await storage.getPurchaseById(orderId);
+      if (!order) {
+        return res.status(404).json({ error: "Order not found" });
+      }
+
+      // Only buyer can cancel their order
+      if (order.buyerId !== userId) {
+        return res.status(403).json({ error: "Only buyer can cancel their order" });
+      }
+
+      // Check if order can be cancelled
+      if (!['pending', 'confirmed'].includes(order.status)) {
+        return res.status(400).json({ error: "Order cannot be cancelled at this stage" });
+      }
+
+      const updates = { 
+        notes: reason ? `Cancelled by buyer: ${reason}` : 'Cancelled by buyer'
+      };
+
+      const updatedOrder = await storage.updatePurchaseStatus(orderId, 'cancelled', updates);
+      res.json(updatedOrder);
+    } catch (error: any) {
+      console.error("Order cancellation error:", error);
+      res.status(500).json({ error: "Failed to cancel order" });
+    }
+  });
+
+  // Checkout endpoint - process cart items into orders
+  app.post("/api/checkout", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const { paymentMethod, shippingAddress, billingAddress } = req.body;
+
+      // Get cart items
+      const cart = await storage.getCart(userId);
+      if (!cart.items || cart.items.length === 0) {
+        return res.status(400).json({ error: "Cart is empty" });
+      }
+
+      // Group cart items by seller to create separate orders
+      const ordersBySeller: { [key: string]: any[] } = {};
+      
+      for (const item of cart.items) {
+        if (!ordersBySeller[item.sellerId]) {
+          ordersBySeller[item.sellerId] = [];
+        }
+        ordersBySeller[item.sellerId].push(item);
+      }
+
+      const createdOrders = [];
+
+      // Create orders for each seller
+      for (const [sellerId, items] of Object.entries(ordersBySeller)) {
+        const totalPrice = items.reduce((sum: number, item: any) => 
+          sum + (item.price * item.quantity), 0);
+
+        const orderData = {
+          buyerId: userId,
+          sellerId: sellerId,
+          cardId: items[0].cardId, // For single item orders
+          quantity: items.reduce((sum: number, item: any) => sum + item.quantity, 0),
+          purchasePrice: totalPrice,
+          status: 'pending',
+          paymentStatus: 'pending',
+          paymentMethod: paymentMethod,
+          shippingAddress: shippingAddress,
+          billingAddress: billingAddress,
+          transactionId: `tx_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`
+        };
+
+        const order = await storage.createPurchase(orderData);
+        createdOrders.push(order);
+      }
+
+      // Clear the cart after successful checkout
+      await storage.clearCart(userId);
+
+      res.json({ 
+        success: true, 
+        orders: createdOrders,
+        message: `${createdOrders.length} order(s) created successfully`
+      });
+    } catch (error: any) {
+      console.error("Checkout error:", error);
+      res.status(500).json({ error: "Failed to process checkout" });
     }
   });
 
