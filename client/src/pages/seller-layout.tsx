@@ -23,7 +23,7 @@ import {
 } from 'lucide-react';
 
 // Page Components
-import SellerOrders from './seller-orders';
+import SellerOrders from './seller-orders-clean';
 import StripeOnboarding from './stripe-onboarding';
 import MerchantBalance from './merchant-balance-clean';
 import GamesOverview from './games-overview';
