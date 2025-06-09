@@ -442,33 +442,33 @@ export default function SellerOrdersPage() {
               </div>
             </div>
             
-            <div className="flex items-center space-x-3">
-              {/* Quick Actions Floating Panel */}
-              <div className="hidden lg:flex items-center space-x-2 bg-white/60 dark:bg-slate-800/60 backdrop-blur-sm rounded-full p-2 border border-white/20 dark:border-slate-700/50">
+            <div className="flex items-center space-x-1 sm:space-x-2 lg:space-x-3">
+              {/* Mobile-Optimized Quick Actions */}
+              <div className="hidden md:flex items-center space-x-1 lg:space-x-2 bg-white/60 dark:bg-slate-800/60 backdrop-blur-sm rounded-full p-1 lg:p-2 border border-white/20 dark:border-slate-700/50">
                 <Button
                   variant="ghost"
                   size="sm"
                   onClick={refreshData}
                   disabled={isRefreshing}
-                  className="rounded-full hover:bg-white/80 dark:hover:bg-slate-700/80 transition-all duration-200"
+                  className="rounded-full hover:bg-white/80 dark:hover:bg-slate-700/80 transition-all duration-200 h-8 w-8 lg:h-9 lg:w-9"
                 >
-                  <RefreshCw className={`h-4 w-4 ${isRefreshing ? 'animate-spin' : ''}`} />
+                  <RefreshCw className={`h-3 w-3 lg:h-4 lg:w-4 ${isRefreshing ? 'animate-spin' : ''}`} />
                 </Button>
                 
                 <Button
                   variant="ghost"
                   size="sm"
                   onClick={() => setViewMode(viewMode === "list" ? "grid" : "list")}
-                  className="rounded-full hover:bg-white/80 dark:hover:bg-slate-700/80 transition-all duration-200"
+                  className="rounded-full hover:bg-white/80 dark:hover:bg-slate-700/80 transition-all duration-200 h-8 w-8 lg:h-9 lg:w-9"
                 >
-                  {viewMode === "list" ? <Grid3X3 className="h-4 w-4" /> : <List className="h-4 w-4" />}
+                  {viewMode === "list" ? <Grid3X3 className="h-3 w-3 lg:h-4 lg:w-4" /> : <List className="h-3 w-3 lg:h-4 lg:w-4" />}
                 </Button>
 
                 <Button
                   variant="ghost"
                   size="sm"
                   onClick={() => setIsCompactView(!isCompactView)}
-                  className="rounded-full hover:bg-white/80 dark:hover:bg-slate-700/80 transition-all duration-200"
+                  className="rounded-full hover:bg-white/80 dark:hover:bg-slate-700/80 transition-all duration-200 h-8 w-8 lg:h-9 lg:w-9 hidden lg:flex"
                 >
                   {isCompactView ? <Maximize2 className="h-4 w-4" /> : <Minimize2 className="h-4 w-4" />}
                 </Button>
@@ -478,10 +478,11 @@ export default function SellerOrdersPage() {
                 variant={isSelectMode ? "default" : "outline"}
                 size="sm"
                 onClick={() => setIsSelectMode(!isSelectMode)}
-                className="bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 text-white border-none shadow-lg hover:shadow-xl transition-all duration-200 transform hover:scale-105"
+                className="bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 text-white border-none shadow-lg hover:shadow-xl transition-all duration-200 transform hover:scale-105 text-xs sm:text-sm px-2 sm:px-3 lg:px-4"
               >
-                <CheckSquare className="h-4 w-4 mr-2" />
-                {isSelectMode ? 'Exit Select' : 'Bulk Actions'}
+                <CheckSquare className="h-3 w-3 sm:h-4 sm:w-4 mr-1 sm:mr-2" />
+                <span className="hidden sm:inline">{isSelectMode ? 'Exit Select' : 'Bulk Actions'}</span>
+                <span className="sm:hidden">{isSelectMode ? 'Exit' : 'Select'}</span>
               </Button>
             </div>
           </div>
