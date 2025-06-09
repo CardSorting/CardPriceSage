@@ -192,8 +192,51 @@ export const cartItems = pgTable("cart_items", {
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
 });
 
+// Merchant balances for tracking seller earnings
+export const merchantBalances = pgTable("merchant_balances", {
+  id: serial("id").primaryKey(),
+  userId: varchar("user_id").notNull().unique().references(() => users.id),
+  availableBalance: decimal("available_balance", { precision: 10, scale: 2 }).notNull().default("0.00"), // Available for payout
+  pendingBalance: decimal("pending_balance", { precision: 10, scale: 2 }).notNull().default("0.00"), // Awaiting order completion
+  totalEarnings: decimal("total_earnings", { precision: 10, scale: 2 }).notNull().default("0.00"), // Lifetime earnings
+  totalPayouts: decimal("total_payouts", { precision: 10, scale: 2 }).notNull().default("0.00"), // Total withdrawn
+  lastPayoutAt: timestamp("last_payout_at"),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+});
+
+// Balance transactions for tracking all balance changes
+export const balanceTransactions = pgTable("balance_transactions", {
+  id: serial("id").primaryKey(),
+  userId: varchar("user_id").notNull().references(() => users.id),
+  type: varchar("type", { length: 20 }).notNull(), // 'sale', 'payout', 'refund', 'fee', 'adjustment'
+  amount: decimal("amount", { precision: 10, scale: 2 }).notNull(),
+  status: varchar("status", { length: 20 }).notNull().default("completed"), // 'pending', 'completed', 'failed'
+  description: text("description").notNull(),
+  referenceId: varchar("reference_id"), // Purchase ID, payout ID, etc.
+  referenceType: varchar("reference_type", { length: 20 }), // 'purchase', 'payout', 'refund'
+  metadata: jsonb("metadata").default({}),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+});
+
+// Payout requests for when merchants want to withdraw funds
+export const payoutRequests = pgTable("payout_requests", {
+  id: serial("id").primaryKey(),
+  userId: varchar("user_id").notNull().references(() => users.id),
+  amount: decimal("amount", { precision: 10, scale: 2 }).notNull(),
+  status: varchar("status", { length: 20 }).notNull().default("pending"), // 'pending', 'processing', 'completed', 'failed', 'cancelled'
+  payoutMethod: varchar("payout_method", { length: 20 }).notNull(), // 'bank_transfer', 'paypal', 'stripe'
+  payoutDetails: jsonb("payout_details").notNull(), // Bank details, PayPal email, etc.
+  processedAt: timestamp("processed_at"),
+  failureReason: text("failure_reason"),
+  externalTransactionId: varchar("external_transaction_id"), // From payment processor
+  adminNotes: text("admin_notes"),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+});
+
 // Define relations between tables
-export const usersRelations = relations(users, ({ many }) => ({
+export const usersRelations = relations(users, ({ one, many }) => ({
   cardAnalyses: many(cardAnalyses),
   userCards: many(userCards),
   collections: many(collections),
@@ -201,6 +244,9 @@ export const usersRelations = relations(users, ({ many }) => ({
   reviewsReceived: many(reviews, { relationName: "seller" }),
   purchasesMade: many(purchases, { relationName: "buyer" }),
   purchasesReceived: many(purchases, { relationName: "seller" }),
+  merchantBalance: one(merchantBalances),
+  balanceTransactions: many(balanceTransactions),
+  payoutRequests: many(payoutRequests),
 }));
 
 export const collectionsRelations = relations(collections, ({ one, many }) => ({
@@ -290,6 +336,27 @@ export const reviewsRelations = relations(reviews, ({ one }) => ({
   }),
 }));
 
+export const merchantBalancesRelations = relations(merchantBalances, ({ one, many }) => ({
+  user: one(users, {
+    fields: [merchantBalances.userId],
+    references: [users.id],
+  }),
+}));
+
+export const balanceTransactionsRelations = relations(balanceTransactions, ({ one }) => ({
+  user: one(users, {
+    fields: [balanceTransactions.userId],
+    references: [users.id],
+  }),
+}));
+
+export const payoutRequestsRelations = relations(payoutRequests, ({ one }) => ({
+  user: one(users, {
+    fields: [payoutRequests.userId],
+    references: [users.id],
+  }),
+}));
+
 // Insert schemas
 export const insertCardAnalysisSchema = createInsertSchema(cardAnalyses).omit({
   id: true,
@@ -329,6 +396,23 @@ export const insertCartItemSchema = createInsertSchema(cartItems).omit({
   updatedAt: true,
 });
 
+export const insertMerchantBalanceSchema = createInsertSchema(merchantBalances).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+export const insertBalanceTransactionSchema = createInsertSchema(balanceTransactions).omit({
+  id: true,
+  createdAt: true,
+});
+
+export const insertPayoutRequestSchema = createInsertSchema(payoutRequests).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
 // Type definitions
 export type User = typeof users.$inferSelect;
 export type UpsertUser = typeof users.$inferInsert;
@@ -355,6 +439,12 @@ export type Review = typeof reviews.$inferSelect;
 export type InsertReview = z.infer<typeof insertReviewSchema>;
 export type CartItem = typeof cartItems.$inferSelect;
 export type InsertCartItem = z.infer<typeof insertCartItemSchema>;
+export type MerchantBalance = typeof merchantBalances.$inferSelect;
+export type InsertMerchantBalance = z.infer<typeof insertMerchantBalanceSchema>;
+export type BalanceTransaction = typeof balanceTransactions.$inferSelect;
+export type InsertBalanceTransaction = z.infer<typeof insertBalanceTransactionSchema>;
+export type PayoutRequest = typeof payoutRequests.$inferSelect;
+export type InsertPayoutRequest = z.infer<typeof insertPayoutRequestSchema>;
 
 // API response types
 export const cardIdentificationSchema = z.object({
