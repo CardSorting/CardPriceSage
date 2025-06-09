@@ -822,7 +822,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
           status: 'confirmed',
           paymentStatus: 'completed',
           transactionId: paymentIntentId || `stripe_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,
-          shippingAddress: finalShippingAddress,
+          shippingAddress: finalShippingAddress ? {
+            name: finalShippingAddress.name,
+            address1: finalShippingAddress.address1,
+            address2: finalShippingAddress.address2 || undefined,
+            city: finalShippingAddress.city,
+            state: finalShippingAddress.state,
+            zipCode: finalShippingAddress.zipCode,
+            country: finalShippingAddress.country
+          } : null,
           notes: `Order for ${items.length} item(s) from seller ${sellerId}`
         };
 

@@ -424,7 +424,7 @@ export class DatabaseStorage implements IStorage {
   async createPurchase(purchase: InsertPurchase): Promise<Purchase> {
     const [newPurchase] = await db
       .insert(purchases)
-      .values(purchase)
+      .values([purchase])
       .returning();
     return newPurchase;
   }
