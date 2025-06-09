@@ -128,8 +128,7 @@ export default function MerchantBalance() {
   const [dateRange, setDateRange] = useState("30days");
   const [searchQuery, setSearchQuery] = useState("");
   const [viewMode, setViewMode] = useState<"overview" | "detailed">("overview");
-  const [autoPayoutEnabled, setAutoPayoutEnabled] = useState(false);
-  const [payoutThreshold, setPayoutThreshold] = useState(100);
+
   const { isAuthenticated, user } = useAuth();
   const { toast } = useToast();
   const queryClient = useQueryClient();
@@ -568,66 +567,15 @@ export default function MerchantBalance() {
               {viewMode === "overview" ? "Detailed View" : "Overview"}
             </Button>
 
-            <Dialog>
-              <DialogTrigger asChild>
-                <Button 
-                  variant="outline" 
-                  size="lg"
-                  className="bg-white/10 border-white/20 text-white hover:bg-white/20"
-                >
-                  <Settings className="h-4 w-4 mr-2" />
-                  Auto-Payout
-                </Button>
-              </DialogTrigger>
-              <DialogContent className="sm:max-w-[400px]">
-                <DialogHeader>
-                  <DialogTitle>Automated Payout Settings</DialogTitle>
-                  <DialogDescription>
-                    Configure automatic payouts when your balance reaches a threshold
-                  </DialogDescription>
-                </DialogHeader>
-                <div className="space-y-6">
-                  <div className="flex items-center justify-between">
-                    <div className="space-y-0.5">
-                      <Label className="text-base">Enable Auto-Payout</Label>
-                      <p className="text-sm text-gray-500">Automatically withdraw when threshold is reached</p>
-                    </div>
-                    <Switch 
-                      checked={autoPayoutEnabled} 
-                      onCheckedChange={setAutoPayoutEnabled}
-                    />
-                  </div>
-                  
-                  {autoPayoutEnabled && (
-                    <>
-                      <div className="space-y-2">
-                        <Label htmlFor="threshold">Payout Threshold</Label>
-                        <Input
-                          id="threshold"
-                          type="number"
-                          min="25"
-                          value={payoutThreshold}
-                          onChange={(e) => setPayoutThreshold(Number(e.target.value))}
-                          placeholder="Enter threshold amount"
-                        />
-                        <p className="text-xs text-gray-500">
-                          Minimum threshold is $25. Auto-payouts will use your default payment method.
-                        </p>
-                      </div>
-                    </>
-                  )}
-                  
-                  <div className="flex justify-end space-x-2">
-                    <Button type="button" variant="outline">
-                      Cancel
-                    </Button>
-                    <Button type="submit">
-                      Save Settings
-                    </Button>
-                  </div>
-                </div>
-              </DialogContent>
-            </Dialog>
+            <Button 
+              variant="outline" 
+              size="lg"
+              className="bg-white/10 border-white/20 text-white hover:bg-white/20"
+              onClick={() => window.open('/manage/settings', '_blank')}
+            >
+              <Settings className="h-4 w-4 mr-2" />
+              Account Settings
+            </Button>
           </div>
         </div>
       </div>
@@ -1120,10 +1068,10 @@ export default function MerchantBalance() {
                           <Zap className="h-4 w-4 text-amber-600 mt-0.5" />
                           <div>
                             <p className="text-sm font-medium text-amber-800">
-                              Enable Auto-Payout
+                              Regular Payouts
                             </p>
                             <p className="text-xs text-amber-600">
-                              Reduce manual work with automated withdrawals
+                              Schedule weekly withdrawals to optimize cash flow
                             </p>
                           </div>
                         </div>
