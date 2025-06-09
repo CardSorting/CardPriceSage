@@ -17,7 +17,13 @@ import {
   MapPin,
   Phone,
   Mail,
-  ExternalLink
+  ExternalLink,
+  FileText,
+  Printer,
+  Download,
+  ClipboardList,
+  CheckSquare,
+  Square
 } from "lucide-react";
 
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -71,6 +77,9 @@ export default function SellerOrdersPage() {
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedOrder, setSelectedOrder] = useState<Purchase | null>(null);
   const [isUpdateDialogOpen, setIsUpdateDialogOpen] = useState(false);
+  const [packingListOrder, setPackingListOrder] = useState<Purchase | null>(null);
+  const [isPackingListOpen, setIsPackingListOpen] = useState(false);
+  const [checkedItems, setCheckedItems] = useState<Set<number>>(new Set());
 
   // Redirect to login if not authenticated
   useEffect(() => {
@@ -474,6 +483,7 @@ export default function SellerOrdersPage() {
                                       size="sm"
                                       variant="outline"
                                       onClick={() => {
+                                        if (!order.shippingAddress) return;
                                         const address = typeof order.shippingAddress === 'string' 
                                           ? order.shippingAddress
                                           : `${order.shippingAddress.name}\n${order.shippingAddress.address1}\n${order.shippingAddress.address2 ? order.shippingAddress.address2 + '\n' : ''}${order.shippingAddress.city}, ${order.shippingAddress.state} ${order.shippingAddress.zipCode}\n${order.shippingAddress.country}`;
@@ -491,6 +501,7 @@ export default function SellerOrdersPage() {
                                       size="sm"
                                       variant="outline"
                                       onClick={() => {
+                                        if (!order.shippingAddress) return;
                                         const printWindow = window.open('', '_blank');
                                         const address = typeof order.shippingAddress === 'string' 
                                           ? order.shippingAddress.split('\n')
@@ -522,7 +533,7 @@ export default function SellerOrdersPage() {
                                                     ${new Date(order.createdAt).toLocaleDateString()}
                                                   </div>
                                                   <div class="address">
-                                                    ${address.map(line => `<div>${line}</div>`).join('')}
+                                                    ${address.map((line: string) => `<div>${line}</div>`).join('')}
                                                   </div>
                                                   <div class="barcode">
                                                     Order ID: ${order.id} | Tracking: ${order.trackingNumber || 'TBD'}

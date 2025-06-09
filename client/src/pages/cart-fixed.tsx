@@ -169,7 +169,7 @@ export default function Cart() {
           {/* Enhanced Header */}
           <div className="flex items-center justify-between mb-12">
             <div className="flex items-center gap-6">
-              <Link href="/marketplace">
+              <Link href="/">
                 <Button variant="ghost" size="lg" className="gap-3 text-slate-600 hover:text-blue-600 p-4 rounded-2xl hover:bg-blue-50 transition-all duration-300">
                   <ArrowLeft className="w-5 h-5" />
                   Continue Shopping
