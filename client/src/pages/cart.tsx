@@ -431,180 +431,193 @@ export default function Cart() {
 
 
 
-            {/* Ultra-Premium Cart Items */}
-            <div className="space-y-6">
-              {cart.items.map((item) => (
-                <div key={item.id} className="group relative">
-                  <div className="absolute inset-0 bg-gradient-to-r from-blue-600/5 via-indigo-600/3 to-purple-600/5 rounded-3xl blur-xl opacity-0 group-hover:opacity-100 transition-opacity duration-500"></div>
-                  <div className="relative bg-white/90 backdrop-blur-xl rounded-3xl shadow-xl shadow-slate-900/5 border border-slate-200/50 overflow-hidden group-hover:shadow-2xl group-hover:shadow-slate-900/10 transition-all duration-300">
-                    <div className="p-8">
-                      <div className="flex gap-6">
-                        {/* Premium Card Image with Enhanced Features */}
-                        <div className="relative group/image">
-                          <div className="w-24 h-32 bg-gradient-to-br from-slate-100 to-slate-200 rounded-2xl overflow-hidden border-2 border-slate-200/50 group-hover/image:border-blue-300/50 transition-all duration-300">
-                            {item.cardImage === 'has_image' ? (
-                              <>
-                                <img
-                                  src={`/api/cards/${item.cardId}/image`}
-                                  alt={item.cardName}
-                                  className="w-full h-full object-cover transition-transform duration-300 group-hover/image:scale-105"
-                                  onLoad={(e) => {
-                                    const target = e.target as HTMLImageElement;
-                                    target.nextElementSibling?.classList.add('hidden');
-                                  }}
-                                  onError={(e) => {
-                                    const target = e.target as HTMLImageElement;
-                                    target.style.display = 'none';
-                                    target.nextElementSibling?.classList.remove('hidden');
-                                  }}
-                                />
-                                {/* Loading placeholder */}
-                                <div className="absolute inset-0 bg-slate-200 flex items-center justify-center">
-                                  <div className="w-5 h-5 border-2 border-slate-400 border-t-transparent rounded-full animate-spin"></div>
-                                </div>
-                              </>
-                            ) : (
-                              <div className="w-full h-full flex items-center justify-center">
-                                <Package className="w-8 h-8 text-slate-400" />
-                              </div>
-                            )}
+            {/* Seller-Grouped Cart Items */}
+            <div className="space-y-8">
+              {cart.sellerGroups && cart.sellerGroups.map((sellerGroup: any, groupIndex: number) => (
+                <div key={sellerGroup.sellerId} className="relative">
+                  {/* Seller Header */}
+                  <div className="relative group overflow-hidden mb-4">
+                    <div className="absolute inset-0 bg-gradient-to-r from-purple-600/10 via-indigo-600/5 to-blue-600/10 rounded-2xl blur-xl opacity-50 group-hover:opacity-75 transition-opacity duration-500"></div>
+                    <div className="relative bg-white/95 backdrop-blur-xl border border-slate-200/50 rounded-2xl p-5 shadow-lg">
+                      <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-purple-600 via-indigo-600 to-blue-600 rounded-t-2xl"></div>
+                      
+                      <div className="flex items-center justify-between">
+                        <div className="flex items-center gap-4">
+                          <div className="w-12 h-12 bg-gradient-to-br from-purple-100 to-pink-100 rounded-xl flex items-center justify-center shadow-lg group-hover:scale-110 transition-transform duration-300">
+                            <span className="text-lg font-bold text-purple-700">{sellerGroup.sellerName.charAt(0)}</span>
                           </div>
-                          
-                          {/* Quantity Badge */}
-                          {item.quantity > 1 && (
-                            <div className="absolute -top-2 -right-2 w-6 h-6 bg-gradient-to-r from-blue-600 to-indigo-600 text-white text-xs font-bold rounded-full flex items-center justify-center shadow-lg">
-                              {item.quantity}
+                          <div>
+                            <h3 className="text-lg font-bold text-slate-900 mb-1">{sellerGroup.sellerName}</h3>
+                            <div className="flex items-center gap-3">
+                              <div className="flex items-center gap-1.5">
+                                <Star className="w-4 h-4 text-yellow-500 fill-current" />
+                                <span className="text-sm font-medium text-slate-600">Verified seller</span>
+                              </div>
+                              <div className="w-1 h-1 bg-slate-300 rounded-full"></div>
+                              <span className="text-sm text-slate-500">
+                                {sellerGroup.items.length} {sellerGroup.items.length === 1 ? 'item' : 'items'}
+                              </span>
                             </div>
-                          )}
-
-                          {/* Condition Badge */}
-                          <div className="absolute -bottom-2 -left-2 px-2 py-1 bg-emerald-500 text-white text-xs font-medium rounded-full shadow-lg backdrop-blur-sm">
-                            {item.condition === 'Near Mint' ? 'NM' : 
-                             item.condition === 'Lightly Played' ? 'LP' :
-                             item.condition === 'Moderately Played' ? 'MP' :
-                             item.condition === 'Heavily Played' ? 'HP' :
-                             item.condition === 'Damaged' ? 'DM' : 
-                             item.condition.charAt(0)}
                           </div>
                         </div>
-
-                        {/* Enhanced Card Details */}
-                        <div className="flex-1 min-w-0">
-                          <div className="flex items-start justify-between mb-4">
-                            <div className="flex-1 mr-6">
-                              <h3 className="text-xl font-bold text-slate-900 leading-tight mb-3 group-hover:text-blue-600 transition-colors duration-200">
-                                {item.cardName}
-                              </h3>
-                              
-                              <div className="flex items-center gap-3 mb-3">
-                                <div className="px-3 py-1 bg-gradient-to-r from-blue-50 to-indigo-50 border border-blue-200/50 rounded-xl">
-                                  <span className="text-sm font-medium text-blue-900">{item.game}</span>
-                                </div>
-                                <div className="flex items-center gap-2">
-                                  <div className="w-1.5 h-1.5 bg-slate-300 rounded-full"></div>
-                                  <span className="text-sm text-slate-600 font-medium">{item.setName}</span>
-                                </div>
-                              </div>
-                              
-                              <div className="flex items-center gap-4 mb-4">
-                                <div className="px-3 py-1 bg-gradient-to-r from-emerald-50 to-green-50 border border-emerald-200/50 rounded-xl">
-                                  <span className="text-sm font-medium text-emerald-900">{item.condition}</span>
-                                </div>
-                                <div className="flex items-center gap-2">
-                                  <Star className="w-4 h-4 text-yellow-500 fill-current" />
-                                  <span className="text-sm text-slate-600 font-medium">Verified seller</span>
-                                </div>
-                              </div>
-                              
-                              <div className="flex items-center gap-2 p-3 bg-slate-50/80 rounded-xl border border-slate-200/50">
-                                <div className="w-6 h-6 bg-gradient-to-br from-purple-100 to-pink-100 rounded-full flex items-center justify-center">
-                                  <span className="text-xs font-bold text-purple-700">{item.sellerName.charAt(0)}</span>
-                                </div>
-                                <span className="text-sm text-slate-600">Sold by</span>
-                                <span className="font-semibold text-slate-900">{item.sellerName}</span>
-                              </div>
-                            </div>
-
-                            {/* Premium Price Display */}
-                            <div className="text-right">
-                              <div className="p-4 bg-gradient-to-br from-slate-50 to-slate-100 rounded-2xl border border-slate-200/50">
-                                <p className="text-2xl font-bold text-slate-900 mb-1">${item.price.toFixed(2)}</p>
-                                {item.quantity > 1 && (
-                                  <p className="text-sm text-slate-500 font-medium">
-                                    ${(item.price * item.quantity).toFixed(2)} total
-                                  </p>
-                                )}
-                              </div>
-                            </div>
-                          </div>
-
-                          {/* Advanced Quantity Controls & Actions */}
-                          <div className="flex items-center justify-between pt-6 border-t border-slate-200/50">
-                            <div className="flex items-center gap-4">
-                              {/* Premium Quantity Selector */}
-                              <div className="flex items-center bg-white border-2 border-slate-200 rounded-xl overflow-hidden shadow-sm">
-                                <Button
-                                  variant="ghost"
-                                  size="sm"
-                                  onClick={() => handleUpdateQuantity(item.id, Math.max(1, item.quantity - 1))}
-                                  disabled={updateQuantityMutation.isPending || item.quantity <= 1}
-                                  className="h-10 w-10 p-0 rounded-none hover:bg-blue-50 hover:text-blue-600 transition-all duration-200 disabled:opacity-50"
-                                >
-                                  <Minus className="w-4 h-4" />
-                                </Button>
-                                <div className="w-16 h-10 flex items-center justify-center bg-slate-50 text-sm font-bold text-slate-900 border-x border-slate-200">
-                                  {item.quantity}
-                                </div>
-                                <Button
-                                  variant="ghost"
-                                  size="sm"
-                                  onClick={() => handleUpdateQuantity(item.id, item.quantity + 1)}
-                                  disabled={updateQuantityMutation.isPending || item.quantity >= item.availableQuantity}
-                                  className="h-10 w-10 p-0 rounded-none hover:bg-blue-50 hover:text-blue-600 transition-all duration-200 disabled:opacity-50"
-                                >
-                                  <Plus className="w-4 h-4" />
-                                </Button>
-                              </div>
-                              
-                              {/* Availability Indicator */}
-                              <div className="flex items-center gap-2">
-                                <div className="w-2 h-2 bg-emerald-500 rounded-full"></div>
-                                <span className="text-sm text-slate-600 font-medium">
-                                  {item.availableQuantity > item.quantity ? 
-                                    `${item.availableQuantity - item.quantity} more available` : 
-                                    'Last one in stock'}
-                                </span>
-                              </div>
-                            </div>
-
-                            {/* Premium Action Buttons */}
-                            <div className="flex items-center gap-3">
-                              {/* Save for Later */}
-                              <Button
-                                variant="ghost"
-                                size="sm"
-                                className="text-slate-600 hover:text-blue-600 flex items-center gap-2 px-3 py-2 rounded-xl hover:bg-blue-50 transition-all duration-200"
-                              >
-                                <Heart className="w-4 h-4" />
-                                <span className="text-sm font-medium">Save</span>
-                              </Button>
-                              
-                              {/* Remove Button */}
-                              <Button
-                                variant="ghost"
-                                size="sm"
-                                onClick={() => removeItemMutation.mutate(item.id)}
-                                disabled={removeItemMutation.isPending}
-                                className="text-slate-600 hover:text-red-600 flex items-center gap-2 px-3 py-2 rounded-xl hover:bg-red-50 transition-all duration-200 disabled:opacity-50"
-                              >
-                                <Trash2 className="w-4 h-4" />
-                                <span className="text-sm font-medium">Remove</span>
-                              </Button>
-                            </div>
+                        
+                        <div className="text-right">
+                          <div className="text-lg font-bold text-slate-900">${sellerGroup.subtotal.toFixed(2)}</div>
+                          <div className="text-sm text-blue-600 font-medium">
+                            {groupIndex === 0 ? 'Base shipping $4.99' : 'Consolidated +$2.99'}
                           </div>
                         </div>
                       </div>
                     </div>
+                  </div>
+
+                  {/* Items from this seller */}
+                  <div className="space-y-4 ml-6 border-l-2 border-slate-200/50 pl-6">
+                    {sellerGroup.items.map((item: any) => (
+                      <div key={item.id} className="group relative">
+                        <div className="absolute inset-0 bg-gradient-to-r from-blue-600/3 via-indigo-600/2 to-purple-600/3 rounded-2xl blur-xl opacity-0 group-hover:opacity-100 transition-opacity duration-500"></div>
+                        <div className="relative bg-white/80 backdrop-blur-sm rounded-2xl shadow-lg shadow-slate-900/5 border border-slate-200/50 overflow-hidden group-hover:shadow-xl group-hover:shadow-slate-900/10 transition-all duration-300">
+                          <div className="p-6">
+                            <div className="flex gap-5">
+                              {/* Premium Card Image */}
+                              <div className="relative group/image">
+                                <div className="w-20 h-28 bg-gradient-to-br from-slate-100 to-slate-200 rounded-xl overflow-hidden border border-slate-200/50 group-hover/image:border-blue-300/50 transition-all duration-300">
+                                  {item.cardImage === 'has_image' ? (
+                                    <>
+                                      <img
+                                        src={`/api/cards/${item.cardId}/image`}
+                                        alt={item.cardName}
+                                        className="w-full h-full object-cover transition-transform duration-300 group-hover/image:scale-105"
+                                        onLoad={(e) => {
+                                          const target = e.target as HTMLImageElement;
+                                          target.nextElementSibling?.classList.add('hidden');
+                                        }}
+                                        onError={(e) => {
+                                          const target = e.target as HTMLImageElement;
+                                          target.style.display = 'none';
+                                          target.nextElementSibling?.classList.remove('hidden');
+                                        }}
+                                      />
+                                      <div className="absolute inset-0 bg-slate-200 flex items-center justify-center">
+                                        <div className="w-4 h-4 border-2 border-slate-400 border-t-transparent rounded-full animate-spin"></div>
+                                      </div>
+                                    </>
+                                  ) : (
+                                    <div className="w-full h-full flex items-center justify-center">
+                                      <Package className="w-6 h-6 text-slate-400" />
+                                    </div>
+                                  )}
+                                </div>
+                                
+                                {/* Condition Badge */}
+                                <div className="absolute -bottom-1 -left-1 px-2 py-0.5 bg-emerald-500 text-white text-xs font-medium rounded-full shadow-lg">
+                                  {item.condition === 'Near Mint' ? 'NM' : 
+                                   item.condition === 'Lightly Played' ? 'LP' :
+                                   item.condition === 'Moderately Played' ? 'MP' :
+                                   item.condition === 'Heavily Played' ? 'HP' :
+                                   item.condition === 'Damaged' ? 'DM' : 
+                                   item.condition.charAt(0)}
+                                </div>
+                              </div>
+
+                              {/* Card Details */}
+                              <div className="flex-1 min-w-0">
+                                <div className="flex items-start justify-between mb-3">
+                                  <div className="flex-1 mr-4">
+                                    <h4 className="text-lg font-bold text-slate-900 leading-tight mb-2 group-hover:text-blue-600 transition-colors duration-200">
+                                      {item.cardName}
+                                    </h4>
+                                    
+                                    <div className="flex items-center gap-3 mb-2">
+                                      <div className="px-2 py-1 bg-gradient-to-r from-blue-50 to-indigo-50 border border-blue-200/50 rounded-lg">
+                                        <span className="text-xs font-medium text-blue-900">{item.game}</span>
+                                      </div>
+                                      <span className="text-sm text-slate-600">{item.setName}</span>
+                                    </div>
+                                    
+                                    <div className="px-2 py-1 bg-gradient-to-r from-emerald-50 to-green-50 border border-emerald-200/50 rounded-lg inline-block">
+                                      <span className="text-xs font-medium text-emerald-900">{item.condition}</span>
+                                    </div>
+                                  </div>
+
+                                  {/* Price */}
+                                  <div className="text-right">
+                                    <div className="p-3 bg-gradient-to-br from-slate-50 to-slate-100 rounded-xl border border-slate-200/50">
+                                      <p className="text-lg font-bold text-slate-900">${item.price.toFixed(2)}</p>
+                                      {item.quantity > 1 && (
+                                        <p className="text-xs text-slate-500">
+                                          ${(item.price * item.quantity).toFixed(2)} total
+                                        </p>
+                                      )}
+                                    </div>
+                                  </div>
+                                </div>
+
+                                {/* Quantity Controls & Actions */}
+                                <div className="flex items-center justify-between pt-4 border-t border-slate-200/50">
+                                  <div className="flex items-center gap-3">
+                                    {/* Quantity Selector */}
+                                    <div className="flex items-center bg-white border border-slate-200 rounded-lg overflow-hidden shadow-sm">
+                                      <Button
+                                        variant="ghost"
+                                        size="sm"
+                                        onClick={() => handleUpdateQuantity(item.id, Math.max(1, item.quantity - 1))}
+                                        disabled={updateQuantityMutation.isPending || item.quantity <= 1}
+                                        className="h-8 w-8 p-0 rounded-none hover:bg-blue-50 hover:text-blue-600 transition-all duration-200 disabled:opacity-50"
+                                      >
+                                        <Minus className="w-3 h-3" />
+                                      </Button>
+                                      <div className="w-12 h-8 flex items-center justify-center bg-slate-50 text-sm font-bold text-slate-900 border-x border-slate-200">
+                                        {item.quantity}
+                                      </div>
+                                      <Button
+                                        variant="ghost"
+                                        size="sm"
+                                        onClick={() => handleUpdateQuantity(item.id, item.quantity + 1)}
+                                        disabled={updateQuantityMutation.isPending || item.quantity >= item.availableQuantity}
+                                        className="h-8 w-8 p-0 rounded-none hover:bg-blue-50 hover:text-blue-600 transition-all duration-200 disabled:opacity-50"
+                                      >
+                                        <Plus className="w-3 h-3" />
+                                      </Button>
+                                    </div>
+                                    
+                                    {/* Availability */}
+                                    <span className="text-xs text-slate-500">
+                                      {item.availableQuantity > item.quantity ? 
+                                        `${item.availableQuantity - item.quantity} more available` : 
+                                        'Last one in stock'}
+                                    </span>
+                                  </div>
+
+                                  {/* Action Buttons */}
+                                  <div className="flex items-center gap-2">
+                                    <Button
+                                      variant="ghost"
+                                      size="sm"
+                                      className="text-slate-600 hover:text-blue-600 flex items-center gap-1 px-2 py-1 rounded-lg hover:bg-blue-50 transition-all duration-200"
+                                    >
+                                      <Heart className="w-3 h-3" />
+                                      <span className="text-xs font-medium">Save</span>
+                                    </Button>
+                                    
+                                    <Button
+                                      variant="ghost"
+                                      size="sm"
+                                      onClick={() => removeItemMutation.mutate(item.id)}
+                                      disabled={removeItemMutation.isPending}
+                                      className="text-slate-600 hover:text-red-600 flex items-center gap-1 px-2 py-1 rounded-lg hover:bg-red-50 transition-all duration-200 disabled:opacity-50"
+                                    >
+                                      <Trash2 className="w-3 h-3" />
+                                      <span className="text-xs font-medium">Remove</span>
+                                    </Button>
+                                  </div>
+                                </div>
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    ))}
                   </div>
                 </div>
               ))}
