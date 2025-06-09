@@ -23,7 +23,26 @@ import {
   Download,
   ClipboardList,
   CheckSquare,
-  Square
+  Square,
+  MoreHorizontal,
+  ArrowUpDown,
+  SlidersHorizontal,
+  RefreshCw,
+  TrendingUp,
+  AlertCircle,
+  Star,
+  Copy,
+  Archive,
+  Zap,
+  Grid3X3,
+  List,
+  BarChart3,
+  Filter as FilterIcon,
+  Calendar as CalendarIcon,
+  ChevronDown,
+  ChevronRight,
+  Maximize2,
+  Minimize2
 } from "lucide-react";
 
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -34,6 +53,11 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Textarea } from "@/components/ui/textarea";
+import { Checkbox } from "@/components/ui/checkbox";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Progress } from "@/components/ui/progress";
+import { Separator } from "@/components/ui/separator";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/hooks/useAuth";
 import { useForm } from "react-hook-form";
@@ -73,13 +97,28 @@ export default function SellerOrdersPage() {
   const { isAuthenticated, isLoading, user } = useAuth();
   const { toast } = useToast();
   const queryClient = useQueryClient();
+  
+  // Advanced filtering and search state
   const [statusFilter, setStatusFilter] = useState<string>("all");
   const [searchTerm, setSearchTerm] = useState("");
+  const [dateRange, setDateRange] = useState<string>("all");
+  const [sortBy, setSortBy] = useState<string>("date-desc");
+  const [viewMode, setViewMode] = useState<"grid" | "list">("list");
+  const [isCompactView, setIsCompactView] = useState(false);
+  
+  // Selection and batch operations
+  const [selectedOrders, setSelectedOrders] = useState<Set<number>>(new Set());
+  const [isSelectMode, setIsSelectMode] = useState(false);
+  
+  // Dialog states
   const [selectedOrder, setSelectedOrder] = useState<PurchaseWithCardDetails | null>(null);
   const [isUpdateDialogOpen, setIsUpdateDialogOpen] = useState(false);
   const [packingListOrder, setPackingListOrder] = useState<PurchaseWithCardDetails | null>(null);
   const [isPackingListOpen, setIsPackingListOpen] = useState(false);
   const [checkedItems, setCheckedItems] = useState<Set<number>>(new Set());
+  
+  // Performance optimization
+  const [isRefreshing, setIsRefreshing] = useState(false);
 
   // Redirect to login if not authenticated
   useEffect(() => {
@@ -96,8 +135,8 @@ export default function SellerOrdersPage() {
     }
   }, [isAuthenticated, isLoading, toast]);
 
-  const { data: orders = [], isLoading: ordersLoading } = useQuery<PurchaseWithCardDetails[]>({
-    queryKey: ["/api/seller/orders", statusFilter !== "all" ? statusFilter : undefined],
+  const { data: orders = [], isLoading: ordersLoading, error } = useQuery({
+    queryKey: ["/api/seller/orders"],
     enabled: isAuthenticated,
     retry: false,
   });
@@ -157,88 +196,137 @@ export default function SellerOrdersPage() {
     }
   }, [selectedOrder, isUpdateDialogOpen, form]);
 
+  // Advanced filtering logic with date ranges and sorting
   const filteredOrders = orders.filter((order: PurchaseWithCardDetails) => {
     const matchesSearch = searchTerm === "" || 
       order.id.toString().includes(searchTerm) ||
       (order.trackingNumber && order.trackingNumber.toLowerCase().includes(searchTerm.toLowerCase())) ||
-      (order.transactionId && order.transactionId.toLowerCase().includes(searchTerm.toLowerCase()));
+      (order.transactionId && order.transactionId.toLowerCase().includes(searchTerm.toLowerCase())) ||
+      (order.cardName && order.cardName.toLowerCase().includes(searchTerm.toLowerCase()));
     
-    return matchesSearch;
+    const matchesStatus = statusFilter === "all" || order.status === statusFilter;
+    
+    const matchesDateRange = (() => {
+      if (dateRange === "all") return true;
+      const orderDate = new Date(order.createdAt);
+      const now = new Date();
+      
+      switch (dateRange) {
+        case "today":
+          return orderDate.toDateString() === now.toDateString();
+        case "week":
+          const weekAgo = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
+          return orderDate >= weekAgo;
+        case "month":
+          const monthAgo = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
+          return orderDate >= monthAgo;
+        case "quarter":
+          const quarterAgo = new Date(now.getTime() - 90 * 24 * 60 * 60 * 1000);
+          return orderDate >= quarterAgo;
+        default:
+          return true;
+      }
+    })();
+    
+    return matchesSearch && matchesStatus && matchesDateRange;
+  }).sort((a, b) => {
+    switch (sortBy) {
+      case "date-desc":
+        return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
+      case "date-asc":
+        return new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime();
+      case "amount-desc":
+        return b.purchasePrice - a.purchasePrice;
+      case "amount-asc":
+        return a.purchasePrice - b.purchasePrice;
+      case "status":
+        return a.status.localeCompare(b.status);
+      default:
+        return 0;
+    }
   });
 
-  const getOrderSummary = () => {
-    const totalOrders = orders.length;
-    const pendingOrders = orders.filter((o) => o.status === 'pending').length;
-    const processingOrders = orders.filter((o) => ['confirmed', 'processing'].includes(o.status)).length;
-    const shippedOrders = orders.filter((o) => o.status === 'shipped').length;
-    const completedOrders = orders.filter((o) => o.status === 'delivered').length;
-    const totalRevenue = orders
-      .filter((o) => ['delivered', 'shipped'].includes(o.status))
-      .reduce((sum: number, order) => sum + order.purchasePrice, 0);
-
-    return { totalOrders, pendingOrders, processingOrders, shippedOrders, completedOrders, totalRevenue };
+  // Analytics and metrics
+  const metrics = {
+    total: orders.length,
+    pending: orders.filter((o: any) => o.status === 'pending').length,
+    processing: orders.filter((o: any) => o.status === 'processing').length,
+    shipped: orders.filter((o: any) => o.status === 'shipped').length,
+    delivered: orders.filter((o: any) => o.status === 'delivered').length,
+    totalRevenue: orders.reduce((sum: number, order: any) => sum + order.purchasePrice, 0),
+    averageOrderValue: orders.length > 0 ? orders.reduce((sum: number, order: any) => sum + order.purchasePrice, 0) / orders.length : 0
   };
 
-  const getStatusBadge = (status: string) => {
-    const config = statusConfig[status as keyof typeof statusConfig] || statusConfig.pending;
-    const Icon = config.icon;
-    return (
-      <Badge className={`${config.color} flex items-center space-x-1`}>
-        <Icon className="h-3 w-3" />
-        <span>{config.label}</span>
-      </Badge>
-    );
+  // Batch operations
+  const handleSelectAll = () => {
+    if (selectedOrders.size === filteredOrders.length) {
+      setSelectedOrders(new Set());
+    } else {
+      setSelectedOrders(new Set(filteredOrders.map(order => order.id)));
+    }
   };
 
-  const getPaymentStatusBadge = (status: string) => {
-    const config = paymentStatusConfig[status as keyof typeof paymentStatusConfig] || paymentStatusConfig.pending;
-    return (
-      <Badge className={config.color}>
-        {config.label}
-      </Badge>
-    );
+  const handleSelectOrder = (orderId: number) => {
+    const newSelected = new Set(selectedOrders);
+    if (newSelected.has(orderId)) {
+      newSelected.delete(orderId);
+    } else {
+      newSelected.add(orderId);
+    }
+    setSelectedOrders(newSelected);
   };
 
-  const formatPrice = (price: number) => {
-    return `$${(price / 100).toFixed(2)}`;
+  const handleBatchStatusUpdate = async (status: string) => {
+    if (selectedOrders.size === 0) return;
+    
+    try {
+      await Promise.all(
+        Array.from(selectedOrders).map(orderId =>
+          fetch(`/api/orders/${orderId}/status`, {
+            method: "PATCH",
+            headers: { "Content-Type": "application/json" },
+            credentials: "include",
+            body: JSON.stringify({ status })
+          })
+        )
+      );
+      
+      queryClient.invalidateQueries({ queryKey: ["/api/seller/orders"] });
+      setSelectedOrders(new Set());
+      setIsSelectMode(false);
+      
+      toast({
+        title: "Success",
+        description: `Updated ${selectedOrders.size} orders to ${status}`,
+      });
+    } catch (error) {
+      toast({
+        title: "Error",
+        description: "Failed to update orders",
+        variant: "destructive",
+      });
+    }
   };
 
-  const formatDate = (dateString: string | Date) => {
-    return new Date(dateString).toLocaleDateString('en-US', {
-      year: 'numeric',
-      month: 'short',
-      day: 'numeric',
-      hour: '2-digit',
-      minute: '2-digit'
-    });
+  const refreshData = async () => {
+    setIsRefreshing(true);
+    await queryClient.invalidateQueries({ queryKey: ["/api/seller/orders"] });
+    setTimeout(() => setIsRefreshing(false), 1000);
   };
 
-  const handleUpdateOrder = (data: UpdateOrderForm) => {
+  const onSubmit = (data: UpdateOrderForm) => {
     if (!selectedOrder) return;
     updateOrderMutation.mutate({ orderId: selectedOrder.id, data });
   };
 
-  const handleOrderAction = (order: PurchaseWithCardDetails, action: string) => {
-    setSelectedOrder(order);
-    if (action === 'update') {
-      setIsUpdateDialogOpen(true);
-    }
-  };
-
-  const openPackingList = (order: PurchaseWithCardDetails) => {
-    setPackingListOrder(order);
-    setIsPackingListOpen(true);
-    setCheckedItems(new Set());
-  };
-
-  const toggleItemCheck = (itemId: number) => {
-    const newChecked = new Set(checkedItems);
-    if (newChecked.has(itemId)) {
-      newChecked.delete(itemId);
+  const handlePackingListToggle = (orderId: number) => {
+    if (checkedItems.has(orderId)) {
+      const newCheckedItems = new Set(checkedItems);
+      newCheckedItems.delete(orderId);
+      setCheckedItems(newCheckedItems);
     } else {
-      newChecked.add(itemId);
+      setCheckedItems(new Set([...checkedItems, orderId]));
     }
-    setCheckedItems(newChecked);
   };
 
   const generatePackingSlip = (order: PurchaseWithCardDetails) => {
@@ -261,482 +349,440 @@ export default function SellerOrdersPage() {
           <head>
             <title>Packing Slip - Order #${order.id}</title>
             <style>
-              body { font-family: Arial, sans-serif; padding: 20px; max-width: 800px; margin: 0 auto; }
-              .header { text-align: center; border-bottom: 2px solid #000; padding-bottom: 20px; margin-bottom: 30px; }
-              .order-info { display: flex; justify-content: space-between; margin-bottom: 30px; }
-              .shipping-address { margin-bottom: 30px; }
-              .items-table { width: 100%; border-collapse: collapse; margin-bottom: 30px; }
-              .items-table th, .items-table td { border: 1px solid #ddd; padding: 12px; text-align: left; }
-              .items-table th { background-color: #f5f5f5; font-weight: bold; }
-              .total-row { font-weight: bold; background-color: #f9f9f9; }
-              .notes { margin-top: 20px; padding: 15px; background-color: #f9f9f9; border-radius: 5px; }
-              .signature { margin-top: 40px; border-top: 1px solid #000; padding-top: 20px; }
-              @media print {
-                .no-print { display: none; }
-              }
+              body { font-family: Arial, sans-serif; padding: 20px; }
+              .header { text-align: center; margin-bottom: 30px; }
+              .section { margin-bottom: 20px; }
+              .label { font-weight: bold; }
             </style>
           </head>
           <body>
             <div class="header">
-              <h1>PACKING SLIP</h1>
-              <p>Trading Card Marketplace</p>
+              <h1>PlayMoreTCG Packing Slip</h1>
+              <h2>Order #${order.id}</h2>
             </div>
-            
-            <div class="order-info">
-              <div>
-                <h3>Order Information</h3>
-                <p><strong>Order #:</strong> ${order.id}</p>
-                <p><strong>Date:</strong> ${new Date(order.createdAt).toLocaleDateString()}</p>
-                <p><strong>Payment Status:</strong> ${order.paymentStatus}</p>
-                <p><strong>Order Status:</strong> ${order.status}</p>
-              </div>
-              <div>
-                <h3>Tracking Information</h3>
-                <p><strong>Tracking #:</strong> ${order.trackingNumber || 'Not assigned'}</p>
-                <p><strong>Shipping Method:</strong> Standard</p>
-                <p><strong>Est. Delivery:</strong> ${order.estimatedDelivery || 'TBD'}</p>
-              </div>
+            <div class="section">
+              <div class="label">Ship To:</div>
+              ${address.map(line => `<div>${line}</div>`).join('')}
             </div>
-
-            <div class="shipping-address">
-              <h3>Ship To:</h3>
-              <div style="font-size: 16px; line-height: 1.6;">
-                ${address.map((line: string) => `<div>${line}</div>`).join('')}
-              </div>
+            <div class="section">
+              <div class="label">Item:</div>
+              <div>${order.cardName} (${order.game})</div>
+              <div>Set: ${order.setName || 'Unknown'}</div>
+              <div>Condition: ${order.condition || 'Unknown'}</div>
+              <div>Price: $${(order.purchasePrice / 100).toFixed(2)}</div>
             </div>
-
-            <table class="items-table">
-              <thead>
-                <tr>
-                  <th style="width: 50%;">Item Description</th>
-                  <th style="width: 15%;">Condition</th>
-                  <th style="width: 10%;">Qty</th>
-                  <th style="width: 15%;">Unit Price</th>
-                  <th style="width: 15%;">Total</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr>
-                  <td>
-                    <strong>${order.cardName}</strong><br>
-                    <small>${order.setName} - ${order.game}</small>
-                  </td>
-                  <td>${order.condition}</td>
-                  <td>1</td>
-                  <td>$${order.purchasePrice.toFixed(2)}</td>
-                  <td>$${order.purchasePrice.toFixed(2)}</td>
-                </tr>
-                <tr class="total-row">
-                  <td colspan="4"><strong>Total Amount</strong></td>
-                  <td><strong>$${order.purchasePrice.toFixed(2)}</strong></td>
-                </tr>
-              </tbody>
-            </table>
-
-            ${order.notes ? `
-              <div class="notes">
-                <h4>Order Notes:</h4>
-                <p>${order.notes}</p>
-              </div>
-            ` : ''}
-
-            <div class="signature">
-              <p><strong>Packed by:</strong> _____________________ <strong>Date:</strong> _____________________</p>
-              <p><small>Please verify all items before shipping. Contact customer service if any issues arise.</small></p>
+            <div class="section">
+              <div class="label">Order Date:</div>
+              <div>${new Date(order.createdAt).toLocaleDateString()}</div>
             </div>
           </body>
         </html>
       `);
       printWindow.document.close();
-      printWindow.focus();
       printWindow.print();
     }
   };
 
-  if (!isAuthenticated || isLoading) {
+  if (isLoading || ordersLoading) {
     return (
       <div className="min-h-screen flex items-center justify-center">
-        <div className="animate-spin w-8 h-8 border-4 border-primary border-t-transparent rounded-full" />
+        <div className="text-center space-y-4">
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto"></div>
+          <p className="text-gray-600">Loading orders...</p>
+        </div>
       </div>
     );
   }
 
-  const summary = getOrderSummary();
+  if (error) {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <div className="text-center space-y-4">
+          <AlertCircle className="h-12 w-12 text-red-500 mx-auto" />
+          <p className="text-red-600">Failed to load orders</p>
+          <Button onClick={refreshData} variant="outline">
+            Try Again
+          </Button>
+        </div>
+      </div>
+    );
+  }
 
   return (
-    <div className="min-h-screen bg-gray-50 dark:bg-gray-900">
-      <div className="container mx-auto px-4 py-8 max-w-7xl">
-        {/* Header */}
-        <div className="mb-8">
-          <div className="flex items-center justify-between">
-            <div>
-              <h1 className="text-3xl font-bold text-gray-900 dark:text-white mb-2">
-                Order Management
-              </h1>
-              <p className="text-gray-600 dark:text-gray-300">
-                Manage your sales and track order fulfillment
-              </p>
+    <div className="min-h-screen bg-gradient-to-br from-slate-50 to-blue-50 dark:from-slate-900 dark:to-slate-800">
+      {/* Modern Header with Analytics Dashboard */}
+      <div className="bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-700 sticky top-0 z-40">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="flex items-center justify-between h-16">
+            <div className="flex items-center space-x-4">
+              <div className="flex items-center space-x-2">
+                <Package className="h-8 w-8 text-blue-600" />
+                <div>
+                  <h1 className="text-2xl font-bold text-slate-900 dark:text-white">Order Management</h1>
+                  <p className="text-sm text-slate-600 dark:text-slate-400">Manage your sales and shipments</p>
+                </div>
+              </div>
             </div>
-            <Link href="/manage">
-              <Button variant="outline">
-                Back to Dashboard
+            
+            <div className="flex items-center space-x-3">
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={refreshData}
+                disabled={isRefreshing}
+                className="hidden sm:flex"
+              >
+                <RefreshCw className={`h-4 w-4 mr-2 ${isRefreshing ? 'animate-spin' : ''}`} />
+                Refresh
               </Button>
-            </Link>
+              
+              <Button
+                variant={isSelectMode ? "default" : "outline"}
+                size="sm"
+                onClick={() => setIsSelectMode(!isSelectMode)}
+                className="hidden sm:flex"
+              >
+                <CheckSquare className="h-4 w-4 mr-2" />
+                {isSelectMode ? 'Exit Select' : 'Select Mode'}
+              </Button>
+            </div>
           </div>
         </div>
+      </div>
 
-        {/* Summary Cards */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-6 gap-6 mb-8">
-          <Card>
+      {/* Analytics Dashboard */}
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+          <Card className="bg-gradient-to-br from-blue-50 to-blue-100 dark:from-blue-900/20 dark:to-blue-800/20 border-blue-200 dark:border-blue-700">
             <CardContent className="p-6">
-              <div className="flex items-center">
-                <Package className="h-8 w-8 text-blue-600" />
-                <div className="ml-3">
-                  <p className="text-2xl font-bold">{summary.totalOrders}</p>
-                  <p className="text-sm text-gray-500">Total Orders</p>
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="text-sm font-medium text-blue-700 dark:text-blue-300">Total Orders</p>
+                  <p className="text-2xl font-bold text-blue-900 dark:text-blue-100">{metrics.total}</p>
                 </div>
+                <BarChart3 className="h-8 w-8 text-blue-600" />
               </div>
             </CardContent>
           </Card>
 
-          <Card>
+          <Card className="bg-gradient-to-br from-yellow-50 to-yellow-100 dark:from-yellow-900/20 dark:to-yellow-800/20 border-yellow-200 dark:border-yellow-700">
             <CardContent className="p-6">
-              <div className="flex items-center">
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="text-sm font-medium text-yellow-700 dark:text-yellow-300">Pending</p>
+                  <p className="text-2xl font-bold text-yellow-900 dark:text-yellow-100">{metrics.pending}</p>
+                </div>
                 <Clock className="h-8 w-8 text-yellow-600" />
-                <div className="ml-3">
-                  <p className="text-2xl font-bold">{summary.pendingOrders}</p>
-                  <p className="text-sm text-gray-500">Pending</p>
-                </div>
               </div>
             </CardContent>
           </Card>
 
-          <Card>
+          <Card className="bg-gradient-to-br from-green-50 to-green-100 dark:from-green-900/20 dark:to-green-800/20 border-green-200 dark:border-green-700">
             <CardContent className="p-6">
-              <div className="flex items-center">
-                <Package className="h-8 w-8 text-purple-600" />
-                <div className="ml-3">
-                  <p className="text-2xl font-bold">{summary.processingOrders}</p>
-                  <p className="text-sm text-gray-500">Processing</p>
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="text-sm font-medium text-green-700 dark:text-green-300">Delivered</p>
+                  <p className="text-2xl font-bold text-green-900 dark:text-green-100">{metrics.delivered}</p>
                 </div>
-              </div>
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardContent className="p-6">
-              <div className="flex items-center">
-                <Truck className="h-8 w-8 text-orange-600" />
-                <div className="ml-3">
-                  <p className="text-2xl font-bold">{summary.shippedOrders}</p>
-                  <p className="text-sm text-gray-500">Shipped</p>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardContent className="p-6">
-              <div className="flex items-center">
                 <CheckCircle className="h-8 w-8 text-green-600" />
-                <div className="ml-3">
-                  <p className="text-2xl font-bold">{summary.completedOrders}</p>
-                  <p className="text-sm text-gray-500">Completed</p>
-                </div>
               </div>
             </CardContent>
           </Card>
 
-          <Card>
+          <Card className="bg-gradient-to-br from-purple-50 to-purple-100 dark:from-purple-900/20 dark:to-purple-800/20 border-purple-200 dark:border-purple-700">
             <CardContent className="p-6">
-              <div className="flex items-center">
-                <DollarSign className="h-8 w-8 text-green-600" />
-                <div className="ml-3">
-                  <p className="text-2xl font-bold">{formatPrice(summary.totalRevenue)}</p>
-                  <p className="text-sm text-gray-500">Revenue</p>
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="text-sm font-medium text-purple-700 dark:text-purple-300">Revenue</p>
+                  <p className="text-2xl font-bold text-purple-900 dark:text-purple-100">
+                    ${(metrics.totalRevenue / 100).toFixed(2)}
+                  </p>
                 </div>
+                <TrendingUp className="h-8 w-8 text-purple-600" />
               </div>
             </CardContent>
           </Card>
         </div>
 
-        {/* Filters */}
-        <Card className="mb-6">
+        {/* Advanced Filtering Controls */}
+        <Card className="mb-8 bg-white/50 dark:bg-slate-800/50 backdrop-blur-sm border-slate-200 dark:border-slate-700">
           <CardContent className="p-6">
-            <div className="flex flex-col sm:flex-row gap-4">
+            <div className="flex flex-col lg:flex-row gap-4">
               <div className="flex-1">
                 <div className="relative">
-                  <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-4 w-4" />
+                  <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-slate-400 h-4 w-4" />
                   <Input
-                    placeholder="Search by order ID, tracking number..."
+                    placeholder="Search orders, tracking numbers, cards..."
                     value={searchTerm}
                     onChange={(e) => setSearchTerm(e.target.value)}
-                    className="pl-10"
+                    className="pl-10 bg-white dark:bg-slate-800"
                   />
                 </div>
               </div>
-              <div className="sm:w-48">
+              
+              <div className="flex flex-wrap gap-3">
                 <Select value={statusFilter} onValueChange={setStatusFilter}>
-                  <SelectTrigger>
-                    <Filter className="h-4 w-4 mr-2" />
-                    <SelectValue placeholder="Filter by status" />
+                  <SelectTrigger className="w-40">
+                    <SelectValue placeholder="All Status" />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="all">All Orders</SelectItem>
+                    <SelectItem value="all">All Status</SelectItem>
                     <SelectItem value="pending">Pending</SelectItem>
                     <SelectItem value="confirmed">Confirmed</SelectItem>
                     <SelectItem value="processing">Processing</SelectItem>
                     <SelectItem value="shipped">Shipped</SelectItem>
                     <SelectItem value="delivered">Delivered</SelectItem>
-                    <SelectItem value="cancelled">Cancelled</SelectItem>
                   </SelectContent>
                 </Select>
+
+                <Select value={dateRange} onValueChange={setDateRange}>
+                  <SelectTrigger className="w-40">
+                    <SelectValue placeholder="Date Range" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">All Time</SelectItem>
+                    <SelectItem value="today">Today</SelectItem>
+                    <SelectItem value="week">This Week</SelectItem>
+                    <SelectItem value="month">This Month</SelectItem>
+                    <SelectItem value="quarter">This Quarter</SelectItem>
+                  </SelectContent>
+                </Select>
+
+                <Select value={sortBy} onValueChange={setSortBy}>
+                  <SelectTrigger className="w-40">
+                    <SelectValue placeholder="Sort By" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="date-desc">Newest First</SelectItem>
+                    <SelectItem value="date-asc">Oldest First</SelectItem>
+                    <SelectItem value="amount-desc">Highest Amount</SelectItem>
+                    <SelectItem value="amount-asc">Lowest Amount</SelectItem>
+                    <SelectItem value="status">Status</SelectItem>
+                  </SelectContent>
+                </Select>
+
+                <div className="flex items-center space-x-2">
+                  <Button
+                    variant={viewMode === "list" ? "default" : "outline"}
+                    size="sm"
+                    onClick={() => setViewMode("list")}
+                  >
+                    <List className="h-4 w-4" />
+                  </Button>
+                  <Button
+                    variant={viewMode === "grid" ? "default" : "outline"}
+                    size="sm"
+                    onClick={() => setViewMode("grid")}
+                  >
+                    <Grid3X3 className="h-4 w-4" />
+                  </Button>
+                </div>
               </div>
             </div>
+
+            {/* Batch Operations Bar */}
+            {isSelectMode && (
+              <div className="mt-4 pt-4 border-t border-slate-200 dark:border-slate-700">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center space-x-4">
+                    <Checkbox
+                      checked={selectedOrders.size === filteredOrders.length && filteredOrders.length > 0}
+                      onCheckedChange={handleSelectAll}
+                    />
+                    <span className="text-sm text-slate-600 dark:text-slate-400">
+                      {selectedOrders.size} of {filteredOrders.length} selected
+                    </span>
+                  </div>
+                  
+                  {selectedOrders.size > 0 && (
+                    <div className="flex items-center space-x-2">
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => handleBatchStatusUpdate('processing')}
+                      >
+                        Mark Processing
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => handleBatchStatusUpdate('shipped')}
+                      >
+                        Mark Shipped
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => handleBatchStatusUpdate('delivered')}
+                      >
+                        Mark Delivered
+                      </Button>
+                    </div>
+                  )}
+                </div>
+              </div>
+            )}
           </CardContent>
         </Card>
 
-        {/* Orders List */}
-        {ordersLoading ? (
-          <div className="flex justify-center py-12">
-            <div className="animate-spin w-8 h-8 border-4 border-primary border-t-transparent rounded-full" />
-          </div>
-        ) : filteredOrders.length === 0 ? (
-          <Card>
-            <CardContent className="text-center py-12">
-              <Package className="h-12 w-12 text-gray-400 mx-auto mb-4" />
-              <h3 className="text-lg font-medium text-gray-900 dark:text-white mb-2">
-                {searchTerm || statusFilter !== "all" ? "No matching orders" : "No orders yet"}
-              </h3>
-              <p className="text-gray-500 dark:text-gray-400">
-                {searchTerm || statusFilter !== "all" 
-                  ? "Try adjusting your search or filter criteria"
-                  : "Orders from buyers will appear here"
-                }
+        {/* Orders List/Grid */}
+        {filteredOrders.length === 0 ? (
+          <Card className="text-center py-12">
+            <CardContent>
+              <Package className="h-12 w-12 text-slate-400 mx-auto mb-4" />
+              <h3 className="text-lg font-medium text-slate-900 dark:text-white mb-2">No orders found</h3>
+              <p className="text-slate-600 dark:text-slate-400">
+                {searchTerm ? "Try adjusting your search terms" : "You haven't received any orders yet"}
               </p>
             </CardContent>
           </Card>
         ) : (
-          <div className="space-y-6">
+          <div className={viewMode === "grid" ? "grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6" : "space-y-4"}>
             {filteredOrders.map((order: PurchaseWithCardDetails) => (
-              <Card key={order.id} className="overflow-hidden">
-                <CardHeader className="bg-gray-50 dark:bg-gray-800/50 border-b">
-                  <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-                    <div>
-                      <CardTitle className="text-lg">Order #{order.id}</CardTitle>
-                      <p className="text-sm text-gray-500 dark:text-gray-400">
-                        Placed on {formatDate(order.createdAt)}
-                      </p>
+              <Card key={order.id} className="group hover:shadow-lg transition-all duration-200 bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700">
+                <CardContent className="p-6">
+                  <div className="flex items-start justify-between mb-4">
+                    <div className="flex items-center space-x-3">
+                      {isSelectMode && (
+                        <Checkbox
+                          checked={selectedOrders.has(order.id)}
+                          onCheckedChange={() => handleSelectOrder(order.id)}
+                        />
+                      )}
+                      <div>
+                        <h3 className="font-semibold text-slate-900 dark:text-white">
+                          Order #{order.id}
+                        </h3>
+                        <p className="text-sm text-slate-600 dark:text-slate-400">
+                          {new Date(order.createdAt).toLocaleDateString()}
+                        </p>
+                      </div>
                     </div>
-                    <div className="flex flex-wrap gap-2">
-                      {getStatusBadge(order.status)}
-                      {getPaymentStatusBadge(order.paymentStatus)}
+                    
+                    <div className="flex items-center space-x-2">
+                      <Badge className={statusConfig[order.status as keyof typeof statusConfig]?.color || "bg-gray-100 text-gray-800"}>
+                        {statusConfig[order.status as keyof typeof statusConfig]?.label || order.status}
+                      </Badge>
+                      
+                      <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                          <Button variant="ghost" size="sm">
+                            <MoreHorizontal className="h-4 w-4" />
+                          </Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end">
+                          <DropdownMenuLabel>Actions</DropdownMenuLabel>
+                          <DropdownMenuSeparator />
+                          <DropdownMenuItem onClick={() => {
+                            setSelectedOrder(order);
+                            setIsUpdateDialogOpen(true);
+                          }}>
+                            <Edit className="h-4 w-4 mr-2" />
+                            Update Status
+                          </DropdownMenuItem>
+                          <DropdownMenuItem onClick={() => {
+                            setPackingListOrder(order);
+                            setIsPackingListOpen(true);
+                          }}>
+                            <ClipboardList className="h-4 w-4 mr-2" />
+                            Packing List
+                          </DropdownMenuItem>
+                          <DropdownMenuItem onClick={() => generatePackingSlip(order)}>
+                            <Printer className="h-4 w-4 mr-2" />
+                            Print Slip
+                          </DropdownMenuItem>
+                          {order.shippingAddress && (
+                            <DropdownMenuItem onClick={() => {
+                              const address = typeof order.shippingAddress === 'string' 
+                                ? order.shippingAddress 
+                                : `${(order.shippingAddress as any).name}\n${(order.shippingAddress as any).address1}\n${(order.shippingAddress as any).city}, ${(order.shippingAddress as any).state} ${(order.shippingAddress as any).zipCode}`;
+                              navigator.clipboard.writeText(address);
+                              toast({ title: "Address copied to clipboard" });
+                            }}>
+                              <Copy className="h-4 w-4 mr-2" />
+                              Copy Address
+                            </DropdownMenuItem>
+                          )}
+                        </DropdownMenuContent>
+                      </DropdownMenu>
                     </div>
                   </div>
-                </CardHeader>
 
-                <CardContent className="p-6">
-                  <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-                    {/* Order Details */}
-                    <div className="lg:col-span-2">
-                      <div className="space-y-4">
-                        <div>
-                          <h4 className="font-semibold text-gray-900 dark:text-white mb-2">Order Details</h4>
-                          <div className="grid grid-cols-2 gap-4 text-sm">
-                            <div>
-                              <span className="text-gray-500 dark:text-gray-400">Card ID:</span>
-                              <span className="ml-2 font-medium">#{order.cardId}</span>
-                            </div>
-                            <div>
-                              <span className="text-gray-500 dark:text-gray-400">Quantity:</span>
-                              <span className="ml-2 font-medium">{order.quantity}</span>
-                            </div>
-                            <div>
-                              <span className="text-gray-500 dark:text-gray-400">Total Price:</span>
-                              <span className="ml-2 font-medium">{formatPrice(order.purchasePrice)}</span>
-                            </div>
-                            {order.transactionId && (
-                              <div>
-                                <span className="text-gray-500 dark:text-gray-400">Transaction ID:</span>
-                                <span className="ml-2 font-medium text-xs">{order.transactionId}</span>
-                              </div>
-                            )}
-                            {order.trackingNumber && (
-                              <div>
-                                <span className="text-gray-500 dark:text-gray-400">Tracking:</span>
-                                <span className="ml-2 font-medium">{order.trackingNumber}</span>
-                              </div>
-                            )}
-                            {order.estimatedDelivery && (
-                              <div>
-                                <span className="text-gray-500 dark:text-gray-400">Est. Delivery:</span>
-                                <span className="ml-2 font-medium">{formatDate(order.estimatedDelivery.toString())}</span>
-                              </div>
-                            )}
-                          </div>
-                        </div>
-
-                        {order.shippingAddress && (
-                          <div>
-                            <h4 className="font-semibold text-gray-900 dark:text-white mb-2 flex items-center">
-                              <MapPin className="h-4 w-4 mr-2" />
-                              Shipping Address
-                            </h4>
-                            <div className="bg-blue-50 dark:bg-blue-900/20 p-4 rounded-lg border border-blue-200 dark:border-blue-800">
-                              {typeof order.shippingAddress === 'string' ? (
-                                <div className="text-sm text-gray-600 dark:text-gray-300 whitespace-pre-line">
-                                  {order.shippingAddress}
-                                </div>
-                              ) : (
-                                <div className="text-sm space-y-1">
-                                  <p className="font-medium text-gray-900 dark:text-white">{order.shippingAddress.name}</p>
-                                  <p className="text-gray-700 dark:text-gray-300">{order.shippingAddress.address1}</p>
-                                  {order.shippingAddress.address2 && (
-                                    <p className="text-gray-700 dark:text-gray-300">{order.shippingAddress.address2}</p>
-                                  )}
-                                  <p className="text-gray-700 dark:text-gray-300">
-                                    {order.shippingAddress.city}, {order.shippingAddress.state} {order.shippingAddress.zipCode}
-                                  </p>
-                                  <p className="text-gray-700 dark:text-gray-300">{order.shippingAddress.country}</p>
-                                </div>
-                              )}
-                              <div className="mt-3 pt-3 border-t border-blue-200 dark:border-blue-700">
-                                <div className="flex items-center justify-between">
-                                  <div className="flex items-center text-xs text-blue-700 dark:text-blue-300">
-                                    <Package className="h-3 w-3 mr-1" />
-                                    Ship to this address for Order #{order.id}
-                                  </div>
-                                  <div className="flex gap-2">
-                                    <Button
-                                      size="sm"
-                                      variant="outline"
-                                      onClick={() => {
-                                        if (!order.shippingAddress) return;
-                                        const address = typeof order.shippingAddress === 'string' 
-                                          ? order.shippingAddress
-                                          : `${order.shippingAddress.name}\n${order.shippingAddress.address1}\n${order.shippingAddress.address2 ? order.shippingAddress.address2 + '\n' : ''}${order.shippingAddress.city}, ${order.shippingAddress.state} ${order.shippingAddress.zipCode}\n${order.shippingAddress.country}`;
-                                        navigator.clipboard.writeText(address);
-                                        toast({
-                                          title: "Address Copied",
-                                          description: "Shipping address copied to clipboard",
-                                        });
-                                      }}
-                                      className="text-xs h-7"
-                                    >
-                                      Copy Address
-                                    </Button>
-                                    <Button
-                                      size="sm"
-                                      variant="outline"
-                                      onClick={() => {
-                                        if (!order.shippingAddress) return;
-                                        const printWindow = window.open('', '_blank');
-                                        const address = typeof order.shippingAddress === 'string' 
-                                          ? order.shippingAddress.split('\n')
-                                          : [
-                                              (order.shippingAddress as any).name,
-                                              (order.shippingAddress as any).address1,
-                                              (order.shippingAddress as any).address2,
-                                              `${(order.shippingAddress as any).city}, ${(order.shippingAddress as any).state} ${(order.shippingAddress as any).zipCode}`,
-                                              (order.shippingAddress as any).country
-                                            ].filter(Boolean);
-                                        
-                                        if (printWindow) {
-                                          printWindow.document.write(`
-                                            <html>
-                                              <head>
-                                                <title>Shipping Label - Order #${order.id}</title>
-                                                <style>
-                                                  body { font-family: Arial, sans-serif; padding: 20px; }
-                                                  .shipping-label { border: 2px solid #000; padding: 20px; margin: 20px 0; }
-                                                  .order-info { font-size: 14px; margin-bottom: 15px; }
-                                                  .address { font-size: 16px; line-height: 1.5; }
-                                                  .barcode { margin-top: 20px; font-family: monospace; font-size: 12px; }
-                                                </style>
-                                              </head>
-                                              <body>
-                                                <div class="shipping-label">
-                                                  <div class="order-info">
-                                                    <strong>Order #${order.id}</strong> | 
-                                                    ${new Date(order.createdAt).toLocaleDateString()}
-                                                  </div>
-                                                  <div class="address">
-                                                    ${address.map((line: string) => `<div>${line}</div>`).join('')}
-                                                  </div>
-                                                  <div class="barcode">
-                                                    Order ID: ${order.id} | Tracking: ${order.trackingNumber || 'TBD'}
-                                                  </div>
-                                                </div>
-                                              </body>
-                                            </html>
-                                          `);
-                                          printWindow.document.close();
-                                          printWindow.focus();
-                                          printWindow.print();
-                                        }
-                                      }}
-                                      className="text-xs h-7"
-                                    >
-                                      Print Label
-                                    </Button>
-                                  </div>
-                                </div>
-                              </div>
-                            </div>
-                          </div>
-                        )}
-
-                        {order.notes && (
-                          <div>
-                            <h4 className="font-semibold text-gray-900 dark:text-white mb-2">Notes</h4>
-                            <div className="text-sm text-gray-600 dark:text-gray-300">
-                              {order.notes}
-                            </div>
-                          </div>
-                        )}
+                  <div className="space-y-3">
+                    <div className="flex items-center space-x-2">
+                      <div className="w-12 h-12 bg-slate-100 dark:bg-slate-700 rounded-lg flex items-center justify-center">
+                        <Package className="h-6 w-6 text-slate-600 dark:text-slate-400" />
+                      </div>
+                      <div className="flex-1">
+                        <h4 className="font-medium text-slate-900 dark:text-white">{order.cardName}</h4>
+                        <p className="text-sm text-slate-600 dark:text-slate-400">
+                          {order.setName} • {order.game} • {order.condition}
+                        </p>
+                      </div>
+                      <div className="text-right">
+                        <p className="font-semibold text-slate-900 dark:text-white">
+                          ${(order.purchasePrice / 100).toFixed(2)}
+                        </p>
                       </div>
                     </div>
 
-                    {/* Actions */}
-                    <div className="space-y-3">
-                      <h4 className="font-semibold text-gray-900 dark:text-white">Actions</h4>
+                    {order.trackingNumber && (
+                      <div className="flex items-center space-x-2 text-sm">
+                        <Truck className="h-4 w-4 text-slate-400" />
+                        <span className="text-slate-600 dark:text-slate-400">Tracking:</span>
+                        <span className="font-mono text-slate-900 dark:text-white">{order.trackingNumber}</span>
+                      </div>
+                    )}
+
+                    {order.shippingAddress && (
+                      <div className="flex items-start space-x-2 text-sm">
+                        <MapPin className="h-4 w-4 text-slate-400 mt-0.5" />
+                        <div className="text-slate-600 dark:text-slate-400">
+                          {typeof order.shippingAddress === 'string' ? (
+                            <div>{order.shippingAddress}</div>
+                          ) : (
+                            <div>
+                              <div>{(order.shippingAddress as any).name}</div>
+                              <div>{(order.shippingAddress as any).address1}</div>
+                              {(order.shippingAddress as any).address2 && <div>{(order.shippingAddress as any).address2}</div>}
+                              <div>{(order.shippingAddress as any).city}, {(order.shippingAddress as any).state} {(order.shippingAddress as any).zipCode}</div>
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                    )}
+
+                    {order.estimatedDelivery && (
+                      <div className="flex items-center space-x-2 text-sm">
+                        <Calendar className="h-4 w-4 text-slate-400" />
+                        <span className="text-slate-600 dark:text-slate-400">
+                          Est. Delivery: {new Date(order.estimatedDelivery).toLocaleDateString()}
+                        </span>
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="mt-4 pt-4 border-t border-slate-200 dark:border-slate-700">
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center space-x-2">
+                        <div className="w-2 h-2 rounded-full bg-green-500"></div>
+                        <span className="text-sm text-slate-600 dark:text-slate-400">
+                          Payment: {paymentStatusConfig[order.paymentStatus as keyof typeof paymentStatusConfig]?.label || 'Unknown'}
+                        </span>
+                      </div>
                       
-                      <Button 
-                        variant="outline" 
-                        size="sm" 
-                        className="w-full justify-start"
-                        onClick={() => handleOrderAction(order, 'update')}
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => {
+                          setSelectedOrder(order);
+                          setIsUpdateDialogOpen(true);
+                        }}
+                        className="opacity-0 group-hover:opacity-100 transition-opacity"
                       >
                         <Edit className="h-4 w-4 mr-2" />
-                        Update Order
+                        Update
                       </Button>
-                      
-                      <Button 
-                        variant="outline" 
-                        size="sm" 
-                        className="w-full justify-start"
-                        onClick={() => openPackingList(order)}
-                      >
-                        <ClipboardList className="h-4 w-4 mr-2" />
-                        Packing List
-                      </Button>
-                      
-                      <Button variant="outline" size="sm" className="w-full justify-start">
-                        <Eye className="h-4 w-4 mr-2" />
-                        View Details
-                      </Button>
-                      
-                      <Button variant="outline" size="sm" className="w-full justify-start">
-                        <User className="h-4 w-4 mr-2" />
-                        Contact Buyer
-                      </Button>
-
-                      {order.trackingNumber && (
-                        <Button variant="outline" size="sm" className="w-full justify-start">
-                          <ExternalLink className="h-4 w-4 mr-2" />
-                          Track Package
-                        </Button>
-                      )}
                     </div>
                   </div>
                 </CardContent>
@@ -744,338 +790,182 @@ export default function SellerOrdersPage() {
             ))}
           </div>
         )}
+      </div>
 
-        {/* Update Order Dialog */}
-        <Dialog open={isUpdateDialogOpen} onOpenChange={setIsUpdateDialogOpen}>
-          <DialogContent className="sm:max-w-[500px]">
-            <DialogHeader>
-              <DialogTitle>Update Order #{selectedOrder?.id}</DialogTitle>
-              <DialogDescription>
-                Update the order status and shipping information
-              </DialogDescription>
-            </DialogHeader>
-
-            <Form {...form}>
-              <form onSubmit={form.handleSubmit(handleUpdateOrder)} className="space-y-4">
-                <FormField
-                  control={form.control}
-                  name="status"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Order Status</FormLabel>
-                      <Select onValueChange={field.onChange} defaultValue={field.value}>
-                        <FormControl>
-                          <SelectTrigger>
-                            <SelectValue placeholder="Select status" />
-                          </SelectTrigger>
-                        </FormControl>
-                        <SelectContent>
-                          <SelectItem value="pending">Pending</SelectItem>
-                          <SelectItem value="confirmed">Confirmed</SelectItem>
-                          <SelectItem value="processing">Processing</SelectItem>
-                          <SelectItem value="shipped">Shipped</SelectItem>
-                          <SelectItem value="delivered">Delivered</SelectItem>
-                          <SelectItem value="cancelled">Cancelled</SelectItem>
-                        </SelectContent>
-                      </Select>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-
-                <FormField
-                  control={form.control}
-                  name="trackingNumber"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Tracking Number (Optional)</FormLabel>
+      {/* Update Order Dialog */}
+      <Dialog open={isUpdateDialogOpen} onOpenChange={setIsUpdateDialogOpen}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Update Order #{selectedOrder?.id}</DialogTitle>
+            <DialogDescription>
+              Update the status and tracking information for this order.
+            </DialogDescription>
+          </DialogHeader>
+          
+          <Form {...form}>
+            <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+              <FormField
+                control={form.control}
+                name="status"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Status</FormLabel>
+                    <Select onValueChange={field.onChange} defaultValue={field.value}>
                       <FormControl>
-                        <Input placeholder="Enter tracking number" {...field} />
+                        <SelectTrigger>
+                          <SelectValue placeholder="Select status" />
+                        </SelectTrigger>
                       </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-
-                <FormField
-                  control={form.control}
-                  name="estimatedDelivery"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Estimated Delivery (Optional)</FormLabel>
-                      <FormControl>
-                        <Input type="date" {...field} />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-
-                <FormField
-                  control={form.control}
-                  name="notes"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Notes (Optional)</FormLabel>
-                      <FormControl>
-                        <Textarea 
-                          placeholder="Add any notes about this order..."
-                          {...field}
-                        />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-
-                <div className="flex justify-end space-x-2">
-                  <Button 
-                    type="button" 
-                    variant="outline" 
-                    onClick={() => setIsUpdateDialogOpen(false)}
-                  >
-                    Cancel
-                  </Button>
-                  <Button 
-                    type="submit" 
-                    disabled={updateOrderMutation.isPending}
-                  >
-                    {updateOrderMutation.isPending ? "Updating..." : "Update Order"}
-                  </Button>
-                </div>
-              </form>
-            </Form>
-          </DialogContent>
-        </Dialog>
-
-        {/* Packing List Dialog */}
-        <Dialog open={isPackingListOpen} onOpenChange={setIsPackingListOpen}>
-          <DialogContent className="sm:max-w-[800px] max-h-[90vh] overflow-y-auto">
-            <DialogHeader>
-              <DialogTitle className="flex items-center gap-2">
-                <ClipboardList className="h-5 w-5" />
-                Packing List - Order #{packingListOrder?.id}
-              </DialogTitle>
-              <DialogDescription>
-                Review and check off items as you pack them. Generate shipping labels when ready.
-              </DialogDescription>
-            </DialogHeader>
-
-            {packingListOrder && (
-              <div className="space-y-6">
-                {/* Order Summary */}
-                <Card>
-                  <CardHeader className="pb-3">
-                    <CardTitle className="text-lg">Order Information</CardTitle>
-                  </CardHeader>
-                  <CardContent className="space-y-3">
-                    <div className="grid grid-cols-2 gap-4 text-sm">
-                      <div>
-                        <span className="font-medium text-gray-600">Order ID:</span>
-                        <p className="font-mono">#{packingListOrder.id}</p>
-                      </div>
-                      <div>
-                        <span className="font-medium text-gray-600">Date:</span>
-                        <p>{formatDate(packingListOrder.createdAt)}</p>
-                      </div>
-                      <div>
-                        <span className="font-medium text-gray-600">Status:</span>
-                        <div className="mt-1">{getStatusBadge(packingListOrder.status)}</div>
-                      </div>
-                      <div>
-                        <span className="font-medium text-gray-600">Payment:</span>
-                        <div className="mt-1">{getPaymentStatusBadge(packingListOrder.paymentStatus)}</div>
-                      </div>
-                    </div>
-                  </CardContent>
-                </Card>
-
-                {/* Shipping Address */}
-                {packingListOrder.shippingAddress && (
-                  <Card>
-                    <CardHeader className="pb-3">
-                      <CardTitle className="text-lg flex items-center gap-2">
-                        <MapPin className="h-4 w-4" />
-                        Shipping Address
-                      </CardTitle>
-                    </CardHeader>
-                    <CardContent>
-                      <div className="bg-gray-50 dark:bg-gray-800 rounded-lg p-4">
-                        {typeof packingListOrder.shippingAddress === 'string' ? (
-                          <div className="whitespace-pre-line text-sm">
-                            {packingListOrder.shippingAddress}
-                          </div>
-                        ) : (
-                          <div className="text-sm space-y-1">
-                            <div className="font-medium">{packingListOrder.shippingAddress.name}</div>
-                            <div>{packingListOrder.shippingAddress.address1}</div>
-                            {packingListOrder.shippingAddress.address2 && (
-                              <div>{packingListOrder.shippingAddress.address2}</div>
-                            )}
-                            <div>
-                              {packingListOrder.shippingAddress.city}, {packingListOrder.shippingAddress.state} {packingListOrder.shippingAddress.zipCode}
-                            </div>
-                            <div>{packingListOrder.shippingAddress.country}</div>
-                          </div>
-                        )}
-                      </div>
-                    </CardContent>
-                  </Card>
+                      <SelectContent>
+                        <SelectItem value="pending">Pending</SelectItem>
+                        <SelectItem value="confirmed">Confirmed</SelectItem>
+                        <SelectItem value="processing">Processing</SelectItem>
+                        <SelectItem value="shipped">Shipped</SelectItem>
+                        <SelectItem value="delivered">Delivered</SelectItem>
+                        <SelectItem value="cancelled">Cancelled</SelectItem>
+                      </SelectContent>
+                    </Select>
+                    <FormMessage />
+                  </FormItem>
                 )}
+              />
+              
+              <FormField
+                control={form.control}
+                name="trackingNumber"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Tracking Number</FormLabel>
+                    <FormControl>
+                      <Input placeholder="Enter tracking number" {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              
+              <FormField
+                control={form.control}
+                name="estimatedDelivery"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Estimated Delivery</FormLabel>
+                    <FormControl>
+                      <Input type="date" {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              
+              <FormField
+                control={form.control}
+                name="notes"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Notes</FormLabel>
+                    <FormControl>
+                      <Textarea placeholder="Add notes about this order" {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              
+              <div className="flex justify-end space-x-2">
+                <Button 
+                  type="button" 
+                  variant="outline" 
+                  onClick={() => setIsUpdateDialogOpen(false)}
+                >
+                  Cancel
+                </Button>
+                <Button type="submit" disabled={updateOrderMutation.isPending}>
+                  {updateOrderMutation.isPending ? "Updating..." : "Update Order"}
+                </Button>
+              </div>
+            </form>
+          </Form>
+        </DialogContent>
+      </Dialog>
 
-                {/* Items to Pack */}
-                <Card>
-                  <CardHeader className="pb-3">
-                    <CardTitle className="text-lg flex items-center gap-2">
-                      <Package className="h-4 w-4" />
-                      Items to Pack
-                    </CardTitle>
-                  </CardHeader>
-                  <CardContent>
-                    <div className="space-y-3">
-                      <div className="flex items-center justify-between p-4 border rounded-lg bg-white dark:bg-gray-800">
-                        <div className="flex items-center gap-4">
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            onClick={() => toggleItemCheck(packingListOrder.cardId)}
-                            className="p-1"
-                          >
-                            {checkedItems.has(packingListOrder.cardId) ? (
-                              <CheckSquare className="h-5 w-5 text-green-600" />
-                            ) : (
-                              <Square className="h-5 w-5 text-gray-400" />
-                            )}
-                          </Button>
-                          
-                          <div className="flex-1">
-                            <div className="font-medium text-lg">
-                              {packingListOrder.cardName || 'Trading Card'}
-                            </div>
-                            <div className="text-sm text-gray-600 dark:text-gray-400">
-                              {packingListOrder.setName && (
-                                <span>{packingListOrder.setName} • </span>
-                              )}
-                              {packingListOrder.game && (
-                                <span>{packingListOrder.game} • </span>
-                              )}
-                              <span className="capitalize">{packingListOrder.condition}</span>
-                            </div>
-                            <div className="text-xs text-gray-500 mt-1">
-                              Quantity: {packingListOrder.quantity}
-                            </div>
-                          </div>
-
-                          <div className="text-right">
-                            <div className="font-bold text-lg">
-                              ${packingListOrder.purchasePrice.toFixed(2)}
-                            </div>
-                            <div className="text-xs text-gray-500">
-                              Unit Price
-                            </div>
-                          </div>
-                        </div>
+      {/* Packing List Dialog */}
+      <Dialog open={isPackingListOpen} onOpenChange={setIsPackingListOpen}>
+        <DialogContent className="sm:max-w-2xl">
+          <DialogHeader>
+            <DialogTitle>Packing List - Order #{packingListOrder?.id}</DialogTitle>
+            <DialogDescription>
+              Check items as you pack them for shipment.
+            </DialogDescription>
+          </DialogHeader>
+          
+          {packingListOrder && (
+            <div className="space-y-6">
+              <div className="bg-slate-50 dark:bg-slate-800 rounded-lg p-4">
+                <h4 className="font-medium mb-2">Shipping Address</h4>
+                <div className="text-sm text-slate-600 dark:text-slate-400">
+                  {typeof packingListOrder.shippingAddress === 'string' ? (
+                    <div className="whitespace-pre-line">{packingListOrder.shippingAddress}</div>
+                  ) : packingListOrder.shippingAddress ? (
+                    <div>
+                      <div>{(packingListOrder.shippingAddress as any).name}</div>
+                      <div>{(packingListOrder.shippingAddress as any).address1}</div>
+                      {(packingListOrder.shippingAddress as any).address2 && (
+                        <div>{(packingListOrder.shippingAddress as any).address2}</div>
+                      )}
+                      <div>
+                        {(packingListOrder.shippingAddress as any).city}, {(packingListOrder.shippingAddress as any).state} {(packingListOrder.shippingAddress as any).zipCode}
                       </div>
-
-                      {/* Packing Notes */}
-                      <div className="bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded-lg p-4">
-                        <h4 className="font-medium text-blue-900 dark:text-blue-100 mb-2">Packing Instructions</h4>
-                        <ul className="text-sm text-blue-800 dark:text-blue-200 space-y-1">
-                          <li>• Ensure card is in protective sleeve or toploader</li>
-                          <li>• Use appropriate packaging for card condition</li>
-                          <li>• Include tracking number with shipment</li>
-                          <li>• Take photos of packaged item if high value</li>
-                        </ul>
-                      </div>
+                      <div>{(packingListOrder.shippingAddress as any).country}</div>
                     </div>
-                  </CardContent>
-                </Card>
-
-                {/* Actions */}
-                <div className="flex flex-wrap gap-3 pt-4 border-t">
-                  <Button
-                    onClick={() => generatePackingSlip(packingListOrder)}
-                    className="flex items-center gap-2"
-                  >
-                    <Printer className="h-4 w-4" />
-                    Print Packing Slip
-                  </Button>
-                  
-                  <Button
-                    variant="outline"
-                    onClick={() => {
-                      if (!packingListOrder.shippingAddress) return;
-                      const address = typeof packingListOrder.shippingAddress === 'string' 
-                        ? packingListOrder.shippingAddress
-                        : `${packingListOrder.shippingAddress.name}\n${packingListOrder.shippingAddress.address1}\n${packingListOrder.shippingAddress.address2 ? packingListOrder.shippingAddress.address2 + '\n' : ''}${packingListOrder.shippingAddress.city}, ${packingListOrder.shippingAddress.state} ${packingListOrder.shippingAddress.zipCode}\n${packingListOrder.shippingAddress.country}`;
-                      navigator.clipboard.writeText(address);
-                      toast({
-                        title: "Address Copied",
-                        description: "Shipping address copied to clipboard",
-                      });
-                    }}
-                    className="flex items-center gap-2"
-                  >
-                    <FileText className="h-4 w-4" />
-                    Copy Address
-                  </Button>
-
-                  <Button
-                    variant="outline"
-                    onClick={() => {
-                      const allItemsChecked = checkedItems.has(packingListOrder.cardId);
-                      if (allItemsChecked) {
-                        toast({
-                          title: "Ready to Ship",
-                          description: "All items have been checked and are ready for shipping",
-                        });
-                        // Could automatically update order status to 'processing' or 'ready_to_ship'
-                      } else {
-                        toast({
-                          title: "Items Pending",
-                          description: "Please check off all items before marking as complete",
-                          variant: "destructive",
-                        });
-                      }
-                    }}
-                    className="flex items-center gap-2"
-                    disabled={!checkedItems.has(packingListOrder.cardId)}
-                  >
-                    <CheckCircle className="h-4 w-4" />
-                    Mark as Packed
-                  </Button>
-
-                  <Button
-                    variant="secondary"
-                    onClick={() => setIsPackingListOpen(false)}
-                    className="ml-auto"
-                  >
-                    Close
-                  </Button>
+                  ) : (
+                    <div>No shipping address available</div>
+                  )}
                 </div>
+              </div>
 
-                {/* Progress Indicator */}
-                <div className="bg-gray-50 dark:bg-gray-800 rounded-lg p-4">
-                  <div className="flex items-center justify-between mb-2">
-                    <span className="text-sm font-medium">Packing Progress</span>
-                    <span className="text-sm text-gray-600">
-                      {checkedItems.has(packingListOrder.cardId) ? '1' : '0'} of 1 items checked
-                    </span>
-                  </div>
-                  <div className="w-full bg-gray-200 dark:bg-gray-700 rounded-full h-2">
-                    <div 
-                      className="bg-green-600 h-2 rounded-full transition-all duration-300"
-                      style={{ 
-                        width: checkedItems.has(packingListOrder.cardId) ? '100%' : '0%' 
-                      }}
-                    ></div>
+              <div className="space-y-3">
+                <h4 className="font-medium">Items to Pack</h4>
+                <div className="space-y-2">
+                  <div className="flex items-center space-x-3 p-3 bg-white dark:bg-slate-700 rounded-lg border">
+                    <Checkbox
+                      checked={checkedItems.has(packingListOrder.id)}
+                      onCheckedChange={() => handlePackingListToggle(packingListOrder.id)}
+                    />
+                    <div className="flex-1">
+                      <h5 className="font-medium">{packingListOrder.cardName}</h5>
+                      <p className="text-sm text-slate-600 dark:text-slate-400">
+                        {packingListOrder.setName} • {packingListOrder.game} • {packingListOrder.condition}
+                      </p>
+                      <p className="text-sm font-medium">${(packingListOrder.purchasePrice / 100).toFixed(2)}</p>
+                    </div>
+                    {checkedItems.has(packingListOrder.id) && (
+                      <CheckCircle className="h-5 w-5 text-green-600" />
+                    )}
                   </div>
                 </div>
               </div>
-            )}
-          </DialogContent>
-        </Dialog>
-      </div>
+
+              <div className="flex items-center justify-between">
+                <div className="text-sm text-slate-600 dark:text-slate-400">
+                  Progress: {checkedItems.size} / 1 items packed
+                </div>
+                <Progress value={checkedItems.has(packingListOrder.id) ? 100 : 0} className="w-32" />
+              </div>
+
+              <div className="flex justify-end space-x-2">
+                <Button variant="outline" onClick={() => generatePackingSlip(packingListOrder)}>
+                  <Printer className="h-4 w-4 mr-2" />
+                  Print Slip
+                </Button>
+                <Button onClick={() => setIsPackingListOpen(false)}>
+                  Done
+                </Button>
+              </div>
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
