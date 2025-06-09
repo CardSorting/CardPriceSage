@@ -118,20 +118,20 @@ export default function StripeOnboarding() {
   ];
 
   return (
-    <div className="bg-gradient-to-br from-slate-50 to-blue-50/30">
+    <div>
       {/* Hero Section */}
-      <div className="bg-gradient-to-r from-slate-900 via-slate-800 to-slate-900 text-white">
-        <div className="container mx-auto px-6 py-12">
+      <div className="bg-gradient-to-r from-slate-900 via-slate-800 to-slate-900 text-white rounded-lg mb-8">
+        <div className="px-8 py-12">
           <div className="max-w-4xl mx-auto text-center">
             <div className="flex items-center justify-center mb-6">
               <div className="bg-white/10 p-4 rounded-full">
                 <Zap className="h-12 w-12 text-yellow-400" />
               </div>
             </div>
-            <h1 className="text-5xl font-bold mb-4 bg-gradient-to-r from-white to-blue-100 bg-clip-text text-transparent">
+            <h1 className="text-4xl font-bold mb-4 bg-gradient-to-r from-white to-blue-100 bg-clip-text text-transparent">
               Enable Instant Payouts
             </h1>
-            <p className="text-xl text-slate-300 mb-8 max-w-2xl mx-auto">
+            <p className="text-lg text-slate-300 mb-8 max-w-2xl mx-auto">
               Set up Stripe Connect to receive your earnings instantly. No more waiting days for your money.
             </p>
             

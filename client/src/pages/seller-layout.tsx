@@ -25,7 +25,7 @@ import {
 // Page Components
 import SellerOrders from './seller-orders';
 import StripeOnboarding from './stripe-onboarding';
-import MerchantBalance from './merchant-balance';
+import MerchantBalance from './merchant-balance-clean';
 import GamesOverview from './games-overview';
 
 interface NavItem {
