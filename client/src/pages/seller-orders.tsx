@@ -424,6 +424,20 @@ export default function SellerOrdersPage() {
         <div className="max-w-7xl mx-auto px-3 sm:px-4 md:px-6 lg:px-8">
           <div className="flex items-center justify-between h-16 sm:h-18 lg:h-20">
             <div className="flex items-center space-x-2 sm:space-x-4 lg:space-x-6 min-w-0 flex-1">
+              {/* Navigation Breadcrumb */}
+              <div className="flex items-center space-x-1 sm:space-x-2 text-sm text-slate-600 dark:text-slate-400">
+                <Link 
+                  href="/seller/dashboard" 
+                  className="flex items-center space-x-1 hover:text-blue-600 dark:hover:text-blue-400 transition-colors"
+                >
+                  <ChevronRight className="h-3 w-3 sm:h-4 sm:w-4 rotate-180" />
+                  <span className="hidden sm:inline">Seller Dashboard</span>
+                  <span className="sm:hidden">Back</span>
+                </Link>
+                <ChevronRight className="h-3 w-3 sm:h-4 sm:w-4 text-slate-400" />
+                <span className="text-slate-900 dark:text-white font-medium">Orders</span>
+              </div>
+              
               <div className="flex items-center space-x-2 sm:space-x-3 group min-w-0">
                 <div className="relative flex-shrink-0">
                   <div className="absolute inset-0 bg-gradient-to-r from-blue-600 to-purple-600 rounded-lg blur opacity-75 group-hover:opacity-100 transition-opacity"></div>
