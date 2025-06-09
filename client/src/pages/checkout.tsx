@@ -68,9 +68,10 @@ if (!import.meta.env.VITE_STRIPE_PUBLIC_KEY) {
 }
 const stripePromise = loadStripe(import.meta.env.VITE_STRIPE_PUBLIC_KEY);
 
-function UltraPremiumStripeForm({ cart, onSuccess }: { 
+function UltraPremiumStripeForm({ cart, onSuccess, shippingAddress }: { 
   cart: any; 
-  onSuccess: (orders: any[]) => void 
+  onSuccess: (orders: any[]) => void;
+  shippingAddress: any;
 }) {
   const stripe = useStripe();
   const elements = useElements();
@@ -122,6 +123,18 @@ function UltraPremiumStripeForm({ cart, onSuccess }: {
             "Content-Type": "application/json",
           },
           credentials: "include",
+          body: JSON.stringify({
+            shippingAddress: {
+              name: shippingAddress.shippingName,
+              address1: shippingAddress.shippingAddress1,
+              address2: shippingAddress.shippingAddress2 || '',
+              city: shippingAddress.shippingCity,
+              state: shippingAddress.shippingState,
+              zipCode: shippingAddress.shippingZip,
+              country: shippingAddress.shippingCountry
+            },
+            paymentIntentId: null // Will be extracted from Stripe metadata
+          }),
         });
 
         if (response.ok) {
@@ -339,7 +352,15 @@ export default function CheckoutPage() {
       const createPaymentIntent = async () => {
         try {
           const formData = form.getValues();
-          const shippingAddress = `${formData.shippingName || 'TBD'}\n${formData.shippingAddress1 || 'TBD'}\n${formData.shippingAddress2 ? formData.shippingAddress2 + '\n' : ''}${formData.shippingCity || 'TBD'}, ${formData.shippingState || 'TBD'} ${formData.shippingZip || 'TBD'}\n${formData.shippingCountry || 'United States'}`;
+          const shippingAddress = {
+            name: formData.shippingName || 'TBD',
+            address1: formData.shippingAddress1 || 'TBD',
+            address2: formData.shippingAddress2 || '',
+            city: formData.shippingCity || 'TBD',
+            state: formData.shippingState || 'TBD',
+            zipCode: formData.shippingZip || 'TBD',
+            country: formData.shippingCountry || 'United States'
+          };
           
           const response = await fetch("/api/checkout/create-payment-intent", {
             method: "POST",
@@ -653,7 +674,11 @@ export default function CheckoutPage() {
                           }
                         }
                       }}>
-                        <UltraPremiumStripeForm cart={cart} onSuccess={handleOrderSuccess} />
+                        <UltraPremiumStripeForm 
+                          cart={cart} 
+                          onSuccess={handleOrderSuccess} 
+                          shippingAddress={form.getValues()}
+                        />
                       </Elements>
                     ) : (
                       <div className="text-center py-16">

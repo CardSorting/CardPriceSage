@@ -747,11 +747,39 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.post("/api/checkout/complete", isAuthenticated, async (req: any, res) => {
     try {
       const userId = req.user.claims.sub;
+      const { shippingAddress, paymentIntentId } = req.body;
+
+      console.log("Completing checkout for user:", userId);
+      console.log("Shipping address received:", shippingAddress);
 
       // Get cart items
       const cart = await storage.getCart(userId);
       if (!cart.items || cart.items.length === 0) {
         return res.status(400).json({ error: "Cart is empty" });
+      }
+
+      // If no shipping address provided in body, try to retrieve from Stripe metadata
+      let finalShippingAddress = shippingAddress;
+      if (!finalShippingAddress && paymentIntentId) {
+        try {
+          const paymentIntent = await stripe.paymentIntents.retrieve(paymentIntentId);
+          if (paymentIntent.metadata.shippingAddress) {
+            const addressString = paymentIntent.metadata.shippingAddress;
+            // Parse the address string back to object format
+            const lines = addressString.split('\n');
+            finalShippingAddress = {
+              name: lines[0] || '',
+              address1: lines[1] || '',
+              address2: lines[2] && lines[2] !== lines[3] ? lines[2] : '',
+              city: lines[lines.length - 2]?.split(',')[0] || '',
+              state: lines[lines.length - 2]?.split(',')[1]?.trim().split(' ')[0] || '',
+              zipCode: lines[lines.length - 2]?.split(' ').pop() || '',
+              country: lines[lines.length - 1] || 'United States'
+            };
+          }
+        } catch (stripeError) {
+          console.error("Error retrieving shipping address from Stripe:", stripeError);
+        }
       }
 
       // Group cart items by seller to create separate orders
@@ -785,19 +813,23 @@ export async function registerRoutes(app: Express): Promise<Server> {
           sellerId: sellerId,
           cardId: items[0].cardId,
           quantity: items.reduce((sum: number, item: any) => sum + item.quantity, 0),
-          purchasePrice: sellerTotalWithTax,
+          purchasePrice: Math.round(sellerTotalWithTax * 100), // Store in cents
           status: 'confirmed',
           paymentStatus: 'completed',
-          paymentMethod: 'stripe',
-          transactionId: `stripe_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`
+          transactionId: paymentIntentId || `stripe_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,
+          shippingAddress: finalShippingAddress,
+          notes: `Order for ${items.length} item(s) from seller ${sellerId}`
         };
 
+        console.log("Creating order with shipping address:", orderData.shippingAddress);
         const order = await storage.createPurchase(orderData);
         createdOrders.push(order);
       }
 
       // Clear the cart after successful checkout
       await storage.clearCart(userId);
+
+      console.log(`Successfully created ${createdOrders.length} orders with shipping addresses`);
 
       res.json({ 
         success: true, 
