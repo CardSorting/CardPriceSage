@@ -161,7 +161,7 @@ export class DatabaseStorage implements IStorage {
   async createCardAnalysis(insertAnalysis: InsertCardAnalysis): Promise<CardAnalysis> {
     const [analysis] = await db
       .insert(cardAnalyses)
-      .values([insertAnalysis])
+      .values(insertAnalysis)
       .returning();
     return analysis;
   }
@@ -424,7 +424,7 @@ export class DatabaseStorage implements IStorage {
   async createPurchase(purchase: InsertPurchase): Promise<Purchase> {
     const [newPurchase] = await db
       .insert(purchases)
-      .values([purchase])
+      .values(purchase)
       .returning();
     return newPurchase;
   }
@@ -488,12 +488,30 @@ export class DatabaseStorage implements IStorage {
   }
 
   async updatePurchaseStatus(purchaseId: number, status: string, updates?: Partial<InsertPurchase>): Promise<Purchase> {
+    // Handle shipping address type casting
+    const updateData: any = { status };
+    if (updates) {
+      Object.keys(updates).forEach(key => {
+        if (key === 'shippingAddress' && updates[key as keyof InsertPurchase]) {
+          const address = updates[key as keyof InsertPurchase] as any;
+          updateData[key] = {
+            name: address.name,
+            address1: address.address1,
+            address2: address.address2 || undefined,
+            city: address.city,
+            state: address.state,
+            zipCode: address.zipCode,
+            country: address.country
+          };
+        } else {
+          updateData[key] = updates[key as keyof InsertPurchase];
+        }
+      });
+    }
+
     const [updatedPurchase] = await db
       .update(purchases)
-      .set({
-        status,
-        ...updates
-      })
+      .set(updateData)
       .where(eq(purchases.id, purchaseId))
       .returning();
     return updatedPurchase;
