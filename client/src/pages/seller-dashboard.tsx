@@ -96,6 +96,12 @@ function SellerDashboard() {
 
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
+
+  // Stripe Connect status query
+  const { data: stripeStatus } = useQuery({
+    queryKey: ["/api/stripe/connect-status"],
+    enabled: !!isAuthenticated
+  });
   
   const getCurrentSection = (): string => {
     const pathSegments = location.split('/');
@@ -267,6 +273,33 @@ function SellerDashboard() {
           {/* Content Area */}
           <div className="flex-1 overflow-auto">
             <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+              {/* Stripe Connect Setup Banner */}
+              {stripeStatus && !(stripeStatus as any)?.setupComplete && (
+                <Card className="mb-6 bg-gradient-to-r from-blue-50 to-indigo-50 border border-blue-200">
+                  <CardContent className="p-6">
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center space-x-4">
+                        <div className="bg-blue-100 p-3 rounded-full">
+                          <DollarSign className="h-6 w-6 text-blue-600" />
+                        </div>
+                        <div>
+                          <h3 className="text-lg font-semibold text-blue-900">Enable Instant Payouts</h3>
+                          <p className="text-blue-700 text-sm">
+                            Complete your payment setup to receive instant transfers instead of waiting days
+                          </p>
+                        </div>
+                      </div>
+                      <Link href="/manage/stripe-onboarding">
+                        <Button className="bg-blue-600 hover:bg-blue-700 text-white">
+                          Setup Payments
+                          <ArrowRight className="h-4 w-4 ml-2" />
+                        </Button>
+                      </Link>
+                    </div>
+                  </CardContent>
+                </Card>
+              )}
+
               {/* Metrics Cards */}
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
                 <Card className="border-0 shadow-sm bg-gradient-to-r from-blue-50 to-blue-100 dark:from-blue-900/20 dark:to-blue-800/20">
