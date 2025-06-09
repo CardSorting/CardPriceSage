@@ -118,22 +118,7 @@ export default function StripeOnboarding() {
   ];
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-50 to-blue-50/30">
-      {/* Navigation Header */}
-      <div className="bg-white border-b border-gray-200">
-        <div className="container mx-auto px-6 py-4">
-          <Link href="/">
-            <Button
-              variant="ghost"
-              className="text-blue-600 hover:text-blue-700 hover:bg-blue-50"
-            >
-              <ArrowRight className="h-4 w-4 rotate-180 mr-2" />
-              Back to Marketplace
-            </Button>
-          </Link>
-        </div>
-      </div>
-
+    <div className="bg-gradient-to-br from-slate-50 to-blue-50/30">
       {/* Hero Section */}
       <div className="bg-gradient-to-r from-slate-900 via-slate-800 to-slate-900 text-white">
         <div className="container mx-auto px-6 py-12">
