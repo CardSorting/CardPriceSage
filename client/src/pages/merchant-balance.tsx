@@ -133,6 +133,12 @@ export default function MerchantBalance() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
+  // Stripe Connect status query
+  const { data: stripeStatus, isLoading: stripeStatusLoading } = useQuery({
+    queryKey: ["/api/stripe/connect-status"],
+    enabled: !!user
+  });
+
   const form = useForm<PayoutFormData>({
     resolver: zodResolver(payoutFormSchema),
     defaultValues: {
@@ -291,7 +297,28 @@ export default function MerchantBalance() {
       }));
   }, [payouts]);
 
-  // Payout request mutation
+  // Stripe Connect account setup mutation
+  const stripeConnectMutation = useMutation({
+    mutationFn: async () => {
+      const response = await apiRequest("POST", "/api/stripe/connect-account");
+      return response;
+    },
+    onSuccess: (data) => {
+      if (data.onboardingUrl) {
+        window.open(data.onboardingUrl, '_blank');
+      }
+      queryClient.invalidateQueries({ queryKey: ["/api/stripe/connect-status"] });
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Stripe Connect Setup Failed",
+        description: error.message || "Failed to setup Stripe Connect account",
+        variant: "destructive",
+      });
+    },
+  });
+
+  // Enhanced payout request mutation with Stripe Connect support
   const payoutMutation = useMutation({
     mutationFn: async (data: PayoutFormData) => {
       const response = await fetch("/api/merchant/payout", {
@@ -308,27 +335,41 @@ export default function MerchantBalance() {
 
       if (!response.ok) {
         const errorData = await response.json();
+        if (errorData.needsOnboarding) {
+          throw new Error("NEEDS_ONBOARDING");
+        }
         throw new Error(errorData.error || "Failed to submit payout request");
       }
 
       return await response.json();
     },
     onSuccess: (data) => {
+      const isInstantPayout = data.stripeTransferId;
       toast({
-        title: "Payout Request Submitted",
+        title: isInstantPayout ? "Payout Completed" : "Payout Request Submitted",
         description: data.message,
       });
       setPayoutDialogOpen(false);
       form.reset();
       queryClient.invalidateQueries({ queryKey: ["/api/merchant/balance"] });
       queryClient.invalidateQueries({ queryKey: ["/api/merchant/payouts"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/merchant/transactions"] });
     },
     onError: (error: any) => {
-      toast({
-        title: "Payout Request Failed",
-        description: error.message || "Failed to submit payout request",
-        variant: "destructive",
-      });
+      if (error.message === "NEEDS_ONBOARDING") {
+        toast({
+          title: "Stripe Account Setup Required",
+          description: "Please complete your Stripe Connect setup to enable instant payouts",
+          variant: "destructive",
+        });
+        stripeConnectMutation.mutate();
+      } else {
+        toast({
+          title: "Payout Request Failed",
+          description: error.message || "Failed to submit payout request",
+          variant: "destructive",
+        });
+      }
     },
   });
 
@@ -1155,9 +1196,16 @@ export default function MerchantBalance() {
                           </SelectTrigger>
                         </FormControl>
                         <SelectContent>
-                          <SelectItem value="bank_transfer">Bank Transfer</SelectItem>
-                          <SelectItem value="paypal">PayPal</SelectItem>
-                          <SelectItem value="stripe">Stripe Connect</SelectItem>
+                          {stripeStatus?.setupComplete && (
+                            <SelectItem value="stripe" className="bg-green-50">
+                              <div className="flex items-center space-x-2">
+                                <Zap className="h-4 w-4 text-green-600" />
+                                <span>Instant Transfer via Stripe (Immediate)</span>
+                              </div>
+                            </SelectItem>
+                          )}
+                          <SelectItem value="bank_transfer">Bank Transfer (2-3 business days)</SelectItem>
+                          <SelectItem value="paypal">PayPal (1-2 business days)</SelectItem>
                         </SelectContent>
                       </Select>
                       <FormMessage />

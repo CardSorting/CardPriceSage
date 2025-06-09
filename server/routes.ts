@@ -1161,11 +1161,112 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Request payout
+  // Stripe Connect account setup
+  app.post('/api/stripe/connect-account', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const user = await storage.getUser(userId);
+      
+      if (!user) {
+        return res.status(404).json({ error: "User not found" });
+      }
+      
+      // Create Connect account if it doesn't exist
+      if (!user.stripeConnectAccountId) {
+        const account = await stripe.accounts.create({
+          type: 'express',
+          email: user.email,
+          metadata: {
+            userId: user.id,
+          },
+        });
+
+        await storage.updateUserStripeInfo(user.id, account.id, false, 'pending');
+        
+        // Create account link for onboarding
+        const accountLink = await stripe.accountLinks.create({
+          account: account.id,
+          refresh_url: `${req.protocol}://${req.get('host')}/manage/balance?refresh=true`,
+          return_url: `${req.protocol}://${req.get('host')}/manage/balance?setup=complete`,
+          type: 'account_onboarding',
+        });
+
+        res.json({ 
+          accountId: account.id,
+          onboardingUrl: accountLink.url,
+          setupComplete: false 
+        });
+      } else {
+        // Check existing account status
+        const account = await stripe.accounts.retrieve(user.stripeConnectAccountId);
+        const setupComplete = account.details_submitted && account.payouts_enabled;
+        
+        if (!setupComplete) {
+          const accountLink = await stripe.accountLinks.create({
+            account: user.stripeConnectAccountId,
+            refresh_url: `${req.protocol}://${req.get('host')}/manage/balance?refresh=true`,
+            return_url: `${req.protocol}://${req.get('host')}/manage/balance?setup=complete`,
+            type: 'account_onboarding',
+          });
+
+          res.json({ 
+            accountId: user.stripeConnectAccountId,
+            onboardingUrl: accountLink.url,
+            setupComplete: false 
+          });
+        } else {
+          await storage.updateUserStripeInfo(user.id, user.stripeConnectAccountId, true, 'active');
+          res.json({ 
+            accountId: user.stripeConnectAccountId,
+            setupComplete: true 
+          });
+        }
+      }
+    } catch (error: any) {
+      console.error('Stripe Connect error:', error);
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  // Check Stripe Connect account status
+  app.get('/api/stripe/connect-status', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const user = await storage.getUser(userId);
+      
+      if (!user || !user.stripeConnectAccountId) {
+        return res.json({ setupComplete: false, payoutsEnabled: false });
+      }
+
+      const account = await stripe.accounts.retrieve(user.stripeConnectAccountId);
+      const setupComplete = account.details_submitted && account.payouts_enabled;
+      
+      if (setupComplete !== user.stripeOnboardingComplete) {
+        await storage.updateUserStripeInfo(
+          user.id, 
+          user.stripeConnectAccountId, 
+          setupComplete, 
+          setupComplete ? 'active' : 'pending'
+        );
+      }
+
+      res.json({ 
+        setupComplete,
+        payoutsEnabled: account.payouts_enabled,
+        accountStatus: account.details_submitted ? 'active' : 'pending'
+      });
+    } catch (error: any) {
+      console.error('Stripe Connect status error:', error);
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  // Enhanced payout with Stripe Connect
   app.post("/api/merchant/payout", isAuthenticated, async (req: any, res) => {
     try {
       const userId = req.user.claims.sub;
-      const { amount, payoutMethod, payoutDetails } = req.body;
+      const { amount, payoutMethod } = req.body;
+      const user = await storage.getUser(userId);
 
       // Validate payout amount
       if (!amount || amount <= 0) {
@@ -1177,23 +1278,97 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ error: "Minimum payout amount is $10.00" });
       }
 
-      // Validate payout method and details
-      if (!payoutMethod || !payoutDetails) {
-        return res.status(400).json({ error: "Payout method and details are required" });
+      // Get merchant balance to verify available funds
+      const balance = await storage.getMerchantBalance(userId);
+      if (Number(balance.availableBalance) < amount) {
+        return res.status(400).json({ error: "Insufficient available balance" });
       }
 
-      const payoutRequest = await storage.createPayoutRequest({
-        userId,
-        amount: amount.toFixed(2),
-        payoutMethod,
-        payoutDetails
-      });
+      // Handle Stripe Connect payouts
+      if (payoutMethod === 'stripe' && user?.stripeConnectAccountId) {
+        try {
+          // Verify Stripe account is ready for payouts
+          const account = await stripe.accounts.retrieve(user.stripeConnectAccountId);
+          if (!account.payouts_enabled) {
+            return res.status(400).json({ 
+              error: "Stripe account not yet enabled for payouts. Please complete your account setup.",
+              needsOnboarding: true,
+              stripeAccountId: user.stripeConnectAccountId
+            });
+          }
 
-      res.json({
-        success: true,
-        payoutRequest,
-        message: `Payout request for $${amount.toFixed(2)} has been submitted and will be processed within 1-2 business days.`
-      });
+          // Create Stripe transfer
+          const transfer = await stripe.transfers.create({
+            amount: Math.round(amount * 100), // Convert to cents
+            currency: 'usd',
+            destination: user.stripeConnectAccountId,
+            metadata: {
+              userId: user.id,
+              payoutAmount: amount.toString()
+            }
+          });
+
+          // Create payout request record
+          const payoutRequest = await storage.createPayoutRequest({
+            userId,
+            amount: amount.toFixed(2),
+            payoutMethod: 'stripe',
+            payoutDetails: {
+              stripeTransferId: transfer.id,
+              stripeAccountId: user.stripeConnectAccountId
+            }
+          });
+
+          // Update payout status to completed since Stripe transfer is immediate
+          await storage.updatePayoutRequest(payoutRequest.id, {
+            status: 'completed',
+            processedAt: new Date()
+          });
+
+          // Deduct from available balance
+          await storage.updateMerchantBalance(userId, {
+            availableBalance: (Number(balance.availableBalance) - amount).toFixed(2)
+          });
+
+          // Record balance transaction
+          await storage.recordBalanceTransaction({
+            userId,
+            type: 'payout',
+            amount: (-amount).toFixed(2),
+            description: `Stripe Connect payout - ${transfer.id}`,
+            status: 'completed',
+            transactionId: transfer.id
+          });
+
+          res.json({
+            success: true,
+            payoutRequest,
+            stripeTransferId: transfer.id,
+            message: `Payout of $${amount.toFixed(2)} has been processed successfully via Stripe Connect.`
+          });
+
+        } catch (stripeError: any) {
+          console.error('Stripe transfer error:', stripeError);
+          res.status(400).json({ 
+            error: `Stripe payout failed: ${stripeError.message}`,
+            stripeError: stripeError.code
+          });
+        }
+      } else {
+        // Handle traditional payout methods (bank transfer, PayPal)
+        const payoutRequest = await storage.createPayoutRequest({
+          userId,
+          amount: amount.toFixed(2),
+          payoutMethod,
+          payoutDetails: req.body.payoutDetails || {}
+        });
+
+        res.json({
+          success: true,
+          payoutRequest,
+          message: `Payout request for $${amount.toFixed(2)} has been submitted and will be processed within 1-2 business days.`
+        });
+      }
     } catch (error: any) {
       console.error("Payout request error:", error);
       res.status(400).json({ error: error.message || "Failed to process payout request" });
