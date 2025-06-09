@@ -300,8 +300,15 @@ export default function MerchantBalance() {
   // Stripe Connect account setup mutation
   const stripeConnectMutation = useMutation({
     mutationFn: async () => {
-      const response = await apiRequest("POST", "/api/stripe/connect-account");
-      return response;
+      const response = await fetch("/api/stripe/connect-account", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+      });
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.error || "Failed to setup Stripe Connect");
+      }
+      return response.json();
     },
     onSuccess: (data) => {
       if (data.onboardingUrl) {
@@ -1154,11 +1161,60 @@ export default function MerchantBalance() {
           </DialogTrigger>
           <DialogContent className="sm:max-w-[500px]">
             <DialogHeader>
-              <DialogTitle>Request Payout</DialogTitle>
+              <DialogTitle className="flex items-center">
+                <CreditCard className="h-5 w-5 mr-2" />
+                Request Payout
+              </DialogTitle>
               <DialogDescription>
-                Request a payout from your available balance. Minimum payout amount is $10.00.
+                Withdraw your available balance to your preferred payment method
               </DialogDescription>
             </DialogHeader>
+
+            {/* Stripe Connect Status Banner */}
+            {!stripeStatusLoading && (
+              <div className={`p-4 rounded-lg border ${
+                (stripeStatus as any)?.setupComplete 
+                  ? 'bg-green-50 border-green-200' 
+                  : 'bg-blue-50 border-blue-200'
+              }`}>
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center space-x-3">
+                    {(stripeStatus as any)?.setupComplete ? (
+                      <>
+                        <div className="w-3 h-3 bg-green-500 rounded-full"></div>
+                        <div>
+                          <p className="text-sm font-medium text-green-800">Instant Payouts Enabled</p>
+                          <p className="text-xs text-green-600">Funds will be transferred immediately via Stripe Connect</p>
+                        </div>
+                      </>
+                    ) : (
+                      <>
+                        <Zap className="h-5 w-5 text-blue-600" />
+                        <div>
+                          <p className="text-sm font-medium text-blue-800">Enable Instant Payouts</p>
+                          <p className="text-xs text-blue-600">Complete Stripe Connect setup for immediate transfers</p>
+                        </div>
+                      </>
+                    )}
+                  </div>
+                  {!(stripeStatus as any)?.setupComplete && (
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={() => stripeConnectMutation.mutate()}
+                      disabled={stripeConnectMutation.isPending}
+                      className="text-blue-600 border-blue-300 hover:bg-blue-50"
+                    >
+                      {stripeConnectMutation.isPending ? (
+                        <div className="animate-spin w-4 h-4 border-2 border-blue-600 border-t-transparent rounded-full" />
+                      ) : (
+                        'Setup Now'
+                      )}
+                    </Button>
+                  )}
+                </div>
+              </div>
+            )}
             <Form {...form}>
               <form onSubmit={form.handleSubmit(onSubmitPayout)} className="space-y-4">
                 <FormField
@@ -1196,7 +1252,7 @@ export default function MerchantBalance() {
                           </SelectTrigger>
                         </FormControl>
                         <SelectContent>
-                          {stripeStatus?.setupComplete && (
+                          {(stripeStatus as any)?.setupComplete && (
                             <SelectItem value="stripe" className="bg-green-50">
                               <div className="flex items-center space-x-2">
                                 <Zap className="h-4 w-4 text-green-600" />
@@ -1212,6 +1268,19 @@ export default function MerchantBalance() {
                     </FormItem>
                   )}
                 />
+
+                {selectedPayoutMethod === "stripe" && (
+                  <div className="space-y-3 p-4 bg-green-50 rounded-lg border border-green-200">
+                    <div className="flex items-center space-x-2">
+                      <Zap className="h-5 w-5 text-green-600" />
+                      <h4 className="font-medium text-green-900">Instant Transfer via Stripe Connect</h4>
+                    </div>
+                    <p className="text-sm text-green-700">
+                      Funds will be transferred immediately to your connected Stripe account. 
+                      No additional setup required.
+                    </p>
+                  </div>
+                )}
 
                 {selectedPayoutMethod === "bank_transfer" && (
                   <>
