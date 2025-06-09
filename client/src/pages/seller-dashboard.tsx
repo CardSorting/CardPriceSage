@@ -22,7 +22,8 @@ import {
   Grid3X3,
   List,
   AlertTriangle,
-  ArrowRight
+  ArrowRight,
+  DollarSign
 } from 'lucide-react';
 
 interface UserCard {
@@ -50,7 +51,7 @@ interface NavItem {
   children?: NavItem[];
 }
 
-const VALID_SECTIONS = ['games', 'orders', 'settings'];
+const VALID_SECTIONS = ['games', 'orders', 'balance', 'settings'];
 
 const navigationItems: NavItem[] = [
   {
@@ -67,6 +68,14 @@ const navigationItems: NavItem[] = [
     icon: ShoppingCart,
     children: [
       { id: 'orders', label: 'Orders', icon: ShoppingCart }
+    ]
+  },
+  {
+    id: 'earnings',
+    label: 'Earnings',
+    icon: DollarSign,
+    children: [
+      { id: 'balance', label: 'Balance & Payouts', icon: DollarSign }
     ]
   },
   {

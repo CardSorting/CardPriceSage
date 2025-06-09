@@ -837,6 +837,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
         console.log("Creating order with shipping address:", orderData.shippingAddress);
         const order = await storage.createPurchase(orderData);
         createdOrders.push(order);
+
+        // Process payment for seller - update their balance
+        await storage.processPaymentForPurchase(order);
       }
 
       // Clear the cart after successful checkout
