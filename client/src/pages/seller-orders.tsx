@@ -248,11 +248,11 @@ export default function SellerOrdersPage() {
     const address = typeof order.shippingAddress === 'string' 
       ? order.shippingAddress.split('\n')
       : [
-          order.shippingAddress.name,
-          order.shippingAddress.address1,
-          order.shippingAddress.address2,
-          `${order.shippingAddress.city}, ${order.shippingAddress.state} ${order.shippingAddress.zipCode}`,
-          order.shippingAddress.country
+          (order.shippingAddress as any).name,
+          (order.shippingAddress as any).address1,
+          (order.shippingAddress as any).address2,
+          `${(order.shippingAddress as any).city}, ${(order.shippingAddress as any).state} ${(order.shippingAddress as any).zipCode}`,
+          (order.shippingAddress as any).country
         ].filter(Boolean);
 
     if (printWindow) {
@@ -634,11 +634,11 @@ export default function SellerOrdersPage() {
                                         const address = typeof order.shippingAddress === 'string' 
                                           ? order.shippingAddress.split('\n')
                                           : [
-                                              order.shippingAddress.name,
-                                              order.shippingAddress.address1,
-                                              order.shippingAddress.address2,
-                                              `${order.shippingAddress.city}, ${order.shippingAddress.state} ${order.shippingAddress.zipCode}`,
-                                              order.shippingAddress.country
+                                              (order.shippingAddress as any).name,
+                                              (order.shippingAddress as any).address1,
+                                              (order.shippingAddress as any).address2,
+                                              `${(order.shippingAddress as any).city}, ${(order.shippingAddress as any).state} ${(order.shippingAddress as any).zipCode}`,
+                                              (order.shippingAddress as any).country
                                             ].filter(Boolean);
                                         
                                         if (printWindow) {
