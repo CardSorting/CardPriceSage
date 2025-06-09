@@ -1,6 +1,7 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
 import multer from "multer";
+import Stripe from "stripe";
 import { storage } from "./storage";
 import { setupAuth, isAuthenticated } from "./replitAuth";
 import { insertCardAnalysisSchema, type AnalysisResponse } from "@shared/schema";
@@ -9,6 +10,14 @@ import { QueryOptimizer } from "./infrastructure/QueryOptimizer";
 
 // Service architecture components
 import { DependencyContainer } from "./infrastructure/DependencyContainer";
+
+// Initialize Stripe
+if (!process.env.STRIPE_SECRET_KEY) {
+  throw new Error('Missing required Stripe secret: STRIPE_SECRET_KEY');
+}
+const stripe = new Stripe(process.env.STRIPE_SECRET_KEY, {
+  apiVersion: "2023-10-16",
+});
 
 // Configure multer for file uploads
 const upload = multer({
@@ -672,11 +681,53 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Checkout endpoint - process cart items into orders
-  app.post("/api/checkout", isAuthenticated, async (req: any, res) => {
+  // Create Stripe Payment Intent for checkout
+  app.post("/api/checkout/create-payment-intent", isAuthenticated, async (req: any, res) => {
     try {
       const userId = req.user.claims.sub;
-      const { paymentMethod, shippingAddress, billingAddress } = req.body;
+      const { shippingAddress, billingAddress } = req.body;
+
+      // Get cart items
+      const cart = await storage.getCart(userId);
+      if (!cart.items || cart.items.length === 0) {
+        return res.status(400).json({ error: "Cart is empty" });
+      }
+
+      // Create PaymentIntent with Stripe
+      const paymentIntent = await stripe.paymentIntents.create({
+        amount: cart.total, // Amount in cents
+        currency: "usd",
+        metadata: {
+          userId: userId,
+          cartTotal: cart.total.toString(),
+          itemCount: cart.items.length.toString(),
+          shippingAddress: typeof shippingAddress === 'string' ? shippingAddress : JSON.stringify(shippingAddress),
+          billingAddress: typeof billingAddress === 'string' ? billingAddress : JSON.stringify(billingAddress),
+        },
+      });
+
+      res.json({ 
+        clientSecret: paymentIntent.client_secret,
+        paymentIntentId: paymentIntent.id
+      });
+    } catch (error: any) {
+      console.error("Payment Intent creation error:", error);
+      res.status(500).json({ error: "Failed to create payment intent" });
+    }
+  });
+
+  // Complete checkout after successful payment
+  app.post("/api/checkout/complete", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const { paymentIntentId } = req.body;
+
+      // Verify payment with Stripe
+      const paymentIntent = await stripe.paymentIntents.retrieve(paymentIntentId);
+      
+      if (paymentIntent.status !== 'succeeded') {
+        return res.status(400).json({ error: "Payment not completed" });
+      }
 
       // Get cart items
       const cart = await storage.getCart(userId);
@@ -707,12 +758,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
           cardId: items[0].cardId, // For single item orders
           quantity: items.reduce((sum: number, item: any) => sum + item.quantity, 0),
           purchasePrice: totalPrice,
-          status: 'pending',
-          paymentStatus: 'pending',
-          paymentMethod: paymentMethod,
-          shippingAddress: shippingAddress,
-          billingAddress: billingAddress,
-          transactionId: `tx_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`
+          status: 'confirmed',
+          paymentStatus: 'completed',
+          paymentMethod: 'stripe',
+          shippingAddress: paymentIntent.metadata.shippingAddress,
+          billingAddress: paymentIntent.metadata.billingAddress,
+          transactionId: paymentIntent.id
         };
 
         const order = await storage.createPurchase(orderData);
@@ -728,8 +779,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
         message: `${createdOrders.length} order(s) created successfully`
       });
     } catch (error: any) {
-      console.error("Checkout error:", error);
-      res.status(500).json({ error: "Failed to process checkout" });
+      console.error("Checkout completion error:", error);
+      res.status(500).json({ error: "Failed to complete checkout" });
     }
   });
 

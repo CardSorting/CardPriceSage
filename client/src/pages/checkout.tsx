@@ -6,6 +6,8 @@ import { useToast } from "@/hooks/use-toast";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
+import { loadStripe } from "@stripe/stripe-js";
+import { Elements, PaymentElement, useStripe, useElements } from "@stripe/react-stripe-js";
 
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -54,14 +56,102 @@ const checkoutSchema = z.object({
 
 type CheckoutForm = z.infer<typeof checkoutSchema>;
 
+// Initialize Stripe
+if (!import.meta.env.VITE_STRIPE_PUBLIC_KEY) {
+  throw new Error('Missing required Stripe key: VITE_STRIPE_PUBLIC_KEY');
+}
+const stripePromise = loadStripe(import.meta.env.VITE_STRIPE_PUBLIC_KEY);
+
+function StripeCheckoutForm({ cart, onSuccess }: { 
+  cart: any; 
+  onSuccess: (orders: any[]) => void 
+}) {
+  const stripe = useStripe();
+  const elements = useElements();
+  const { toast } = useToast();
+  const [isProcessing, setIsProcessing] = useState(false);
+
+  const handleSubmit = async (event: React.FormEvent) => {
+    event.preventDefault();
+
+    if (!stripe || !elements) {
+      return;
+    }
+
+    setIsProcessing(true);
+
+    try {
+      const { error } = await stripe.confirmPayment({
+        elements,
+        confirmParams: {
+          return_url: `${window.location.origin}/orders`,
+        },
+        redirect: 'if_required',
+      });
+
+      if (error) {
+        toast({
+          title: "Payment Failed",
+          description: error.message,
+          variant: "destructive",
+        });
+      } else {
+        // Payment succeeded, process the order
+        const response = await fetch("/api/checkout/complete", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          credentials: "include",
+        });
+
+        if (response.ok) {
+          const data = await response.json();
+          onSuccess(data.orders);
+        } else {
+          throw new Error("Failed to complete order");
+        }
+      }
+    } catch (error: any) {
+      toast({
+        title: "Payment Error",
+        description: error.message || "Payment processing failed",
+        variant: "destructive",
+      });
+    } finally {
+      setIsProcessing(false);
+    }
+  };
+
+  return (
+    <form onSubmit={handleSubmit}>
+      <PaymentElement />
+      <Button 
+        type="submit" 
+        className="w-full mt-6" 
+        disabled={!stripe || isProcessing}
+      >
+        {isProcessing ? (
+          "Processing Payment..."
+        ) : (
+          <>
+            <Package className="h-4 w-4 mr-2" />
+            Complete Order - ${(cart.total / 100).toFixed(2)}
+          </>
+        )}
+      </Button>
+    </form>
+  );
+}
+
 export default function CheckoutPage() {
   const { isAuthenticated, isLoading } = useAuth();
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const [, setLocation] = useLocation();
-  const [isProcessing, setIsProcessing] = useState(false);
   const [orderSuccess, setOrderSuccess] = useState(false);
   const [createdOrders, setCreatedOrders] = useState<any[]>([]);
+  const [clientSecret, setClientSecret] = useState<string>("");
 
   // Redirect to login if not authenticated
   useEffect(() => {
@@ -101,71 +191,48 @@ export default function CheckoutPage() {
     }
   });
 
-  const watchBillingSameAsShipping = form.watch("billingSameAsShipping");
+  // Create Payment Intent when cart is available
+  useEffect(() => {
+    if (cart && cart.items?.length > 0 && !clientSecret) {
+      const createPaymentIntent = async () => {
+        try {
+          const formData = form.getValues();
+          const shippingAddress = `${formData.shippingName || 'TBD'}\n${formData.shippingAddress1 || 'TBD'}\n${formData.shippingAddress2 ? formData.shippingAddress2 + '\n' : ''}${formData.shippingCity || 'TBD'}, ${formData.shippingState || 'TBD'} ${formData.shippingZip || 'TBD'}\n${formData.shippingCountry || 'United States'}`;
+          
+          const response = await fetch("/api/checkout/create-payment-intent", {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+            },
+            credentials: "include",
+            body: JSON.stringify({
+              shippingAddress,
+              billingAddress: shippingAddress
+            }),
+          });
 
-  const checkoutMutation = useMutation({
-    mutationFn: async (data: CheckoutForm) => {
-      const shippingAddress = `${data.shippingName}\n${data.shippingAddress1}\n${data.shippingAddress2 ? data.shippingAddress2 + '\n' : ''}${data.shippingCity}, ${data.shippingState} ${data.shippingZip}\n${data.shippingCountry}`;
-      
-      const billingAddress = data.billingSameAsShipping 
-        ? shippingAddress 
-        : `${data.billingName}\n${data.billingAddress1}\n${data.billingAddress2 ? data.billingAddress2 + '\n' : ''}${data.billingCity}, ${data.billingState} ${data.billingZip}\n${data.billingCountry}`;
+          if (response.ok) {
+            const data = await response.json();
+            setClientSecret(data.clientSecret);
+          }
+        } catch (error) {
+          console.error("Failed to create payment intent:", error);
+        }
+      };
 
-      const response = await fetch("/api/checkout", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        credentials: "include",
-        body: JSON.stringify({
-          paymentMethod: data.paymentMethod,
-          shippingAddress,
-          billingAddress
-        }),
-      });
-
-      if (!response.ok) {
-        const error = await response.json();
-        throw new Error(error.error || "Checkout failed");
-      }
-
-      return response.json();
-    },
-    onSuccess: (data) => {
-      setCreatedOrders(data.orders);
-      setOrderSuccess(true);
-      queryClient.invalidateQueries({ queryKey: ["/api/cart"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/buyer/orders"] });
-      toast({
-        title: "Order Placed Successfully!",
-        description: `${data.orders.length} order(s) created successfully`,
-      });
-    },
-    onError: (error: any) => {
-      toast({
-        title: "Checkout Failed",
-        description: error.message || "Failed to process your order",
-        variant: "destructive",
-      });
-    },
-  });
-
-  const handleSubmit = async (data: CheckoutForm) => {
-    if (!cart || !cart.items?.length) {
-      toast({
-        title: "Empty Cart",
-        description: "Your cart is empty",
-        variant: "destructive",
-      });
-      return;
+      createPaymentIntent();
     }
+  }, [cart, clientSecret, form]);
 
-    setIsProcessing(true);
-    try {
-      await checkoutMutation.mutateAsync(data);
-    } finally {
-      setIsProcessing(false);
-    }
+  const handleOrderSuccess = (orders: any[]) => {
+    setCreatedOrders(orders);
+    setOrderSuccess(true);
+    queryClient.invalidateQueries({ queryKey: ["/api/cart"] });
+    queryClient.invalidateQueries({ queryKey: ["/api/buyer/orders"] });
+    toast({
+      title: "Order Placed Successfully!",
+      description: `${orders.length} order(s) created successfully`,
+    });
   };
 
   if (!isAuthenticated || isLoading) {
