@@ -136,7 +136,7 @@ function StripeCheckoutForm({ cart, onSuccess }: {
         ) : (
           <>
             <Package className="h-4 w-4 mr-2" />
-            Complete Order - ${(cart.total / 100).toFixed(2)}
+            Complete Order - ${(cart.total + cart.total * 0.08).toFixed(2)}
           </>
         )}
       </Button>
@@ -265,7 +265,7 @@ export default function CheckoutPage() {
                       <Badge>Pending</Badge>
                     </div>
                     <p className="text-sm text-gray-500 mt-1">
-                      ${(order.purchasePrice / 100).toFixed(2)}
+                      ${order.purchasePrice.toFixed(2)}
                     </p>
                   </div>
                 ))}
@@ -378,7 +378,7 @@ export default function CheckoutPage() {
                       <p className="text-xs text-gray-500">{item.setName} • {item.condition}</p>
                       <p className="text-xs text-gray-500">Qty: {item.quantity}</p>
                     </div>
-                    <span className="font-medium">${(item.price * item.quantity / 100).toFixed(2)}</span>
+                    <span className="font-medium">${(item.price * item.quantity).toFixed(2)}</span>
                   </div>
                 ))}
 
@@ -386,16 +386,16 @@ export default function CheckoutPage() {
 
                 <div className="space-y-2">
                   <div className="flex justify-between text-sm">
-                    <span>Subtotal</span>
-                    <span>${(cart.total / 100).toFixed(2)}</span>
+                    <span>Subtotal ({cart.itemCount} item{cart.itemCount !== 1 ? 's' : ''})</span>
+                    <span>${cart.total.toFixed(2)}</span>
                   </div>
                   <div className="flex justify-between text-sm">
                     <span>Shipping</span>
-                    <span>FREE</span>
+                    <span>Free</span>
                   </div>
                   <div className="flex justify-between text-sm">
-                    <span>Tax</span>
-                    <span>$0.00</span>
+                    <span>Estimated tax</span>
+                    <span>${(cart.total * 0.08).toFixed(2)}</span>
                   </div>
                 </div>
 
@@ -403,7 +403,7 @@ export default function CheckoutPage() {
 
                 <div className="flex justify-between font-bold">
                   <span>Total</span>
-                  <span>${(cart.total / 100).toFixed(2)}</span>
+                  <span>${(cart.total + cart.total * 0.08).toFixed(2)}</span>
                 </div>
 
                 <div className="text-xs text-gray-500 mt-4">
