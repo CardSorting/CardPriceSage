@@ -51,7 +51,12 @@ interface NavItem {
   children?: NavItem[];
 }
 
-const VALID_SECTIONS = ['games', 'orders', 'balance', 'settings'];
+interface StripeStatus {
+  setupComplete: boolean;
+  accountId?: string;
+}
+
+const VALID_SECTIONS = ['games', 'orders', 'stripe-onboarding', 'balance', 'settings'];
 
 const navigationItems: NavItem[] = [
   {
@@ -75,6 +80,7 @@ const navigationItems: NavItem[] = [
     label: 'Earnings',
     icon: DollarSign,
     children: [
+      { id: 'stripe-onboarding', label: 'Payment Setup', icon: DollarSign },
       { id: 'balance', label: 'Balance & Payouts', icon: DollarSign }
     ]
   },
@@ -98,7 +104,7 @@ function SellerDashboard() {
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
 
   // Stripe Connect status query
-  const { data: stripeStatus } = useQuery({
+  const { data: stripeStatus } = useQuery<StripeStatus>({
     queryKey: ["/api/stripe/connect-status"],
     enabled: !!isAuthenticated
   });
@@ -274,7 +280,7 @@ function SellerDashboard() {
           <div className="flex-1 overflow-auto">
             <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
               {/* Stripe Connect Setup Banner */}
-              {stripeStatus && !(stripeStatus as any)?.setupComplete && (
+              {stripeStatus && !stripeStatus.setupComplete && (
                 <Card className="mb-6 bg-gradient-to-r from-blue-50 to-indigo-50 border border-blue-200">
                   <CardContent className="p-6">
                     <div className="flex items-center justify-between">
@@ -666,6 +672,8 @@ function getSectionTitle(section: string): string {
     games: 'Game Collections',
     listings: 'Active Listings',
     orders: 'Orders',
+    'stripe-onboarding': 'Payment Setup',
+    balance: 'Balance & Payouts',
     settings: 'Settings'
   };
   return titles[section] || 'Dashboard';
