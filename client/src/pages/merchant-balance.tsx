@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -11,6 +11,8 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "
 import { Textarea } from "@/components/ui/textarea";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Separator } from "@/components/ui/separator";
+import { Progress } from "@/components/ui/progress";
+import { ScrollArea } from "@/components/ui/scroll-area";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/hooks/useAuth";
 import { useForm } from "react-hook-form";
@@ -28,9 +30,26 @@ import {
   Download,
   AlertCircle,
   CheckCircle,
-  XCircle
+  XCircle,
+  Eye,
+  Filter,
+  Search,
+  MoreHorizontal,
+  Wallet,
+  PiggyBank,
+  Target,
+  Zap,
+  Shield,
+  Banknote,
+  Building2,
+  Mail,
+  Copy,
+  ExternalLink,
+  RefreshCw,
+  TrendingDown,
+  ArrowRight
 } from "lucide-react";
-import { format } from "date-fns";
+import { format, subDays, startOfMonth, endOfMonth, isWithinInterval } from "date-fns";
 
 interface MerchantBalance {
   id: number;
@@ -99,6 +118,10 @@ type PayoutFormData = z.infer<typeof payoutFormSchema>;
 export default function MerchantBalance() {
   const [payoutDialogOpen, setPayoutDialogOpen] = useState(false);
   const [selectedPayoutMethod, setSelectedPayoutMethod] = useState("");
+  const [transactionFilter, setTransactionFilter] = useState("all");
+  const [dateRange, setDateRange] = useState("30days");
+  const [searchQuery, setSearchQuery] = useState("");
+  const [viewMode, setViewMode] = useState<"overview" | "detailed">("overview");
   const { isAuthenticated, user } = useAuth();
   const { toast } = useToast();
   const queryClient = useQueryClient();
@@ -129,6 +152,84 @@ export default function MerchantBalance() {
     queryKey: ["/api/merchant/payouts"],
     enabled: isAuthenticated,
   });
+
+  // Advanced analytics and filtering
+  const filteredTransactions = useMemo(() => {
+    if (!transactions) return [];
+    
+    let filtered = transactions;
+    
+    // Filter by type
+    if (transactionFilter !== "all") {
+      filtered = filtered.filter(t => t.type === transactionFilter);
+    }
+    
+    // Filter by date range
+    const now = new Date();
+    let dateStart: Date;
+    
+    switch (dateRange) {
+      case "7days":
+        dateStart = subDays(now, 7);
+        break;
+      case "30days":
+        dateStart = subDays(now, 30);
+        break;
+      case "90days":
+        dateStart = subDays(now, 90);
+        break;
+      case "thisMonth":
+        dateStart = startOfMonth(now);
+        break;
+      default:
+        dateStart = subDays(now, 30);
+    }
+    
+    filtered = filtered.filter(t => 
+      isWithinInterval(new Date(t.createdAt), { start: dateStart, end: now })
+    );
+    
+    // Filter by search query
+    if (searchQuery) {
+      const query = searchQuery.toLowerCase();
+      filtered = filtered.filter(t => 
+        t.description.toLowerCase().includes(query) ||
+        t.type.toLowerCase().includes(query)
+      );
+    }
+    
+    return filtered;
+  }, [transactions, transactionFilter, dateRange, searchQuery]);
+
+  const analytics = useMemo(() => {
+    if (!filteredTransactions.length) return null;
+    
+    const salesTransactions = filteredTransactions.filter(t => t.type === 'sale');
+    const payoutTransactions = filteredTransactions.filter(t => t.type === 'payout');
+    
+    const totalSales = salesTransactions.reduce((sum, t) => sum + Number(t.amount), 0);
+    const totalPayouts = payoutTransactions.reduce((sum, t) => sum + Math.abs(Number(t.amount)), 0);
+    const avgTransactionValue = salesTransactions.length > 0 ? totalSales / salesTransactions.length : 0;
+    
+    // Calculate growth metrics
+    const halfPoint = Math.floor(filteredTransactions.length / 2);
+    const firstHalf = filteredTransactions.slice(halfPoint);
+    const secondHalf = filteredTransactions.slice(0, halfPoint);
+    
+    const firstHalfTotal = firstHalf.reduce((sum, t) => sum + Number(t.amount), 0);
+    const secondHalfTotal = secondHalf.reduce((sum, t) => sum + Number(t.amount), 0);
+    const growthRate = firstHalfTotal > 0 ? ((secondHalfTotal - firstHalfTotal) / firstHalfTotal) * 100 : 0;
+    
+    return {
+      totalSales,
+      totalPayouts,
+      avgTransactionValue,
+      transactionCount: filteredTransactions.length,
+      growthRate,
+      salesCount: salesTransactions.length,
+      payoutCount: payoutTransactions.length
+    };
+  }, [filteredTransactions]);
 
   // Payout request mutation
   const payoutMutation = useMutation({
@@ -240,82 +341,463 @@ export default function MerchantBalance() {
   }
 
   return (
-    <div className="container mx-auto px-4 py-8 max-w-6xl">
-      <div className="mb-8">
-        <h1 className="text-3xl font-bold mb-2">Merchant Balance</h1>
-        <p className="text-gray-600">Track your earnings, manage payouts, and view transaction history</p>
+    <div className="min-h-screen bg-gradient-to-br from-slate-50 to-blue-50/30">
+      {/* Hero Section with Balance Overview */}
+      <div className="bg-gradient-to-r from-slate-900 via-slate-800 to-slate-900 text-white">
+        <div className="container mx-auto px-6 py-12">
+          <div className="flex items-center justify-between mb-8">
+            <div>
+              <h1 className="text-4xl font-bold mb-2 bg-gradient-to-r from-white to-blue-100 bg-clip-text text-transparent">
+                Financial Dashboard
+              </h1>
+              <p className="text-slate-300 text-lg">Manage your earnings and payouts with precision</p>
+            </div>
+            <div className="flex items-center space-x-4">
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => queryClient.invalidateQueries({ queryKey: ["/api/merchant/balance"] })}
+                className="bg-white/10 border-white/20 text-white hover:bg-white/20"
+              >
+                <RefreshCw className="h-4 w-4 mr-2" />
+                Refresh
+              </Button>
+              <div className="flex items-center space-x-2 bg-white/10 rounded-lg px-3 py-2">
+                <div className="w-2 h-2 bg-green-400 rounded-full animate-pulse"></div>
+                <span className="text-sm text-slate-300">Live Data</span>
+              </div>
+            </div>
+          </div>
+
+          {/* Primary Balance Cards */}
+          <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4 mb-8">
+            {/* Available Balance - Primary CTA */}
+            <Card className="bg-gradient-to-br from-green-500 to-emerald-600 border-0 text-white relative overflow-hidden">
+              <div className="absolute top-0 right-0 w-32 h-32 bg-white/10 rounded-full -translate-y-16 translate-x-16"></div>
+              <CardHeader className="relative z-10">
+                <div className="flex items-center justify-between">
+                  <div className="bg-white/20 p-2 rounded-lg">
+                    <Wallet className="h-5 w-5" />
+                  </div>
+                  <Badge variant="secondary" className="bg-white/20 text-white border-0">
+                    Available
+                  </Badge>
+                </div>
+              </CardHeader>
+              <CardContent className="relative z-10">
+                <div className="text-3xl font-bold mb-1">
+                  ${balanceData?.summary.availableForPayout.toFixed(2) || "0.00"}
+                </div>
+                <p className="text-green-100 text-sm">Ready to withdraw</p>
+                <div className="mt-4">
+                  <Progress 
+                    value={85} 
+                    className="h-2 bg-white/20"
+                  />
+                  <p className="text-xs text-green-100 mt-1">85% of monthly goal</p>
+                </div>
+              </CardContent>
+            </Card>
+
+            {/* Pending Earnings */}
+            <Card className="bg-gradient-to-br from-amber-500 to-orange-600 border-0 text-white relative overflow-hidden">
+              <div className="absolute top-0 right-0 w-32 h-32 bg-white/10 rounded-full -translate-y-16 translate-x-16"></div>
+              <CardHeader className="relative z-10">
+                <div className="flex items-center justify-between">
+                  <div className="bg-white/20 p-2 rounded-lg">
+                    <Clock className="h-5 w-5" />
+                  </div>
+                  <Badge variant="secondary" className="bg-white/20 text-white border-0">
+                    Pending
+                  </Badge>
+                </div>
+              </CardHeader>
+              <CardContent className="relative z-10">
+                <div className="text-3xl font-bold mb-1">
+                  ${balanceData?.summary.pendingFromSales.toFixed(2) || "0.00"}
+                </div>
+                <p className="text-amber-100 text-sm">Processing orders</p>
+                <div className="flex items-center mt-2 text-xs text-amber-100">
+                  <Shield className="h-3 w-3 mr-1" />
+                  Protected by our guarantee
+                </div>
+              </CardContent>
+            </Card>
+
+            {/* Lifetime Earnings */}
+            <Card className="bg-gradient-to-br from-blue-500 to-indigo-600 border-0 text-white relative overflow-hidden">
+              <div className="absolute top-0 right-0 w-32 h-32 bg-white/10 rounded-full -translate-y-16 translate-x-16"></div>
+              <CardHeader className="relative z-10">
+                <div className="flex items-center justify-between">
+                  <div className="bg-white/20 p-2 rounded-lg">
+                    <TrendingUp className="h-5 w-5" />
+                  </div>
+                  {analytics && (
+                    <Badge variant="secondary" className="bg-white/20 text-white border-0">
+                      {analytics.growthRate > 0 ? '+' : ''}{analytics.growthRate.toFixed(1)}%
+                    </Badge>
+                  )}
+                </div>
+              </CardHeader>
+              <CardContent className="relative z-10">
+                <div className="text-3xl font-bold mb-1">
+                  ${balanceData?.summary.lifetimeEarnings.toFixed(2) || "0.00"}
+                </div>
+                <p className="text-blue-100 text-sm">Total earned</p>
+                <div className="flex items-center mt-2 text-xs text-blue-100">
+                  <Target className="h-3 w-3 mr-1" />
+                  {analytics?.salesCount || 0} successful sales
+                </div>
+              </CardContent>
+            </Card>
+
+            {/* Total Withdrawn */}
+            <Card className="bg-gradient-to-br from-purple-500 to-violet-600 border-0 text-white relative overflow-hidden">
+              <div className="absolute top-0 right-0 w-32 h-32 bg-white/10 rounded-full -translate-y-16 translate-x-16"></div>
+              <CardHeader className="relative z-10">
+                <div className="flex items-center justify-between">
+                  <div className="bg-white/20 p-2 rounded-lg">
+                    <Banknote className="h-5 w-5" />
+                  </div>
+                  <Badge variant="secondary" className="bg-white/20 text-white border-0">
+                    Paid Out
+                  </Badge>
+                </div>
+              </CardHeader>
+              <CardContent className="relative z-10">
+                <div className="text-3xl font-bold mb-1">
+                  ${balanceData?.summary.totalWithdrawn.toFixed(2) || "0.00"}
+                </div>
+                <p className="text-purple-100 text-sm">Successfully withdrawn</p>
+                <div className="flex items-center mt-2 text-xs text-purple-100">
+                  <CheckCircle className="h-3 w-3 mr-1" />
+                  {analytics?.payoutCount || 0} completed payouts
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+
+          {/* Quick Actions */}
+          <div className="flex flex-wrap gap-4">
+            <Dialog open={payoutDialogOpen} onOpenChange={setPayoutDialogOpen}>
+              <DialogTrigger asChild>
+                <Button 
+                  size="lg" 
+                  className="bg-white text-slate-900 hover:bg-gray-100 shadow-lg"
+                  disabled={!balanceData?.summary.availableForPayout || balanceData.summary.availableForPayout < 10}
+                >
+                  <Download className="h-5 w-5 mr-2" />
+                  Withdraw Funds
+                  {balanceData?.summary.availableForPayout && balanceData.summary.availableForPayout >= 10 && 
+                    <span className="ml-2 bg-green-100 text-green-800 px-2 py-1 rounded text-sm">
+                      ${balanceData.summary.availableForPayout.toFixed(2)}
+                    </span>
+                  }
+                </Button>
+              </DialogTrigger>
+            </Dialog>
+            
+            <Button 
+              variant="outline" 
+              size="lg"
+              className="bg-white/10 border-white/20 text-white hover:bg-white/20"
+              onClick={() => setViewMode(viewMode === "overview" ? "detailed" : "overview")}
+            >
+              <Eye className="h-4 w-4 mr-2" />
+              {viewMode === "overview" ? "Detailed View" : "Overview"}
+            </Button>
+          </div>
+        </div>
       </div>
 
-      {/* Balance Overview Cards */}
-      <div className="grid gap-6 md:grid-cols-4 mb-8">
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Available Balance</CardTitle>
-            <DollarSign className="h-4 w-4 text-green-600" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold text-green-600">
-              ${balanceData?.summary.availableForPayout.toFixed(2) || "0.00"}
+      {/* Main Content Area */}
+      <div className="container mx-auto px-6 py-8">
+        {/* Analytics Cards Row */}
+        {analytics && (
+          <div className="grid gap-4 md:grid-cols-3 mb-8">
+            <Card className="bg-white/80 backdrop-blur-sm border-0 shadow-lg">
+              <CardContent className="p-6">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <p className="text-sm font-medium text-gray-600">Average Sale</p>
+                    <p className="text-2xl font-bold text-gray-900">
+                      ${analytics.avgTransactionValue.toFixed(2)}
+                    </p>
+                  </div>
+                  <div className="bg-blue-100 p-3 rounded-full">
+                    <Target className="h-6 w-6 text-blue-600" />
+                  </div>
+                </div>
+                <div className="flex items-center mt-4 text-sm">
+                  <TrendingUp className="h-4 w-4 text-green-500 mr-1" />
+                  <span className="text-green-600">Based on {analytics.salesCount} sales</span>
+                </div>
+              </CardContent>
+            </Card>
+
+            <Card className="bg-white/80 backdrop-blur-sm border-0 shadow-lg">
+              <CardContent className="p-6">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <p className="text-sm font-medium text-gray-600">Growth Rate</p>
+                    <p className="text-2xl font-bold text-gray-900">
+                      {analytics.growthRate > 0 ? '+' : ''}{analytics.growthRate.toFixed(1)}%
+                    </p>
+                  </div>
+                  <div className="bg-green-100 p-3 rounded-full">
+                    {analytics.growthRate >= 0 ? 
+                      <TrendingUp className="h-6 w-6 text-green-600" /> :
+                      <TrendingDown className="h-6 w-6 text-red-600" />
+                    }
+                  </div>
+                </div>
+                <div className="flex items-center mt-4 text-sm">
+                  <Zap className="h-4 w-4 text-blue-500 mr-1" />
+                  <span className="text-gray-600">Period comparison</span>
+                </div>
+              </CardContent>
+            </Card>
+
+            <Card className="bg-white/80 backdrop-blur-sm border-0 shadow-lg">
+              <CardContent className="p-6">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <p className="text-sm font-medium text-gray-600">Total Transactions</p>
+                    <p className="text-2xl font-bold text-gray-900">
+                      {analytics.transactionCount}
+                    </p>
+                  </div>
+                  <div className="bg-purple-100 p-3 rounded-full">
+                    <ArrowUpRight className="h-6 w-6 text-purple-600" />
+                  </div>
+                </div>
+                <div className="flex items-center mt-4 text-sm">
+                  <PiggyBank className="h-4 w-4 text-purple-500 mr-1" />
+                  <span className="text-gray-600">In selected period</span>
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+        )}
+
+        {/* Advanced Filters and Controls */}
+        <Card className="mb-8 bg-white/90 backdrop-blur-sm border-0 shadow-lg">
+          <CardHeader>
+            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+              <div>
+                <CardTitle className="text-xl font-semibold">Transaction Management</CardTitle>
+                <p className="text-gray-600 text-sm mt-1">Filter and analyze your financial activity</p>
+              </div>
+              <div className="flex items-center gap-3">
+                <div className="relative">
+                  <Search className="h-4 w-4 absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" />
+                  <Input
+                    placeholder="Search transactions..."
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    className="pl-10 w-64"
+                  />
+                </div>
+                <Select value={transactionFilter} onValueChange={setTransactionFilter}>
+                  <SelectTrigger className="w-32">
+                    <Filter className="h-4 w-4 mr-2" />
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">All Types</SelectItem>
+                    <SelectItem value="sale">Sales</SelectItem>
+                    <SelectItem value="payout">Payouts</SelectItem>
+                    <SelectItem value="refund">Refunds</SelectItem>
+                    <SelectItem value="fee">Fees</SelectItem>
+                  </SelectContent>
+                </Select>
+                <Select value={dateRange} onValueChange={setDateRange}>
+                  <SelectTrigger className="w-36">
+                    <Calendar className="h-4 w-4 mr-2" />
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="7days">Last 7 days</SelectItem>
+                    <SelectItem value="30days">Last 30 days</SelectItem>
+                    <SelectItem value="90days">Last 90 days</SelectItem>
+                    <SelectItem value="thisMonth">This month</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
             </div>
-            <p className="text-xs text-gray-600 mt-1">Ready for payout</p>
-          </CardContent>
+          </CardHeader>
         </Card>
 
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Pending Earnings</CardTitle>
-            <Clock className="h-4 w-4 text-yellow-600" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold text-yellow-600">
-              ${balanceData?.summary.pendingFromSales.toFixed(2) || "0.00"}
-            </div>
-            <p className="text-xs text-gray-600 mt-1">From recent sales</p>
-          </CardContent>
-        </Card>
+        {/* Enhanced Transaction List */}
+        <Tabs defaultValue="transactions" className="space-y-6">
+          <TabsList className="grid w-full grid-cols-2 bg-white/50 backdrop-blur-sm">
+            <TabsTrigger value="transactions" className="data-[state=active]:bg-white data-[state=active]:shadow-sm">
+              Transaction History
+            </TabsTrigger>
+            <TabsTrigger value="payouts" className="data-[state=active]:bg-white data-[state=active]:shadow-sm">
+              Payout Requests
+            </TabsTrigger>
+          </TabsList>
 
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Lifetime Earnings</CardTitle>
-            <TrendingUp className="h-4 w-4 text-blue-600" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold text-blue-600">
-              ${balanceData?.summary.lifetimeEarnings.toFixed(2) || "0.00"}
-            </div>
-            <p className="text-xs text-gray-600 mt-1">Total earnings</p>
-          </CardContent>
-        </Card>
+          <TabsContent value="transactions">
+            <Card className="bg-white/90 backdrop-blur-sm border-0 shadow-lg">
+              <CardHeader>
+                <CardTitle className="flex items-center justify-between">
+                  <span>Transaction History</span>
+                  <Badge variant="outline" className="bg-blue-50 text-blue-700">
+                    {filteredTransactions.length} results
+                  </Badge>
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                {transactionsLoading ? (
+                  <div className="space-y-4">
+                    {[...Array(5)].map((_, i) => (
+                      <div key={i} className="animate-pulse flex items-center space-x-4 p-4 border rounded-lg">
+                        <div className="h-10 w-10 bg-gray-200 rounded-full"></div>
+                        <div className="flex-1">
+                          <div className="h-4 bg-gray-200 rounded w-3/4 mb-2"></div>
+                          <div className="h-3 bg-gray-200 rounded w-1/2"></div>
+                        </div>
+                        <div className="h-6 bg-gray-200 rounded w-16"></div>
+                      </div>
+                    ))}
+                  </div>
+                ) : filteredTransactions.length === 0 ? (
+                  <div className="text-center py-12">
+                    <div className="bg-gray-100 p-4 rounded-full w-16 h-16 mx-auto mb-4 flex items-center justify-center">
+                      <Clock className="h-8 w-8 text-gray-400" />
+                    </div>
+                    <p className="text-gray-600 text-lg mb-2">No transactions found</p>
+                    <p className="text-sm text-gray-500">Try adjusting your filters or date range</p>
+                  </div>
+                ) : (
+                  <ScrollArea className="h-96">
+                    <div className="space-y-3">
+                      {filteredTransactions.map((transaction) => (
+                        <div key={transaction.id} className="flex items-center justify-between p-4 border rounded-lg hover:bg-gray-50 transition-colors group">
+                          <div className="flex items-center space-x-4">
+                            <div className={`p-2 rounded-full ${
+                              transaction.type === 'sale' ? 'bg-green-100' :
+                              transaction.type === 'payout' ? 'bg-blue-100' :
+                              transaction.type === 'refund' ? 'bg-red-100' :
+                              'bg-gray-100'
+                            }`}>
+                              {getTransactionIcon(transaction.type)}
+                            </div>
+                            <div className="flex-1 min-w-0">
+                              <p className="text-sm font-medium text-gray-900 truncate">
+                                {transaction.description}
+                              </p>
+                              <div className="flex items-center space-x-2 mt-1">
+                                <p className="text-sm text-gray-500">
+                                  {format(new Date(transaction.createdAt), "MMM dd, yyyy 'at' h:mm a")}
+                                </p>
+                                <Badge 
+                                  variant={transaction.status === "completed" ? "default" : "secondary"}
+                                  className="text-xs"
+                                >
+                                  {transaction.status}
+                                </Badge>
+                              </div>
+                            </div>
+                          </div>
+                          <div className="flex items-center space-x-3">
+                            <span className={`text-lg font-semibold ${
+                              Number(transaction.amount) >= 0 ? "text-green-600" : "text-red-600"
+                            }`}>
+                              {Number(transaction.amount) >= 0 ? "+" : ""}${Number(transaction.amount).toFixed(2)}
+                            </span>
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              className="opacity-0 group-hover:opacity-100 transition-opacity"
+                            >
+                              <MoreHorizontal className="h-4 w-4" />
+                            </Button>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </ScrollArea>
+                )}
+              </CardContent>
+            </Card>
+          </TabsContent>
 
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Total Withdrawn</CardTitle>
-            <CreditCard className="h-4 w-4 text-purple-600" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold text-purple-600">
-              ${balanceData?.summary.totalWithdrawn.toFixed(2) || "0.00"}
-            </div>
-            <p className="text-xs text-gray-600 mt-1">Successfully paid out</p>
-          </CardContent>
-        </Card>
-      </div>
+          <TabsContent value="payouts">
+            <Card className="bg-white/90 backdrop-blur-sm border-0 shadow-lg">
+              <CardHeader>
+                <CardTitle className="flex items-center justify-between">
+                  <span>Payout Requests</span>
+                  <Badge variant="outline" className="bg-purple-50 text-purple-700">
+                    {payouts.length} requests
+                  </Badge>
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                {payoutsLoading ? (
+                  <div className="space-y-4">
+                    {[...Array(3)].map((_, i) => (
+                      <div key={i} className="animate-pulse flex items-center space-x-4 p-4 border rounded-lg">
+                        <div className="flex-1">
+                          <div className="h-4 bg-gray-200 rounded w-3/4 mb-2"></div>
+                          <div className="h-3 bg-gray-200 rounded w-1/2"></div>
+                        </div>
+                        <div className="h-6 bg-gray-200 rounded w-20"></div>
+                      </div>
+                    ))}
+                  </div>
+                ) : payouts.length === 0 ? (
+                  <div className="text-center py-12">
+                    <div className="bg-gray-100 p-4 rounded-full w-16 h-16 mx-auto mb-4 flex items-center justify-center">
+                      <CreditCard className="h-8 w-8 text-gray-400" />
+                    </div>
+                    <p className="text-gray-600 text-lg mb-2">No payout requests yet</p>
+                    <p className="text-sm text-gray-500">Request your first payout to get started</p>
+                  </div>
+                ) : (
+                  <div className="space-y-4">
+                    {payouts.map((payout) => (
+                      <div key={payout.id} className="flex items-center justify-between p-4 border rounded-lg hover:bg-gray-50 transition-colors">
+                        <div className="flex-1">
+                          <div className="flex items-center space-x-3 mb-2">
+                            <span className="text-lg font-semibold">${Number(payout.amount).toFixed(2)}</span>
+                            <Badge variant="outline" className="text-xs">
+                              {payout.payoutMethod.replace('_', ' ')}
+                            </Badge>
+                          </div>
+                          <p className="text-sm text-gray-600">
+                            Requested {format(new Date(payout.createdAt), "MMM dd, yyyy")}
+                            {payout.processedAt && (
+                              <span> • Processed {format(new Date(payout.processedAt), "MMM dd, yyyy")}</span>
+                            )}
+                          </p>
+                          {payout.failureReason && (
+                            <p className="text-sm text-red-600 mt-1 bg-red-50 p-2 rounded">
+                              {payout.failureReason}
+                            </p>
+                          )}
+                        </div>
+                        <div className="flex items-center space-x-2">
+                          {getPayoutStatusBadge(payout.status)}
+                          <Button variant="ghost" size="sm">
+                            <ExternalLink className="h-4 w-4" />
+                          </Button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+          </TabsContent>
+        </Tabs>
 
-      {/* Action Button */}
-      <div className="mb-8">
+        {/* Enhanced Payout Dialog */}
         <Dialog open={payoutDialogOpen} onOpenChange={setPayoutDialogOpen}>
           <DialogTrigger asChild>
-            <Button 
-              size="lg" 
-              className="bg-green-600 hover:bg-green-700"
-              disabled={!balanceData?.summary.availableForPayout || balanceData.summary.availableForPayout < 10}
-            >
-              <Download className="h-4 w-4 mr-2" />
-              Request Payout
-              {balanceData?.summary.availableForPayout && balanceData.summary.availableForPayout >= 10 && 
-                ` ($${balanceData.summary.availableForPayout.toFixed(2)} available)`
-              }
-            </Button>
+            <div className="hidden"></div>
           </DialogTrigger>
           <DialogContent className="sm:max-w-[500px]">
             <DialogHeader>
@@ -446,127 +928,6 @@ export default function MerchantBalance() {
           </DialogContent>
         </Dialog>
       </div>
-
-      {/* Tabs for detailed information */}
-      <Tabs defaultValue="transactions" className="space-y-6">
-        <TabsList className="grid w-full grid-cols-2">
-          <TabsTrigger value="transactions">Transaction History</TabsTrigger>
-          <TabsTrigger value="payouts">Payout Requests</TabsTrigger>
-        </TabsList>
-
-        <TabsContent value="transactions">
-          <Card>
-            <CardHeader>
-              <CardTitle>Recent Transactions</CardTitle>
-            </CardHeader>
-            <CardContent>
-              {transactionsLoading ? (
-                <div className="space-y-4">
-                  {[...Array(5)].map((_, i) => (
-                    <div key={i} className="animate-pulse flex items-center space-x-4">
-                      <div className="h-10 w-10 bg-gray-200 rounded-full"></div>
-                      <div className="flex-1">
-                        <div className="h-4 bg-gray-200 rounded w-3/4 mb-2"></div>
-                        <div className="h-3 bg-gray-200 rounded w-1/2"></div>
-                      </div>
-                      <div className="h-6 bg-gray-200 rounded w-16"></div>
-                    </div>
-                  ))}
-                </div>
-              ) : transactions.length === 0 ? (
-                <div className="text-center py-8">
-                  <Clock className="h-12 w-12 mx-auto mb-4 text-gray-400" />
-                  <p className="text-gray-600">No transactions yet</p>
-                  <p className="text-sm text-gray-500">Your transaction history will appear here</p>
-                </div>
-              ) : (
-                <div className="space-y-4">
-                  {transactions.map((transaction) => (
-                    <div key={transaction.id} className="flex items-center space-x-4 p-4 border rounded-lg">
-                      <div className="flex-shrink-0">
-                        {getTransactionIcon(transaction.type)}
-                      </div>
-                      <div className="flex-1 min-w-0">
-                        <p className="text-sm font-medium text-gray-900 truncate">
-                          {transaction.description}
-                        </p>
-                        <p className="text-sm text-gray-500">
-                          {format(new Date(transaction.createdAt), "MMM dd, yyyy 'at' h:mm a")}
-                        </p>
-                      </div>
-                      <div className="flex items-center space-x-2">
-                        <Badge variant={transaction.status === "completed" ? "default" : "secondary"}>
-                          {transaction.status}
-                        </Badge>
-                        <span className={`text-sm font-medium ${
-                          Number(transaction.amount) >= 0 ? "text-green-600" : "text-red-600"
-                        }`}>
-                          {Number(transaction.amount) >= 0 ? "+" : ""}${Number(transaction.amount).toFixed(2)}
-                        </span>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </CardContent>
-          </Card>
-        </TabsContent>
-
-        <TabsContent value="payouts">
-          <Card>
-            <CardHeader>
-              <CardTitle>Payout Requests</CardTitle>
-            </CardHeader>
-            <CardContent>
-              {payoutsLoading ? (
-                <div className="space-y-4">
-                  {[...Array(3)].map((_, i) => (
-                    <div key={i} className="animate-pulse flex items-center space-x-4">
-                      <div className="flex-1">
-                        <div className="h-4 bg-gray-200 rounded w-3/4 mb-2"></div>
-                        <div className="h-3 bg-gray-200 rounded w-1/2"></div>
-                      </div>
-                      <div className="h-6 bg-gray-200 rounded w-20"></div>
-                      <div className="h-6 bg-gray-200 rounded w-16"></div>
-                    </div>
-                  ))}
-                </div>
-              ) : payouts.length === 0 ? (
-                <div className="text-center py-8">
-                  <CreditCard className="h-12 w-12 mx-auto mb-4 text-gray-400" />
-                  <p className="text-gray-600">No payout requests yet</p>
-                  <p className="text-sm text-gray-500">Your payout requests will appear here</p>
-                </div>
-              ) : (
-                <div className="space-y-4">
-                  {payouts.map((payout) => (
-                    <div key={payout.id} className="flex items-center justify-between p-4 border rounded-lg">
-                      <div className="flex-1">
-                        <div className="flex items-center space-x-2 mb-1">
-                          <span className="text-sm font-medium">${Number(payout.amount).toFixed(2)}</span>
-                          <span className="text-xs text-gray-500">via {payout.payoutMethod}</span>
-                        </div>
-                        <p className="text-sm text-gray-600">
-                          Requested {format(new Date(payout.createdAt), "MMM dd, yyyy")}
-                          {payout.processedAt && (
-                            <span> • Processed {format(new Date(payout.processedAt), "MMM dd, yyyy")}</span>
-                          )}
-                        </p>
-                        {payout.failureReason && (
-                          <p className="text-sm text-red-600 mt-1">{payout.failureReason}</p>
-                        )}
-                      </div>
-                      <div className="flex items-center space-x-2">
-                        {getPayoutStatusBadge(payout.status)}
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </CardContent>
-          </Card>
-        </TabsContent>
-      </Tabs>
     </div>
   );
 }
