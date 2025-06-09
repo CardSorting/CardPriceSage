@@ -93,7 +93,7 @@ export default function Marketplace() {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex items-center justify-between h-16">
             <div className="flex items-center space-x-4">
-              <h1 className="text-2xl font-bold text-gray-900">CardSync Marketplace</h1>
+              <h1 className="text-2xl font-bold text-gray-900">PlayMoreTCG Marketplace</h1>
               <Badge variant="secondary" className="bg-blue-100 text-blue-800">
                 {marketplaceItems.length} items available
               </Badge>
