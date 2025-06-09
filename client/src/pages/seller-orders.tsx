@@ -419,23 +419,23 @@ export default function SellerOrdersPage() {
         <div className="absolute -bottom-40 -left-40 w-80 h-80 bg-gradient-to-tr from-emerald-400/20 to-blue-600/20 rounded-full blur-3xl animate-pulse delay-1000"></div>
       </div>
 
-      {/* Glassmorphism Header with Micro-interactions */}
+      {/* Mobile-First Glassmorphism Header */}
       <div className="bg-white/80 dark:bg-slate-900/80 backdrop-blur-xl border-b border-white/20 dark:border-slate-700/50 sticky top-0 z-50 shadow-lg shadow-black/5">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex items-center justify-between h-20">
-            <div className="flex items-center space-x-6">
-              <div className="flex items-center space-x-3 group">
-                <div className="relative">
+        <div className="max-w-7xl mx-auto px-3 sm:px-4 md:px-6 lg:px-8">
+          <div className="flex items-center justify-between h-16 sm:h-18 lg:h-20">
+            <div className="flex items-center space-x-2 sm:space-x-4 lg:space-x-6 min-w-0 flex-1">
+              <div className="flex items-center space-x-2 sm:space-x-3 group min-w-0">
+                <div className="relative flex-shrink-0">
                   <div className="absolute inset-0 bg-gradient-to-r from-blue-600 to-purple-600 rounded-lg blur opacity-75 group-hover:opacity-100 transition-opacity"></div>
-                  <div className="relative bg-gradient-to-r from-blue-600 to-purple-600 p-2 rounded-lg">
-                    <Package className="h-8 w-8 text-white" />
+                  <div className="relative bg-gradient-to-r from-blue-600 to-purple-600 p-1.5 sm:p-2 rounded-lg">
+                    <Package className="h-5 w-5 sm:h-6 sm:w-6 lg:h-8 lg:w-8 text-white" />
                   </div>
                 </div>
-                <div>
-                  <h1 className="text-3xl font-bold bg-gradient-to-r from-slate-900 to-slate-700 dark:from-white dark:to-slate-300 bg-clip-text text-transparent">
+                <div className="min-w-0 flex-1">
+                  <h1 className="text-lg sm:text-xl lg:text-3xl font-bold bg-gradient-to-r from-slate-900 to-slate-700 dark:from-white dark:to-slate-300 bg-clip-text text-transparent truncate">
                     Order Management
                   </h1>
-                  <p className="text-sm text-slate-600 dark:text-slate-400 font-medium">
+                  <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 font-medium truncate">
                     {filteredOrders.length} orders • ${(metrics.totalRevenue / 100).toLocaleString()} revenue
                   </p>
                 </div>
@@ -491,112 +491,112 @@ export default function SellerOrdersPage() {
       {/* Advanced Analytics Dashboard with Mobile-First Design */}
       <div className="max-w-7xl mx-auto px-3 sm:px-4 md:px-6 lg:px-8 py-4 sm:py-6 lg:py-8">
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 lg:gap-6 mb-6 sm:mb-8 lg:mb-10">
-          {/* Total Orders Card with Animated Counter */}
+          {/* Total Orders Card with Mobile-Optimized Layout */}
           <Card className="group relative overflow-hidden bg-white/70 dark:bg-slate-800/70 backdrop-blur-xl border-0 shadow-xl shadow-blue-500/10 hover:shadow-blue-500/20 transition-all duration-500 hover:scale-105">
             <div className="absolute inset-0 bg-gradient-to-br from-blue-500/10 to-purple-600/10 opacity-0 group-hover:opacity-100 transition-opacity duration-500"></div>
-            <CardContent className="p-6 relative z-10">
+            <CardContent className="p-3 sm:p-4 lg:p-6 relative z-10">
               <div className="flex items-center justify-between">
-                <div className="space-y-2">
-                  <div className="flex items-center space-x-2">
-                    <div className="w-2 h-2 bg-blue-500 rounded-full animate-pulse"></div>
-                    <p className="text-sm font-semibold text-blue-700 dark:text-blue-300 uppercase tracking-wider">Total Orders</p>
+                <div className="space-y-1 sm:space-y-2">
+                  <div className="flex items-center space-x-1 sm:space-x-2">
+                    <div className="w-1.5 h-1.5 sm:w-2 sm:h-2 bg-blue-500 rounded-full animate-pulse"></div>
+                    <p className="text-xs sm:text-sm font-semibold text-blue-700 dark:text-blue-300 uppercase tracking-wider">Orders</p>
                   </div>
-                  <p className="text-3xl font-bold text-slate-900 dark:text-white tabular-nums">
+                  <p className="text-xl sm:text-2xl lg:text-3xl font-bold text-slate-900 dark:text-white tabular-nums">
                     {metrics.total.toLocaleString()}
                   </p>
                   <div className="flex items-center text-xs text-slate-600 dark:text-slate-400">
-                    <TrendingUp className="h-3 w-3 mr-1 text-green-500" />
-                    <span>+12% vs last month</span>
+                    <TrendingUp className="h-2.5 w-2.5 sm:h-3 sm:w-3 mr-1 text-green-500" />
+                    <span className="truncate">{metrics.total > 0 ? 'Active' : 'Ready'}</span>
                   </div>
                 </div>
                 <div className="relative">
                   <div className="absolute inset-0 bg-gradient-to-r from-blue-500 to-purple-600 rounded-full blur-xl opacity-30 group-hover:opacity-50 transition-opacity"></div>
-                  <div className="relative bg-gradient-to-r from-blue-500 to-purple-600 p-4 rounded-2xl">
-                    <BarChart3 className="h-8 w-8 text-white" />
+                  <div className="relative bg-gradient-to-r from-blue-500 to-purple-600 p-2 sm:p-3 lg:p-4 rounded-xl sm:rounded-2xl">
+                    <BarChart3 className="h-4 w-4 sm:h-6 sm:w-6 lg:h-8 lg:w-8 text-white" />
                   </div>
                 </div>
               </div>
             </CardContent>
           </Card>
 
-          {/* Pending Orders with Urgency Indicator */}
+          {/* Pending Orders with Mobile-Optimized Urgency Indicator */}
           <Card className="group relative overflow-hidden bg-white/70 dark:bg-slate-800/70 backdrop-blur-xl border-0 shadow-xl shadow-amber-500/10 hover:shadow-amber-500/20 transition-all duration-500 hover:scale-105">
             <div className="absolute inset-0 bg-gradient-to-br from-amber-500/10 to-orange-600/10 opacity-0 group-hover:opacity-100 transition-opacity duration-500"></div>
-            <CardContent className="p-6 relative z-10">
+            <CardContent className="p-3 sm:p-4 lg:p-6 relative z-10">
               <div className="flex items-center justify-between">
-                <div className="space-y-2">
-                  <div className="flex items-center space-x-2">
-                    <div className="w-2 h-2 bg-amber-500 rounded-full animate-bounce"></div>
-                    <p className="text-sm font-semibold text-amber-700 dark:text-amber-300 uppercase tracking-wider">Pending Action</p>
+                <div className="space-y-1 sm:space-y-2">
+                  <div className="flex items-center space-x-1 sm:space-x-2">
+                    <div className="w-1.5 h-1.5 sm:w-2 sm:h-2 bg-amber-500 rounded-full animate-bounce"></div>
+                    <p className="text-xs sm:text-sm font-semibold text-amber-700 dark:text-amber-300 uppercase tracking-wider">Pending</p>
                   </div>
-                  <p className="text-3xl font-bold text-slate-900 dark:text-white tabular-nums">
+                  <p className="text-xl sm:text-2xl lg:text-3xl font-bold text-slate-900 dark:text-white tabular-nums">
                     {metrics.pending.toLocaleString()}
                   </p>
                   <div className="flex items-center text-xs text-slate-600 dark:text-slate-400">
-                    <AlertCircle className="h-3 w-3 mr-1 text-amber-500" />
-                    <span>Requires attention</span>
+                    <AlertCircle className="h-2.5 w-2.5 sm:h-3 sm:w-3 mr-1 text-amber-500" />
+                    <span className="truncate">{metrics.pending > 0 ? 'Action needed' : 'All current'}</span>
                   </div>
                 </div>
                 <div className="relative">
                   <div className="absolute inset-0 bg-gradient-to-r from-amber-500 to-orange-600 rounded-full blur-xl opacity-30 group-hover:opacity-50 transition-opacity"></div>
-                  <div className="relative bg-gradient-to-r from-amber-500 to-orange-600 p-4 rounded-2xl">
-                    <Clock className="h-8 w-8 text-white animate-pulse" />
+                  <div className="relative bg-gradient-to-r from-amber-500 to-orange-600 p-2 sm:p-3 lg:p-4 rounded-xl sm:rounded-2xl">
+                    <Clock className="h-4 w-4 sm:h-6 sm:w-6 lg:h-8 lg:w-8 text-white animate-pulse" />
                   </div>
                 </div>
               </div>
             </CardContent>
           </Card>
 
-          {/* Delivered Orders with Success Animation */}
+          {/* Delivered Orders with Mobile-Optimized Success Animation */}
           <Card className="group relative overflow-hidden bg-white/70 dark:bg-slate-800/70 backdrop-blur-xl border-0 shadow-xl shadow-emerald-500/10 hover:shadow-emerald-500/20 transition-all duration-500 hover:scale-105">
             <div className="absolute inset-0 bg-gradient-to-br from-emerald-500/10 to-green-600/10 opacity-0 group-hover:opacity-100 transition-opacity duration-500"></div>
-            <CardContent className="p-6 relative z-10">
+            <CardContent className="p-3 sm:p-4 lg:p-6 relative z-10">
               <div className="flex items-center justify-between">
-                <div className="space-y-2">
-                  <div className="flex items-center space-x-2">
-                    <div className="w-2 h-2 bg-emerald-500 rounded-full"></div>
-                    <p className="text-sm font-semibold text-emerald-700 dark:text-emerald-300 uppercase tracking-wider">Completed</p>
+                <div className="space-y-1 sm:space-y-2">
+                  <div className="flex items-center space-x-1 sm:space-x-2">
+                    <div className="w-1.5 h-1.5 sm:w-2 sm:h-2 bg-emerald-500 rounded-full"></div>
+                    <p className="text-xs sm:text-sm font-semibold text-emerald-700 dark:text-emerald-300 uppercase tracking-wider">Delivered</p>
                   </div>
-                  <p className="text-3xl font-bold text-slate-900 dark:text-white tabular-nums">
+                  <p className="text-xl sm:text-2xl lg:text-3xl font-bold text-slate-900 dark:text-white tabular-nums">
                     {metrics.delivered.toLocaleString()}
                   </p>
                   <div className="flex items-center text-xs text-slate-600 dark:text-slate-400">
-                    <CheckCircle className="h-3 w-3 mr-1 text-emerald-500" />
-                    <span>{((metrics.delivered / metrics.total) * 100).toFixed(1)}% success rate</span>
+                    <CheckCircle className="h-2.5 w-2.5 sm:h-3 sm:w-3 mr-1 text-emerald-500" />
+                    <span className="truncate">{metrics.total > 0 ? `${((metrics.delivered / metrics.total) * 100).toFixed(0)}% done` : 'Perfect rate'}</span>
                   </div>
                 </div>
                 <div className="relative">
                   <div className="absolute inset-0 bg-gradient-to-r from-emerald-500 to-green-600 rounded-full blur-xl opacity-30 group-hover:opacity-50 transition-opacity"></div>
-                  <div className="relative bg-gradient-to-r from-emerald-500 to-green-600 p-4 rounded-2xl">
-                    <CheckCircle className="h-8 w-8 text-white" />
+                  <div className="relative bg-gradient-to-r from-emerald-500 to-green-600 p-2 sm:p-3 lg:p-4 rounded-xl sm:rounded-2xl">
+                    <CheckCircle className="h-4 w-4 sm:h-6 sm:w-6 lg:h-8 lg:w-8 text-white" />
                   </div>
                 </div>
               </div>
             </CardContent>
           </Card>
 
-          {/* Revenue with Animated Counter */}
+          {/* Revenue with Mobile-Optimized Counter */}
           <Card className="group relative overflow-hidden bg-white/70 dark:bg-slate-800/70 backdrop-blur-xl border-0 shadow-xl shadow-violet-500/10 hover:shadow-violet-500/20 transition-all duration-500 hover:scale-105">
             <div className="absolute inset-0 bg-gradient-to-br from-violet-500/10 to-purple-600/10 opacity-0 group-hover:opacity-100 transition-opacity duration-500"></div>
-            <CardContent className="p-6 relative z-10">
+            <CardContent className="p-3 sm:p-4 lg:p-6 relative z-10">
               <div className="flex items-center justify-between">
-                <div className="space-y-2">
-                  <div className="flex items-center space-x-2">
-                    <div className="w-2 h-2 bg-violet-500 rounded-full animate-pulse"></div>
-                    <p className="text-sm font-semibold text-violet-700 dark:text-violet-300 uppercase tracking-wider">Total Revenue</p>
+                <div className="space-y-1 sm:space-y-2">
+                  <div className="flex items-center space-x-1 sm:space-x-2">
+                    <div className="w-1.5 h-1.5 sm:w-2 sm:h-2 bg-violet-500 rounded-full animate-pulse"></div>
+                    <p className="text-xs sm:text-sm font-semibold text-violet-700 dark:text-violet-300 uppercase tracking-wider">Revenue</p>
                   </div>
-                  <p className="text-3xl font-bold text-slate-900 dark:text-white tabular-nums">
+                  <p className="text-xl sm:text-2xl lg:text-3xl font-bold text-slate-900 dark:text-white tabular-nums">
                     ${(metrics.totalRevenue / 100).toLocaleString()}
                   </p>
                   <div className="flex items-center text-xs text-slate-600 dark:text-slate-400">
-                    <DollarSign className="h-3 w-3 mr-1 text-violet-500" />
-                    <span>Avg: ${(metrics.averageOrderValue / 100).toFixed(2)}</span>
+                    <DollarSign className="h-2.5 w-2.5 sm:h-3 sm:w-3 mr-1 text-violet-500" />
+                    <span className="truncate">Avg: ${(metrics.averageOrderValue / 100).toFixed(0)}</span>
                   </div>
                 </div>
                 <div className="relative">
                   <div className="absolute inset-0 bg-gradient-to-r from-violet-500 to-purple-600 rounded-full blur-xl opacity-30 group-hover:opacity-50 transition-opacity"></div>
-                  <div className="relative bg-gradient-to-r from-violet-500 to-purple-600 p-4 rounded-2xl">
-                    <TrendingUp className="h-8 w-8 text-white" />
+                  <div className="relative bg-gradient-to-r from-violet-500 to-purple-600 p-2 sm:p-3 lg:p-4 rounded-xl sm:rounded-2xl">
+                    <TrendingUp className="h-4 w-4 sm:h-6 sm:w-6 lg:h-8 lg:w-8 text-white" />
                   </div>
                 </div>
               </div>
@@ -604,9 +604,9 @@ export default function SellerOrdersPage() {
           </Card>
         </div>
 
-        {/* Intelligent Filtering Command Center */}
-        <Card className="mb-10 bg-white/60 dark:bg-slate-800/60 backdrop-blur-xl border-0 shadow-2xl shadow-black/5">
-          <CardContent className="p-8">
+        {/* Mobile-Responsive Filtering Command Center */}
+        <Card className="mb-6 sm:mb-8 lg:mb-10 bg-white/60 dark:bg-slate-800/60 backdrop-blur-xl border-0 shadow-2xl shadow-black/5">
+          <CardContent className="p-4 sm:p-6 lg:p-8">
             {/* Smart Search with AI-powered suggestions */}
             <div className="mb-6">
               <div className="relative group">
