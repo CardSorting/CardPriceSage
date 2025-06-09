@@ -1,4 +1,4 @@
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { format, subDays, parseISO, startOfMonth, endOfMonth, isWithinInterval } from "date-fns";
 import { 
@@ -51,6 +51,7 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { Switch } from "@/components/ui/switch";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/hooks/useAuth";
+import { useLocation } from "wouter";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -132,12 +133,20 @@ export default function MerchantBalance() {
   const { isAuthenticated, user } = useAuth();
   const { toast } = useToast();
   const queryClient = useQueryClient();
+  const [location, setLocation] = useLocation();
 
   // Stripe Connect status query
   const { data: stripeStatus, isLoading: stripeStatusLoading } = useQuery({
     queryKey: ["/api/stripe/connect-status"],
     enabled: !!user
   });
+
+  // Redirect to onboarding if Stripe Connect is not set up
+  useEffect(() => {
+    if (!stripeStatusLoading && user && !(stripeStatus as any)?.setupComplete) {
+      setLocation('/manage/stripe-onboarding');
+    }
+  }, [stripeStatus, stripeStatusLoading, user, setLocation]);
 
   const form = useForm<PayoutFormData>({
     resolver: zodResolver(payoutFormSchema),
@@ -651,102 +660,40 @@ export default function MerchantBalance() {
       {/* Main Content Area */}
       <div className="container mx-auto px-6 py-8">
         
-        {/* Stripe Connect Setup Section */}
-        {!stripeStatusLoading && !(stripeStatus as any)?.setupComplete && (
-          <Card className="mb-8 bg-gradient-to-r from-blue-50 to-indigo-50 border border-blue-200">
-            <CardContent className="p-6">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center space-x-4">
-                  <div className="bg-blue-100 p-3 rounded-full">
-                    <Zap className="h-6 w-6 text-blue-600" />
-                  </div>
-                  <div>
-                    <h3 className="text-lg font-semibold text-blue-900">Enable Instant Payouts</h3>
-                    <p className="text-blue-700 text-sm">
-                      Set up Stripe Connect to receive instant transfers instead of waiting 2-3 business days
-                    </p>
-                  </div>
+        {/* Quick Payout Action */}
+        <Card className="mb-8 bg-gradient-to-r from-green-50 to-emerald-50 border border-green-200">
+          <CardContent className="p-6">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center space-x-4">
+                <div className="bg-green-100 p-3 rounded-full">
+                  <Zap className="h-6 w-6 text-green-600" />
                 </div>
-                <div className="flex items-center space-x-3">
-                  <div className="text-right">
-                    <p className="text-sm font-medium text-blue-900">Available for transfer</p>
-                    <p className="text-2xl font-bold text-blue-600">
-                      ${balanceData?.summary.availableForPayout.toFixed(2) || "0.00"}
-                    </p>
-                  </div>
-                  <Button
-                    onClick={() => stripeConnectMutation.mutate()}
-                    disabled={stripeConnectMutation.isPending}
-                    className="bg-blue-600 hover:bg-blue-700 text-white"
-                  >
-                    {stripeConnectMutation.isPending ? (
-                      <>
-                        <div className="animate-spin w-4 h-4 border-2 border-white border-t-transparent rounded-full mr-2" />
-                        Setting up...
-                      </>
-                    ) : (
-                      <>
-                        <Zap className="h-4 w-4 mr-2" />
-                        Setup Instant Payouts
-                      </>
-                    )}
-                  </Button>
+                <div>
+                  <h3 className="text-lg font-semibold text-green-900">Instant Payouts Ready</h3>
+                  <p className="text-green-700 text-sm">
+                    Your funds will be transferred immediately via Stripe Connect
+                  </p>
                 </div>
               </div>
-              <div className="mt-4 flex items-center space-x-6 text-sm text-blue-600">
-                <div className="flex items-center space-x-2">
-                  <CheckCircle className="h-4 w-4" />
-                  <span>Instant transfers</span>
+              <div className="flex items-center space-x-3">
+                <div className="text-right">
+                  <p className="text-sm font-medium text-green-900">Available for transfer</p>
+                  <p className="text-2xl font-bold text-green-600">
+                    ${balanceData?.summary.availableForPayout.toFixed(2) || "0.00"}
+                  </p>
                 </div>
-                <div className="flex items-center space-x-2">
-                  <Shield className="h-4 w-4" />
-                  <span>Secure with Stripe</span>
-                </div>
-                <div className="flex items-center space-x-2">
-                  <Clock className="h-4 w-4" />
-                  <span>2-minute setup</span>
-                </div>
+                <Button
+                  onClick={() => setPayoutDialogOpen(true)}
+                  disabled={!balanceData?.summary.availableForPayout || balanceData.summary.availableForPayout < 10}
+                  className="bg-green-600 hover:bg-green-700 text-white"
+                >
+                  <Zap className="h-4 w-4 mr-2" />
+                  Transfer Instantly
+                </Button>
               </div>
-            </CardContent>
-          </Card>
-        )}
-
-        {/* Instant Payout Success Banner */}
-        {!stripeStatusLoading && (stripeStatus as any)?.setupComplete && (
-          <Card className="mb-8 bg-gradient-to-r from-green-50 to-emerald-50 border border-green-200">
-            <CardContent className="p-6">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center space-x-4">
-                  <div className="bg-green-100 p-3 rounded-full">
-                    <CheckCircle className="h-6 w-6 text-green-600" />
-                  </div>
-                  <div>
-                    <h3 className="text-lg font-semibold text-green-900">Instant Payouts Active</h3>
-                    <p className="text-green-700 text-sm">
-                      Your funds will be transferred immediately when you request a payout
-                    </p>
-                  </div>
-                </div>
-                <div className="flex items-center space-x-3">
-                  <div className="text-right">
-                    <p className="text-sm font-medium text-green-900">Ready for instant transfer</p>
-                    <p className="text-2xl font-bold text-green-600">
-                      ${balanceData?.summary.availableForPayout.toFixed(2) || "0.00"}
-                    </p>
-                  </div>
-                  <Button
-                    onClick={() => setPayoutDialogOpen(true)}
-                    disabled={!balanceData?.summary.availableForPayout || balanceData.summary.availableForPayout < 10}
-                    className="bg-green-600 hover:bg-green-700 text-white"
-                  >
-                    <Zap className="h-4 w-4 mr-2" />
-                    Transfer Instantly
-                  </Button>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-        )}
+            </div>
+          </CardContent>
+        </Card>
         {/* Analytics Cards Row */}
         {analytics && (
           <div className="grid gap-4 md:grid-cols-3 mb-8">

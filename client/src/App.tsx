@@ -12,6 +12,7 @@ import SellerDashboard from "@/pages/seller-dashboard";
 import SellerOrders from "@/pages/seller-orders";
 import BuyerDashboard from "@/pages/buyer-dashboard";
 import MerchantBalance from "@/pages/merchant-balance";
+import StripeOnboarding from "@/pages/stripe-onboarding";
 import ProductDetails from "@/pages/product-details";
 import SellerStore from "@/pages/seller-store";
 import GamesOverview from "@/pages/games-overview";
@@ -54,6 +55,7 @@ function Router() {
           <Route path="/manage/product/:id" component={ProductDetails} />
           <Route path="/manage" component={SellerDashboard} />
           <Route path="/manage/orders" component={SellerOrders} />
+          <Route path="/manage/stripe-onboarding" component={StripeOnboarding} />
           <Route path="/manage/balance" component={MerchantBalance} />
           <Route path="/manage/:section" component={SellerDashboard} />
         </>
