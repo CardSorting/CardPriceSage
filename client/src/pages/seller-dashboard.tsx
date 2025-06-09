@@ -458,9 +458,15 @@ function GamesRedirectContent() {
 function OrdersContent() {
   return (
     <div className="text-center py-12">
-      <ShoppingCart className="h-12 w-12 text-gray-400 mx-auto mb-4" />
-      <h3 className="text-lg font-medium text-gray-900 dark:text-gray-100 mb-2">Orders</h3>
-      <p className="text-gray-500">Order management functionality coming soon.</p>
+      <ShoppingCart className="h-12 w-12 text-blue-600 mx-auto mb-4" />
+      <h3 className="text-lg font-medium text-gray-900 dark:text-gray-100 mb-2">Order Management</h3>
+      <p className="text-gray-500 mb-4">Manage customer orders and track sales.</p>
+      <Link href="/manage/orders">
+        <Button className="inline-flex items-center space-x-2">
+          <span>Manage Orders</span>
+          <ArrowRight className="h-4 w-4" />
+        </Button>
+      </Link>
     </div>
   );
 }

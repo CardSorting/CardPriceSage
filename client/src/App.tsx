@@ -9,6 +9,7 @@ import Home from "@/pages/home";
 import Scanner from "@/pages/scanner";
 import Collection from "@/pages/collection";
 import SellerDashboard from "@/pages/seller-dashboard";
+import SellerOrders from "@/pages/seller-orders";
 import BuyerDashboard from "@/pages/buyer-dashboard";
 import ProductDetails from "@/pages/product-details";
 import SellerStore from "@/pages/seller-store";
@@ -49,6 +50,7 @@ function Router() {
           <Route path="/orders" component={BuyerDashboard} />
           <Route path="/manage/product/:id" component={ProductDetails} />
           <Route path="/manage" component={SellerDashboard} />
+          <Route path="/manage/orders" component={SellerOrders} />
           <Route path="/manage/:section" component={SellerDashboard} />
         </>
       ) : (

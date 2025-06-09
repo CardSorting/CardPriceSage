@@ -194,7 +194,7 @@ export default function SellerOrdersPage() {
     return `$${(price / 100).toFixed(2)}`;
   };
 
-  const formatDate = (dateString: string) => {
+  const formatDate = (dateString: string | Date) => {
     return new Date(dateString).toLocaleDateString('en-US', {
       year: 'numeric',
       month: 'short',
@@ -433,7 +433,7 @@ export default function SellerOrdersPage() {
                             {order.estimatedDelivery && (
                               <div>
                                 <span className="text-gray-500 dark:text-gray-400">Est. Delivery:</span>
-                                <span className="ml-2 font-medium">{formatDate(order.estimatedDelivery)}</span>
+                                <span className="ml-2 font-medium">{formatDate(order.estimatedDelivery.toString())}</span>
                               </div>
                             )}
                           </div>
@@ -443,7 +443,7 @@ export default function SellerOrdersPage() {
                           <div>
                             <h4 className="font-semibold text-gray-900 dark:text-white mb-2">Shipping Address</h4>
                             <div className="text-sm text-gray-600 dark:text-gray-300 whitespace-pre-line">
-                              {order.shippingAddress}
+                              {typeof order.shippingAddress === 'string' ? order.shippingAddress : JSON.stringify(order.shippingAddress)}
                             </div>
                           </div>
                         )}
