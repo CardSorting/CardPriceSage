@@ -774,7 +774,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
               finalShippingAddress = {
                 name: lines[0] || '',
                 address1: lines[1] || '',
-                address2: lines[2] && lines[2] !== lines[3] ? lines[2] : '',
+                address2: lines[2] && lines[2] !== lines[3] ? lines[2] : undefined,
                 city: lines[lines.length - 2]?.split(',')[0] || '',
                 state: lines[lines.length - 2]?.split(',')[1]?.trim().split(' ')[0] || '',
                 zipCode: lines[lines.length - 2]?.split(' ').pop() || '',

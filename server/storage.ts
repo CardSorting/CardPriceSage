@@ -161,7 +161,7 @@ export class DatabaseStorage implements IStorage {
   async createCardAnalysis(insertAnalysis: InsertCardAnalysis): Promise<CardAnalysis> {
     const [analysis] = await db
       .insert(cardAnalyses)
-      .values(insertAnalysis)
+      .values([insertAnalysis])
       .returning();
     return analysis;
   }
@@ -424,10 +424,7 @@ export class DatabaseStorage implements IStorage {
   async createPurchase(purchase: InsertPurchase): Promise<Purchase> {
     const [newPurchase] = await db
       .insert(purchases)
-      .values({
-        ...purchase,
-        updatedAt: new Date()
-      })
+      .values(purchase)
       .returning();
     return newPurchase;
   }
@@ -476,7 +473,6 @@ export class DatabaseStorage implements IStorage {
         notes: purchases.notes,
         createdAt: purchases.createdAt,
         updatedAt: purchases.updatedAt,
-        shippedAt: purchases.shippedAt,
         deliveredAt: purchases.deliveredAt,
         // Include card details for packing lists
         cardName: userCards.cardName,
@@ -496,7 +492,6 @@ export class DatabaseStorage implements IStorage {
       .update(purchases)
       .set({
         status,
-        updatedAt: new Date(),
         ...updates
       })
       .where(eq(purchases.id, purchaseId))
