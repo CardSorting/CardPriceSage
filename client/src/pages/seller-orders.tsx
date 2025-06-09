@@ -196,65 +196,68 @@ export default function SellerOrdersPage() {
     }
   }, [selectedOrder, isUpdateDialogOpen, form]);
 
-  // Advanced filtering logic with date ranges and sorting
-  const filteredOrders = orders.filter((order: PurchaseWithCardDetails) => {
-    const matchesSearch = searchTerm === "" || 
-      order.id.toString().includes(searchTerm) ||
-      (order.trackingNumber && order.trackingNumber.toLowerCase().includes(searchTerm.toLowerCase())) ||
-      (order.transactionId && order.transactionId.toLowerCase().includes(searchTerm.toLowerCase())) ||
-      (order.cardName && order.cardName.toLowerCase().includes(searchTerm.toLowerCase()));
-    
-    const matchesStatus = statusFilter === "all" || order.status === statusFilter;
-    
-    const matchesDateRange = (() => {
-      if (dateRange === "all") return true;
-      const orderDate = new Date(order.createdAt);
-      const now = new Date();
+  // Advanced filtering logic with proper data handling
+  const filteredOrders = Array.isArray(orders) ? 
+    orders.filter((order: PurchaseWithCardDetails) => {
+      const matchesSearch = searchTerm === "" || 
+        order.id.toString().includes(searchTerm) ||
+        (order.trackingNumber && order.trackingNumber.toLowerCase().includes(searchTerm.toLowerCase())) ||
+        (order.transactionId && order.transactionId.toLowerCase().includes(searchTerm.toLowerCase())) ||
+        (order.cardName && order.cardName.toLowerCase().includes(searchTerm.toLowerCase()));
       
-      switch (dateRange) {
-        case "today":
-          return orderDate.toDateString() === now.toDateString();
-        case "week":
-          const weekAgo = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
-          return orderDate >= weekAgo;
-        case "month":
-          const monthAgo = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
-          return orderDate >= monthAgo;
-        case "quarter":
-          const quarterAgo = new Date(now.getTime() - 90 * 24 * 60 * 60 * 1000);
-          return orderDate >= quarterAgo;
+      const matchesStatus = statusFilter === "all" || order.status === statusFilter;
+      
+      const matchesDateRange = (() => {
+        if (dateRange === "all") return true;
+        const orderDate = new Date(order.createdAt);
+        const now = new Date();
+        
+        switch (dateRange) {
+          case "today":
+            return orderDate.toDateString() === now.toDateString();
+          case "week":
+            const weekAgo = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
+            return orderDate >= weekAgo;
+          case "month":
+            const monthAgo = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
+            return orderDate >= monthAgo;
+          case "quarter":
+            const quarterAgo = new Date(now.getTime() - 90 * 24 * 60 * 60 * 1000);
+            return orderDate >= quarterAgo;
+          default:
+            return true;
+        }
+      })();
+      
+      return matchesSearch && matchesStatus && matchesDateRange;
+    }).sort((a: any, b: any) => {
+      switch (sortBy) {
+        case "date-desc":
+          return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
+        case "date-asc":
+          return new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime();
+        case "amount-desc":
+          return b.purchasePrice - a.purchasePrice;
+        case "amount-asc":
+          return a.purchasePrice - b.purchasePrice;
+        case "status":
+          return a.status.localeCompare(b.status);
         default:
-          return true;
+          return 0;
       }
-    })();
-    
-    return matchesSearch && matchesStatus && matchesDateRange;
-  }).sort((a, b) => {
-    switch (sortBy) {
-      case "date-desc":
-        return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
-      case "date-asc":
-        return new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime();
-      case "amount-desc":
-        return b.purchasePrice - a.purchasePrice;
-      case "amount-asc":
-        return a.purchasePrice - b.purchasePrice;
-      case "status":
-        return a.status.localeCompare(b.status);
-      default:
-        return 0;
-    }
-  });
+    }) : [];
 
-  // Analytics and metrics
+  // Analytics and metrics with proper data handling
   const metrics = {
-    total: orders.length,
-    pending: orders.filter((o: any) => o.status === 'pending').length,
-    processing: orders.filter((o: any) => o.status === 'processing').length,
-    shipped: orders.filter((o: any) => o.status === 'shipped').length,
-    delivered: orders.filter((o: any) => o.status === 'delivered').length,
-    totalRevenue: orders.reduce((sum: number, order: any) => sum + order.purchasePrice, 0),
-    averageOrderValue: orders.length > 0 ? orders.reduce((sum: number, order: any) => sum + order.purchasePrice, 0) / orders.length : 0
+    total: Array.isArray(orders) ? orders.length : 0,
+    pending: Array.isArray(orders) ? orders.filter((o: any) => o.status === 'pending').length : 0,
+    processing: Array.isArray(orders) ? orders.filter((o: any) => o.status === 'processing').length : 0,
+    shipped: Array.isArray(orders) ? orders.filter((o: any) => o.status === 'shipped').length : 0,
+    delivered: Array.isArray(orders) ? orders.filter((o: any) => o.status === 'delivered').length : 0,
+    totalRevenue: Array.isArray(orders) ? orders.reduce((sum: number, order: any) => sum + (order.purchasePrice || 0), 0) : 0,
+    averageOrderValue: Array.isArray(orders) && orders.length > 0 
+      ? orders.reduce((sum: number, order: any) => sum + (order.purchasePrice || 0), 0) / orders.length 
+      : 0
   };
 
   // Batch operations
@@ -485,9 +488,9 @@ export default function SellerOrdersPage() {
         </div>
       </div>
 
-      {/* Advanced Analytics Dashboard with Micro-interactions */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-10">
+      {/* Advanced Analytics Dashboard with Mobile-First Design */}
+      <div className="max-w-7xl mx-auto px-3 sm:px-4 md:px-6 lg:px-8 py-4 sm:py-6 lg:py-8">
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 lg:gap-6 mb-6 sm:mb-8 lg:mb-10">
           {/* Total Orders Card with Animated Counter */}
           <Card className="group relative overflow-hidden bg-white/70 dark:bg-slate-800/70 backdrop-blur-xl border-0 shadow-xl shadow-blue-500/10 hover:shadow-blue-500/20 transition-all duration-500 hover:scale-105">
             <div className="absolute inset-0 bg-gradient-to-br from-blue-500/10 to-purple-600/10 opacity-0 group-hover:opacity-100 transition-opacity duration-500"></div>
