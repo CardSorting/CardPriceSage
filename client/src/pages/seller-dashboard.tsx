@@ -125,7 +125,7 @@ function SellerDashboard() {
       navigate('/games');
     }
   }, [location, navigate]);
-  const [expandedSections, setExpandedSections] = useState<Set<string>>(new Set(['inventory', 'earnings']));
+  const [expandedSections, setExpandedSections] = useState<Set<string>>(new Set(['inventory', 'sales', 'earnings', 'settings']));
 
   const handleNavigation = (sectionId: string) => {
     if (sectionId === 'games') {
