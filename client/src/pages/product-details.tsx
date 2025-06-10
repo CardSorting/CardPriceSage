@@ -135,6 +135,11 @@ export default function ProductDetails() {
     refetchOnWindowFocus: false
   });
 
+  console.log('Debug: productId:', productId);
+  console.log('Debug: product data:', product);
+  console.log('Debug: isLoading:', isLoading);
+  console.log('Debug: error:', error);
+
   // Fetch reviews in parallel with product data
   const { data: reviewData, isLoading: reviewsLoading } = useQuery<ReviewData>({
     queryKey: [`/api/reviews/${productId}`],
