@@ -30,7 +30,8 @@ import {
   ThumbsUp,
   ShoppingCart,
   User,
-  LogOut
+  LogOut,
+  Camera
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -173,6 +174,20 @@ export default function SellerStore() {
 
   const memberSince = new Date(seller.user.createdAt).getFullYear();
   const positiveRating = seller.reviewCount > 0 ? ((seller.rating / 5) * 100).toFixed(1) : 0;
+  
+  // Helper function to get display name
+  const getDisplayName = () => {
+    if (seller.user.firstName && seller.user.lastName) {
+      return `${seller.user.firstName} ${seller.user.lastName}`;
+    } else if (seller.user.firstName) {
+      return seller.user.firstName;
+    } else if (seller.user.lastName) {
+      return seller.user.lastName;
+    } else if (seller.user.storeName) {
+      return seller.user.storeName;
+    }
+    return 'Store Owner';
+  };
 
   // Enhanced filtering and sorting system
   const filteredCards = sellerCards.filter(card => {
@@ -214,139 +229,38 @@ export default function SellerStore() {
   const uniqueGames = Array.from(new Set(sellerCards.map(card => card.game)));
 
   return (
-    <div className="min-h-screen bg-gray-50 dark:bg-gray-900">
-      {/* Main Navigation Header */}
-      <nav className="bg-white dark:bg-gray-900 sticky top-0 z-50 border-b border-gray-100 dark:border-gray-700">
-        {/* Mobile Navigation */}
-        <div className="lg:hidden px-4 py-2">
-          <div className="flex items-center justify-between h-12">
-            <div className="flex items-center space-x-2">
+    <div className="min-h-screen bg-gray-50">
+      {/* Header - Consistent with Marketplace */}
+      <div className="bg-white border-b border-gray-200">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="flex items-center justify-between h-16">
+            <div className="flex items-center space-x-4">
               <Link href="/">
-                <div className="w-8 h-8 bg-gradient-to-r from-blue-600 to-purple-600 rounded-xl flex items-center justify-center">
-                  <Package className="text-white" size={16} />
-                </div>
+                <h1 className="text-2xl font-bold text-gray-900">PlayMoreTCG Marketplace</h1>
               </Link>
-              <Link href="/">
-                <span className="text-xl font-bold text-gray-900 dark:text-white">PlayMoreTCG</span>
-              </Link>
+              <Badge variant="secondary" className="bg-blue-100 text-blue-800">
+                {getDisplayName()}'s Store
+              </Badge>
             </div>
-            <div className="flex items-center space-x-1">
-              <Button variant="ghost" size="sm" className="p-3 rounded-full">
-                <ShoppingCart className="h-6 w-6" />
-              </Button>
-              {user ? (
-                <Button 
-                  variant="ghost" 
-                  size="sm"
-                  onClick={() => window.location.href = "/api/logout"}
-                  className="p-3 rounded-full"
-                >
-                  <LogOut className="h-6 w-6" />
-                </Button>
-              ) : (
-                <Button variant="ghost" size="sm" className="p-3 rounded-full">
-                  <User className="h-6 w-6" />
-                </Button>
-              )}
-            </div>
-          </div>
-        </div>
-
-        {/* Desktop Navigation */}
-        <div className="hidden lg:block">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div className="flex justify-between h-16">
-              <div className="flex items-center space-x-8">
-                <Link href="/" className="flex items-center space-x-2">
-                  <div className="w-8 h-8 bg-gradient-to-r from-blue-600 to-purple-600 rounded-xl flex items-center justify-center">
-                    <Package className="text-white" size={16} />
-                  </div>
-                  <span className="text-xl font-bold text-gray-900 dark:text-white">PlayMoreTCG</span>
-                </Link>
-                
-                <nav className="flex space-x-8">
-                  <Link href="/" className="text-gray-700 dark:text-gray-300 hover:text-blue-600 dark:hover:text-blue-400 font-medium">
-                    Marketplace
-                  </Link>
-                  <Link href="/manage" className="text-gray-700 dark:text-gray-300 hover:text-blue-600 dark:hover:text-blue-400 font-medium">
-                    Sell
-                  </Link>
-                </nav>
-              </div>
-
-              <div className="flex items-center space-x-4">
-                <div className="relative">
-                  <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-4 w-4" />
-                  <Input
-                    placeholder="Search cards, sets, games..."
-                    className="pl-10 w-64"
-                  />
-                </div>
-                
-                <Button variant="ghost" size="sm">
-                  <ShoppingCart className="h-5 w-5" />
-                </Button>
-                
-                {user ? (
-                  <div className="flex items-center space-x-2">
-                    <span className="text-sm text-gray-700 dark:text-gray-300">
-                      {(user as any).firstName || 'User'}
-                    </span>
-                    <Button 
-                      variant="ghost" 
-                      size="sm"
-                      onClick={() => window.location.href = "/api/logout"}
-                    >
-                      <LogOut className="h-4 w-4" />
-                    </Button>
-                  </div>
-                ) : (
-                  <Button variant="outline">
-                    Sign In
-                  </Button>
-                )}
-              </div>
-            </div>
-          </div>
-        </div>
-      </nav>
-
-      {/* Minimalist Mobile Header */}
-      <div className="lg:hidden sticky top-16 z-40 bg-white/95 dark:bg-gray-900/95 backdrop-blur-xl border-b border-gray-100 dark:border-gray-800">
-        <div className="px-4 py-4">
-          <div className="flex items-center justify-between mb-4">
-            <div className="flex items-center space-x-3">
-              <Link href="/">
-                <Button variant="ghost" size="sm" className="p-2">
-                  <ArrowLeft className="h-5 w-5" />
+            <div className="flex items-center space-x-4">
+              <Link href="/scanner">
+                <Button variant="outline" size="sm">
+                  <Search className="h-4 w-4 mr-2" />
+                  Sell Your Cards
                 </Button>
               </Link>
-              <div>
-                <h1 className="text-lg font-semibold text-gray-900 dark:text-white">{seller.user.firstName || 'User'}</h1>
-                <p className="text-sm text-gray-500 dark:text-gray-400">{seller.totalCards || 0} items • {seller.totalSales || 0} sold</p>
-              </div>
+              <Link href="/manage">
+                <Button variant="outline" size="sm">
+                  <Package className="h-4 w-4 mr-2" />
+                  Seller Dashboard
+                </Button>
+              </Link>
             </div>
-            <Button 
-              variant={isFollowing ? "default" : "outline"} 
-              size="sm" 
-              onClick={() => setIsFollowing(!isFollowing)}
-              className="rounded-lg"
-            >
-              {isFollowing ? 'Following' : 'Follow'}
-            </Button>
-          </div>
-          
-          <div className="relative">
-            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
-            <Input
-              placeholder="Search this store..."
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              className="pl-10 bg-gray-50 dark:bg-gray-800 border-gray-200 dark:border-gray-700 rounded-xl"
-            />
           </div>
         </div>
       </div>
+
+
 
       <div className="max-w-7xl mx-auto px-4 lg:px-8 py-6 lg:py-12">
         {/* Desktop Back Button */}
@@ -366,13 +280,13 @@ export default function SellerStore() {
               <div className="flex items-center space-x-6">
                 <div className="w-20 h-20 bg-gray-100 dark:bg-gray-800 rounded-2xl flex items-center justify-center">
                   <span className="text-2xl font-medium text-gray-700 dark:text-gray-300">
-                    {seller.user.firstName?.charAt(0) || 'U'}
+                    {getDisplayName().charAt(0).toUpperCase()}
                   </span>
                 </div>
                 
                 <div>
                   <h1 className="text-3xl font-semibold text-gray-900 dark:text-white mb-2">
-                    {seller.user.firstName || 'Unknown'} {seller.user.lastName || 'User'}
+                    {getDisplayName()}
                   </h1>
                   <div className="flex items-center space-x-6 text-sm text-gray-500 dark:text-gray-400">
                     <span>{seller.totalCards || 0} items</span>
