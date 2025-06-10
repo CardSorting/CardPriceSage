@@ -69,8 +69,12 @@ export default function SellerSettings() {
         title: "Store Name Updated",
         description: "Your store name has been updated successfully.",
       });
-      // Update the user data in the auth context
+      // Force refresh the user data
       queryClient.invalidateQueries({ queryKey: ["/api/auth/user"] });
+      queryClient.refetchQueries({ queryKey: ["/api/auth/user"] });
+      // Reset form to current value to prevent clearing
+      form.reset({ storeName: data.storeName || watchedStoreName });
+      setAvailabilityStatus(null);
     },
     onError: (error: any) => {
       toast({

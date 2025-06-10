@@ -153,13 +153,6 @@ function SellerSidebar({
         </div>
         
         {navigationItems
-          .filter((section) => {
-            // Only show store section if user has a store name
-            if (section.id === 'store') {
-              return user?.storeName;
-            }
-            return true;
-          })
           .map((section) => {
           const IconComponent = section.icon;
           const isExpanded = expandedSections.has(section.id);
@@ -287,6 +280,9 @@ export default function SellerLayout() {
     if (sectionId === 'view-store') {
       if (user?.storeName) {
         window.location.href = `/seller/${user.storeName}-${user.id}`;
+      } else {
+        // Navigate to settings to set up store name
+        navigate('/manage/settings');
       }
       setSidebarOpen(false);
       return;
