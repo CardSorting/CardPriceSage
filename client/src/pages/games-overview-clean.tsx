@@ -60,7 +60,7 @@ interface GameStats {
 }
 
 export default function GamesOverview() {
-  const { isAuthenticated } = useAuth();
+  const { isAuthenticated, user } = useAuth();
   const [searchQuery, setSearchQuery] = useState('');
   const [sortBy, setSortBy] = useState<'value' | 'cards' | 'listed'>('value');
 
