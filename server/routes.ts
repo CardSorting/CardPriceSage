@@ -85,7 +85,21 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.get("/api/auth/user", async (req: any, res) => {
     try {
       if (req.isAuthenticated && req.isAuthenticated() && req.user) {
-        res.json(req.user);
+        // Get fresh user data from database to ensure UI reflects current state
+        const userId = req.user.claims.sub;
+        const freshUserData = await storage.getUser(userId);
+        
+        if (freshUserData) {
+          res.json({
+            id: freshUserData.id,
+            email: freshUserData.email,
+            firstName: freshUserData.firstName,
+            lastName: freshUserData.lastName,
+            storeName: freshUserData.storeName
+          });
+        } else {
+          res.json(req.user);
+        }
       } else {
         res.status(401).json({ message: "Unauthorized" });
       }
