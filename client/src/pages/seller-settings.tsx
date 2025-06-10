@@ -72,8 +72,10 @@ export default function SellerSettings() {
       // Force refresh the user data
       queryClient.invalidateQueries({ queryKey: ["/api/auth/user"] });
       queryClient.refetchQueries({ queryKey: ["/api/auth/user"] });
-      // Reset form to current value to prevent clearing
-      form.reset({ storeName: data.storeName || watchedStoreName });
+      // Reset form to the updated value from server response
+      if (data.user && data.user.storeName) {
+        form.reset({ storeName: data.user.storeName });
+      }
       setAvailabilityStatus(null);
     },
     onError: (error: any) => {
