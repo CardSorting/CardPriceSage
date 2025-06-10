@@ -267,62 +267,27 @@ export default function SellerSettings() {
           </CardContent>
         </Card>
 
-        {/* Account Information */}
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center space-x-2">
-              <User className="h-5 w-5" />
-              <span>Account Information</span>
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <div className="grid gap-4 md:grid-cols-2">
-              <div>
-                <Label className="text-sm font-medium text-gray-600">Email</Label>
-                <div className="mt-1 p-3 bg-gray-50 rounded-lg">
-                  <span className="text-sm">{user?.email || "Not provided"}</span>
+        {/* Store URL Preview */}
+        {user?.storeName && (
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center space-x-2">
+                <Store className="h-5 w-5" />
+                <span>Store URL</span>
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="p-4 bg-gray-50 rounded-lg border border-gray-200">
+                <div className="flex items-center space-x-2">
+                  <span className="text-sm text-gray-600">Your store is available at:</span>
+                </div>
+                <div className="mt-2 p-3 bg-white rounded border font-mono text-sm">
+                  {window.location.origin}/seller/{user.storeName}
                 </div>
               </div>
-              
-              <div>
-                <Label className="text-sm font-medium text-gray-600">User ID</Label>
-                <div className="mt-1 p-3 bg-gray-50 rounded-lg">
-                  <span className="text-sm font-mono">{user?.id}</span>
-                </div>
-              </div>
-            </div>
-
-            <div>
-              <Label className="text-sm font-medium text-gray-600">Name</Label>
-              <div className="mt-1 p-3 bg-gray-50 rounded-lg">
-                <span className="text-sm">
-                  {user?.firstName || user?.lastName 
-                    ? `${user?.firstName || ""} ${user?.lastName || ""}`.trim()
-                    : "Not provided"
-                  }
-                </span>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-
-        {/* Security Information */}
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center space-x-2">
-              <Shield className="h-5 w-5" />
-              <span>Security</span>
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <Alert>
-              <Shield className="h-4 w-4" />
-              <AlertDescription>
-                Your account is secured through Replit's authentication system. All sensitive operations require re-authentication.
-              </AlertDescription>
-            </Alert>
-          </CardContent>
-        </Card>
+            </CardContent>
+          </Card>
+        )}
       </div>
     </div>
   );
