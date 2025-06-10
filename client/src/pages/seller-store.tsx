@@ -43,12 +43,15 @@ import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from '@/co
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 
 interface SellerData {
-  id: string;
-  firstName: string;
-  lastName: string;
-  email: string;
-  profileImageUrl?: string;
-  createdAt: string;
+  user: {
+    id: string;
+    firstName: string | null;
+    lastName: string | null;
+    email: string;
+    profileImageUrl?: string | null;
+    createdAt: string;
+    storeName?: string | null;
+  };
   totalCards: number;
   totalSales: number;
   rating: number;
@@ -168,7 +171,7 @@ export default function SellerStore() {
     );
   }
 
-  const memberSince = new Date(seller.createdAt).getFullYear();
+  const memberSince = new Date(seller.user.createdAt).getFullYear();
   const positiveRating = seller.reviewCount > 0 ? ((seller.rating / 5) * 100).toFixed(1) : 0;
 
   // Enhanced filtering and sorting system
@@ -319,7 +322,7 @@ export default function SellerStore() {
                 </Button>
               </Link>
               <div>
-                <h1 className="text-lg font-semibold text-gray-900 dark:text-white">{seller.firstName || 'User'}</h1>
+                <h1 className="text-lg font-semibold text-gray-900 dark:text-white">{seller.user.firstName || 'User'}</h1>
                 <p className="text-sm text-gray-500 dark:text-gray-400">{seller.totalCards || 0} items • {seller.totalSales || 0} sold</p>
               </div>
             </div>
@@ -363,13 +366,13 @@ export default function SellerStore() {
               <div className="flex items-center space-x-6">
                 <div className="w-20 h-20 bg-gray-100 dark:bg-gray-800 rounded-2xl flex items-center justify-center">
                   <span className="text-2xl font-medium text-gray-700 dark:text-gray-300">
-                    {seller.firstName?.charAt(0) || 'U'}
+                    {seller.user.firstName?.charAt(0) || 'U'}
                   </span>
                 </div>
                 
                 <div>
                   <h1 className="text-3xl font-semibold text-gray-900 dark:text-white mb-2">
-                    {seller.firstName || 'Unknown'} {seller.lastName || 'User'}
+                    {seller.user.firstName || 'Unknown'} {seller.user.lastName || 'User'}
                   </h1>
                   <div className="flex items-center space-x-6 text-sm text-gray-500 dark:text-gray-400">
                     <span>{seller.totalCards || 0} items</span>
