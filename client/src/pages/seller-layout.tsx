@@ -63,6 +63,14 @@ const VALID_SECTIONS = ['games', 'orders', 'stripe-onboarding', 'balance', 'sett
 
 const navigationItems: NavItem[] = [
   {
+    id: 'store',
+    label: 'Store',
+    icon: Package,
+    children: [
+      { id: 'view-store', label: 'View My Store', icon: ArrowRight }
+    ]
+  },
+  {
     id: 'inventory',
     label: 'Inventory',
     icon: Package,
@@ -129,8 +137,8 @@ function SellerSidebar({
       </div>
 
       <div className="flex-1 px-3 py-4 space-y-1 overflow-y-auto">
-        {/* Navigation Links */}
-        <div className="space-y-2 mb-4">
+        {/* Back to Marketplace */}
+        <div className="mb-4">
           <Link href="/">
             <Button
               variant="ghost"
@@ -142,24 +150,17 @@ function SellerSidebar({
               </div>
             </Button>
           </Link>
-          
-          {user?.storeName && (
-            <Link href={`/seller/${user.storeName}-${user.id}`}>
-              <Button
-                variant="ghost"
-                className="w-full justify-start text-left font-normal text-green-600 hover:text-green-700 hover:bg-green-50 dark:text-green-400 dark:hover:text-green-300 dark:hover:bg-green-950/30"
-              >
-                <div className="flex items-center space-x-3">
-                  <Package className="h-4 w-4" />
-                  <span>View My Store</span>
-                  <ArrowRight className="h-3 w-3 ml-auto" />
-                </div>
-              </Button>
-            </Link>
-          )}
         </div>
         
-        {navigationItems.map((section) => {
+        {navigationItems
+          .filter((section) => {
+            // Only show store section if user has a store name
+            if (section.id === 'store') {
+              return user?.storeName;
+            }
+            return true;
+          })
+          .map((section) => {
           const IconComponent = section.icon;
           const isExpanded = expandedSections.has(section.id);
           const hasActiveChild = section.children?.some((child: any) => child.id === activeSection);
@@ -283,6 +284,13 @@ export default function SellerLayout() {
   }, [location, navigate]);
 
   const handleNavigation = (sectionId: string) => {
+    if (sectionId === 'view-store') {
+      if (user?.storeName) {
+        window.location.href = `/seller/${user.storeName}-${user.id}`;
+      }
+      setSidebarOpen(false);
+      return;
+    }
     if (sectionId === 'games') {
       navigate('/manage/games');
       setSidebarOpen(false);
