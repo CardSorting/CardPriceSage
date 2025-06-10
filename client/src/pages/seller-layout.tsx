@@ -151,6 +151,23 @@ function SellerSidebar({
             </Button>
           </Link>
         </div>
+
+        {/* View Store Button */}
+        {user?.storeName && (
+          <div className="mb-4">
+            <Button
+              variant="ghost"
+              className="w-full justify-start text-left font-normal text-green-600 hover:text-green-700 hover:bg-green-50 dark:text-green-400 dark:hover:text-green-300 dark:hover:bg-green-950/30"
+              onClick={() => handleNavigation('view-store')}
+            >
+              <div className="flex items-center space-x-3">
+                <Store className="h-4 w-4" />
+                <span>View My Store</span>
+                <ArrowRight className="h-3 w-3 ml-auto" />
+              </div>
+            </Button>
+          </div>
+        )}
         
         {navigationItems
           .map((section) => {
@@ -279,7 +296,7 @@ export default function SellerLayout() {
   const handleNavigation = (sectionId: string) => {
     if (sectionId === 'view-store') {
       if (user?.storeName) {
-        window.location.href = `/seller/${user.storeName}-${user.id}`;
+        window.open(`/store/${user.storeName}`, '_blank');
       } else {
         // Navigate to settings to set up store name
         navigate('/manage/settings');

@@ -73,10 +73,10 @@ export default function SellerSettings() {
     },
     onSuccess: (data) => {
       toast({
-        title: "Store Name Updated",
+        title: "Store Name Set Successfully",
         description: (
           <div className="space-y-2">
-            <p>Your store name has been updated successfully.</p>
+            <p>Your store name has been set successfully.</p>
             <div className="flex items-center space-x-2">
               <span className="text-sm">Visit your store at:</span>
               <a 
@@ -91,13 +91,20 @@ export default function SellerSettings() {
           </div>
         ),
       });
-      // Force refresh the user data across all components
+      
+      // Clear form state
+      setAvailabilityStatus(null);
+      form.reset({ storeName: data.user.storeName });
+      
+      // Force refresh the user data across all components with more aggressive invalidation
+      queryClient.removeQueries({ queryKey: ["/api/auth/user"] });
       queryClient.invalidateQueries({ queryKey: ["/api/auth/user"] });
-      // Wait a moment then refetch to ensure sidebar updates
+      
+      // Refetch immediately and again after a delay to ensure UI updates
+      queryClient.refetchQueries({ queryKey: ["/api/auth/user"] });
       setTimeout(() => {
         queryClient.refetchQueries({ queryKey: ["/api/auth/user"] });
-      }, 100);
-      setAvailabilityStatus(null);
+      }, 500);
     },
     onError: (error: any) => {
       toast({
