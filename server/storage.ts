@@ -95,6 +95,13 @@ export interface IStorage {
     rating: number; 
     reviewCount: number; 
   } | undefined>;
+  getSellerInfoByStoreName(storeName: string): Promise<{ 
+    user: User; 
+    totalCards: number; 
+    totalSales: number; 
+    rating: number; 
+    reviewCount: number; 
+  } | undefined>;
   getSellerCards(sellerId: string): Promise<UserCard[]>;
 
   // Cart operations
@@ -204,20 +211,28 @@ export class DatabaseStorage implements IStorage {
       throw new Error('Store name is already taken');
     }
 
-    const [user] = await db
-      .update(users)
-      .set({
-        storeName: storeName,
-        updatedAt: new Date(),
-      })
-      .where(eq(users.id, userId))
-      .returning();
+    try {
+      const [user] = await db
+        .update(users)
+        .set({
+          storeName: storeName,
+          updatedAt: new Date(),
+        })
+        .where(eq(users.id, userId))
+        .returning();
 
-    if (!user) {
-      throw new Error('User not found');
+      if (!user) {
+        throw new Error('User not found');
+      }
+      
+      return user;
+    } catch (error: any) {
+      // Handle PostgreSQL unique constraint violation
+      if (error.code === '23505' && error.constraint === 'users_store_name_unique') {
+        throw new Error('Store name is already taken');
+      }
+      throw error;
     }
-    
-    return user;
   }
 
   async checkStoreNameAvailability(storeName: string, excludeUserId?: string): Promise<boolean> {
@@ -708,11 +723,34 @@ export class DatabaseStorage implements IStorage {
     const [user] = await db.select().from(users).where(eq(users.id, sellerId));
     if (!user) return undefined;
 
+    return this.getSellerInfoForUser(user);
+  }
+
+  async getSellerInfoByStoreName(storeName: string): Promise<{ 
+    user: User; 
+    totalCards: number; 
+    totalSales: number; 
+    rating: number; 
+    reviewCount: number; 
+  } | undefined> {
+    const [user] = await db.select().from(users).where(eq(users.storeName, storeName));
+    if (!user) return undefined;
+
+    return this.getSellerInfoForUser(user);
+  }
+
+  private async getSellerInfoForUser(user: User): Promise<{
+    user: User; 
+    totalCards: number; 
+    totalSales: number; 
+    rating: number; 
+    reviewCount: number; 
+  }> {
     // Count total cards listed by this seller
     const totalCardsResult = await db
       .select({ count: sql<number>`count(*)` })
       .from(userCards)
-      .where(eq(userCards.userId, sellerId));
+      .where(eq(userCards.userId, user.id));
 
     // Count total sales - for now use 0 since we don't have sales tracking yet
     const totalSales = 0; // Will be replaced with actual sales tracking
@@ -724,7 +762,7 @@ export class DatabaseStorage implements IStorage {
         count: sql<number>`count(*)`
       })
       .from(reviews)
-      .where(eq(reviews.sellerId, sellerId));
+      .where(eq(reviews.sellerId, user.id));
 
     const rating = ratingData[0]?.avgRating || 0;
     const reviewCount = Number(ratingData[0]?.count) || 0;

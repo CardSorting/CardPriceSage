@@ -144,7 +144,18 @@ export default function SellerSettings() {
     };
   }, [watchedStoreName, user?.storeName]);
 
-  const onSubmit = (data: StoreNameFormData) => {
+  const onSubmit = async (data: StoreNameFormData) => {
+    // Prevent submission if mutation is already pending
+    if (updateStoreNameMutation.isPending) {
+      return;
+    }
+
+    // If the store name is the same as current, don't submit
+    if (data.storeName === user?.storeName) {
+      return;
+    }
+
+    // Check availability one more time before submitting
     if (availabilityStatus === 'taken') {
       toast({
         title: "Store Name Unavailable",
@@ -152,6 +163,24 @@ export default function SellerSettings() {
         variant: "destructive",
       });
       return;
+    }
+
+    // Do a final availability check to prevent race conditions
+    try {
+      const response = await apiRequest("GET", `/api/user/store-name/check?storeName=${encodeURIComponent(data.storeName)}`);
+      const availabilityCheck = await response.json();
+      
+      if (!availabilityCheck.available) {
+        toast({
+          title: "Store Name Unavailable",
+          description: "This store name was just taken by another user. Please choose a different one.",
+          variant: "destructive",
+        });
+        setAvailabilityStatus('taken');
+        return;
+      }
+    } catch (error) {
+      console.error("Final availability check failed:", error);
     }
 
     updateStoreNameMutation.mutate(data);

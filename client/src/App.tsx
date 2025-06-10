@@ -38,6 +38,7 @@ function Router() {
       <Route path="/" component={Home} />
       <Route path="/product/:slug" component={ProductDetails} />
       <Route path="/seller/:slug" component={SellerStore} />
+      <Route path="/store/:storeName" component={SellerStore} />
       <Route path="/game/:game" component={GameCollection} />
       
       {/* Protected routes - require authentication */}
