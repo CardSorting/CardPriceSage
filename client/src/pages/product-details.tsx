@@ -104,9 +104,7 @@ export default function ProductDetails() {
   // Parse product ID from slug or use direct ID for manage routes
   const productId = manageParams?.id || (() => {
     if (productParams?.slug) {
-      console.log('Debug: Product slug:', productParams.slug);
       const parsed = parseProductSlug(productParams.slug);
-      console.log('Debug: Parsed result:', parsed);
       return parsed?.id?.toString();
     }
     return null;
@@ -135,10 +133,7 @@ export default function ProductDetails() {
     refetchOnWindowFocus: false
   });
 
-  console.log('Debug: productId:', productId);
-  console.log('Debug: product data:', product);
-  console.log('Debug: isLoading:', isLoading);
-  console.log('Debug: error:', error);
+
 
   // Fetch reviews in parallel with product data
   const { data: reviewData, isLoading: reviewsLoading } = useQuery<ReviewData>({
@@ -337,7 +332,7 @@ export default function ProductDetails() {
     );
   }
 
-  if (error || !product) {
+  if (!isLoading && (error || !product)) {
     return (
       <div className="min-h-screen bg-gray-50 flex items-center justify-center">
         <div className="text-center">
