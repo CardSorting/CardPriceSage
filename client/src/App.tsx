@@ -9,10 +9,11 @@ import Home from "@/pages/home";
 import Scanner from "@/pages/scanner";
 import Collection from "@/pages/collection";
 import BuyerDashboard from "@/pages/buyer-dashboard";
+import Orders from "@/pages/orders";
 import SellerLayout from "@/pages/seller-layout";
 import ProductDetails from "@/pages/product-details";
 import SellerStore from "@/pages/seller-store";
-import GamesOverview from "@/pages/games-overview";
+
 import GameCollection from "@/pages/game-collection";
 import Cart from "@/pages/cart";
 import Checkout from "@/pages/checkout";
@@ -48,7 +49,7 @@ function Router() {
           <Route path="/collection" component={Collection} />
           <Route path="/cart" component={Cart} />
           <Route path="/checkout" component={Checkout} />
-          <Route path="/orders" component={BuyerDashboard} />
+          <Route path="/orders" component={Orders} />
           <Route path="/manage/product/:id" component={ProductDetails} />
           <Route path="/manage" component={SellerLayout} />
           <Route path="/manage/:section" component={SellerLayout} />

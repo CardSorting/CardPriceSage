@@ -16,6 +16,8 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Separator } from "@/components/ui/separator";
 import { Badge } from "@/components/ui/badge";
+import { Progress } from "@/components/ui/progress";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { 
   CreditCard, 
   MapPin, 
@@ -29,7 +31,16 @@ import {
   Clock,
   Star,
   Users,
-  Zap
+  Zap,
+  Gift,
+  Award,
+  Sparkles,
+  Heart,
+  ShieldCheck,
+  Globe,
+  TrendingUp,
+  CheckCircle2,
+  AlertCircle
 } from "lucide-react";
 
 const checkoutSchema = z.object({
