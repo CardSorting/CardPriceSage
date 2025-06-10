@@ -19,7 +19,8 @@ import {
   Grid3X3,
   List,
   ArrowRight,
-  DollarSign
+  DollarSign,
+  Store
 } from 'lucide-react';
 
 // Page Components
@@ -158,7 +159,7 @@ function SellerSidebar({
             <Button
               variant="ghost"
               className="w-full justify-start text-left font-normal text-green-600 hover:text-green-700 hover:bg-green-50 dark:text-green-400 dark:hover:text-green-300 dark:hover:bg-green-950/30"
-              onClick={() => handleNavigation('view-store')}
+              onClick={() => window.open(`/store/${user.storeName}`, '_blank')}
             >
               <div className="flex items-center space-x-3">
                 <Store className="h-4 w-4" />
