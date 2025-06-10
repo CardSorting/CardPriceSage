@@ -172,6 +172,19 @@ export default function GamesOverview() {
           </div>
         </div>
         <div className="flex items-center space-x-3">
+          {user?.storeName && (
+            <Link href={`/seller/${user.storeName}-${user.id}`}>
+              <Button
+                variant="default"
+                size="sm"
+                className="bg-green-600 hover:bg-green-700 text-white"
+              >
+                <Package className="h-4 w-4 mr-2" />
+                View My Store
+                <ArrowRight className="h-3 w-3 ml-1" />
+              </Button>
+            </Link>
+          )}
           <Button
             variant="outline"
             size="sm"

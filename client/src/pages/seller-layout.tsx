@@ -102,6 +102,7 @@ function SellerSidebar({
   activeSection,
   expandedSections,
   metrics,
+  user,
   onNavigate,
   onToggleSection
 }: {
@@ -109,6 +110,7 @@ function SellerSidebar({
   activeSection: string;
   expandedSections: Set<string>;
   metrics: any;
+  user: any;
   onNavigate: (sectionId: string) => void;
   onToggleSection: (sectionId: string) => void;
 }) {
@@ -127,18 +129,35 @@ function SellerSidebar({
       </div>
 
       <div className="flex-1 px-3 py-4 space-y-1 overflow-y-auto">
-        {/* Marketplace Navigation */}
-        <Link href="/">
-          <Button
-            variant="ghost"
-            className="w-full justify-start text-left font-normal mb-4 text-blue-600 hover:text-blue-700 hover:bg-blue-50 dark:text-blue-400 dark:hover:text-blue-300 dark:hover:bg-blue-950/30"
-          >
-            <div className="flex items-center space-x-3">
-              <ArrowRight className="h-4 w-4 rotate-180" />
-              <span>Back to Marketplace</span>
-            </div>
-          </Button>
-        </Link>
+        {/* Navigation Links */}
+        <div className="space-y-2 mb-4">
+          <Link href="/">
+            <Button
+              variant="ghost"
+              className="w-full justify-start text-left font-normal text-blue-600 hover:text-blue-700 hover:bg-blue-50 dark:text-blue-400 dark:hover:text-blue-300 dark:hover:bg-blue-950/30"
+            >
+              <div className="flex items-center space-x-3">
+                <ArrowRight className="h-4 w-4 rotate-180" />
+                <span>Back to Marketplace</span>
+              </div>
+            </Button>
+          </Link>
+          
+          {user?.storeName && (
+            <Link href={`/seller/${user.storeName}-${user.id}`}>
+              <Button
+                variant="ghost"
+                className="w-full justify-start text-left font-normal text-green-600 hover:text-green-700 hover:bg-green-50 dark:text-green-400 dark:hover:text-green-300 dark:hover:bg-green-950/30"
+              >
+                <div className="flex items-center space-x-3">
+                  <Package className="h-4 w-4" />
+                  <span>View My Store</span>
+                  <ArrowRight className="h-3 w-3 ml-auto" />
+                </div>
+              </Button>
+            </Link>
+          )}
+        </div>
         
         {navigationItems.map((section) => {
           const IconComponent = section.icon;
@@ -310,6 +329,7 @@ export default function SellerLayout() {
             activeSection={activeSection}
             expandedSections={expandedSections}
             metrics={metrics}
+            user={user}
             onNavigate={handleNavigation}
             onToggleSection={handleToggleSection}
           />
@@ -323,6 +343,7 @@ export default function SellerLayout() {
               activeSection={activeSection}
               expandedSections={expandedSections}
               metrics={metrics}
+              user={user}
               onNavigate={handleNavigation}
               onToggleSection={handleToggleSection}
             />
