@@ -5,6 +5,7 @@ interface User {
   email: string;
   firstName?: string;
   lastName?: string;
+  storeName?: string;
 }
 
 // Singleton promise to prevent concurrent auth requests

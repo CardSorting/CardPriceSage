@@ -27,6 +27,7 @@ import SellerOrders from './seller-orders-clean';
 import StripeOnboarding from './stripe-onboarding';
 import MerchantBalance from './merchant-balance-clean';
 import GamesOverview from './games-overview-clean';
+import SellerSettings from './seller-settings';
 
 interface NavItem {
   id: string;
@@ -219,13 +220,7 @@ function renderSectionContent(activeSection: string, userCards: UserCard[]) {
     case 'balance':
       return <MerchantBalance />;
     case 'settings':
-      return (
-        <div className="text-center py-12">
-          <Settings className="h-12 w-12 text-blue-600 mx-auto mb-4" />
-          <h3 className="text-lg font-medium text-gray-900 dark:text-gray-100 mb-2">Settings</h3>
-          <p className="text-gray-500 mb-4">Configure your seller preferences and account settings.</p>
-        </div>
-      );
+      return <SellerSettings />;
     default:
       return <GamesOverview />;
   }

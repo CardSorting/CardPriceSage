@@ -1,0 +1,329 @@
+import { useState, useEffect } from "react";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { z } from "zod";
+import { 
+  Settings, 
+  User, 
+  Store, 
+  Shield, 
+  Save,
+  CheckCircle,
+  XCircle,
+  Loader2,
+  Eye,
+  EyeOff,
+  AlertCircle,
+  Info
+} from "lucide-react";
+
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage, FormDescription } from "@/components/ui/form";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Badge } from "@/components/ui/badge";
+import { Separator } from "@/components/ui/separator";
+import { useToast } from "@/hooks/use-toast";
+import { useAuth } from "@/hooks/useAuth";
+import { apiRequest } from "@/lib/queryClient";
+
+const storeNameSchema = z.object({
+  storeName: z.string()
+    .min(3, "Store name must be at least 3 characters")
+    .max(30, "Store name must be less than 30 characters")
+    .regex(/^[a-zA-Z0-9_-]+$/, "Store name can only contain letters, numbers, hyphens, and underscores")
+    .refine((val) => val.trim() === val, "Store name cannot have leading or trailing spaces"),
+});
+
+type StoreNameFormData = z.infer<typeof storeNameSchema>;
+
+export default function SellerSettings() {
+  const [checkingAvailability, setCheckingAvailability] = useState(false);
+  const [availabilityStatus, setAvailabilityStatus] = useState<'available' | 'taken' | 'checking' | null>(null);
+  const [checkTimeout, setCheckTimeout] = useState<NodeJS.Timeout | null>(null);
+
+  const { user } = useAuth();
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
+
+  const form = useForm<StoreNameFormData>({
+    resolver: zodResolver(storeNameSchema),
+    defaultValues: {
+      storeName: user?.storeName || "",
+    },
+  });
+
+  const watchedStoreName = form.watch("storeName");
+
+  // Update store name mutation
+  const updateStoreNameMutation = useMutation({
+    mutationFn: async (data: StoreNameFormData) => {
+      const response = await apiRequest("PATCH", "/api/user/store-name", data);
+      return response.json();
+    },
+    onSuccess: (data) => {
+      toast({
+        title: "Store Name Updated",
+        description: "Your store name has been updated successfully.",
+      });
+      // Update the user data in the auth context
+      queryClient.invalidateQueries({ queryKey: ["/api/auth/user"] });
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Update Failed",
+        description: error.message || "Failed to update store name",
+        variant: "destructive",
+      });
+    },
+  });
+
+  // Check store name availability
+  const checkAvailability = async (storeName: string) => {
+    if (!storeName || storeName.length < 3 || storeName === user?.storeName) {
+      setAvailabilityStatus(null);
+      return;
+    }
+
+    setCheckingAvailability(true);
+    setAvailabilityStatus('checking');
+
+    try {
+      const response = await apiRequest("GET", `/api/user/store-name/check?storeName=${encodeURIComponent(storeName)}`);
+      const data = await response.json();
+      
+      setAvailabilityStatus(data.available ? 'available' : 'taken');
+    } catch (error) {
+      console.error("Error checking availability:", error);
+      setAvailabilityStatus(null);
+    } finally {
+      setCheckingAvailability(false);
+    }
+  };
+
+  // Debounced availability check
+  useEffect(() => {
+    if (checkTimeout) {
+      clearTimeout(checkTimeout);
+    }
+
+    if (watchedStoreName && watchedStoreName !== user?.storeName) {
+      const timeout = setTimeout(() => {
+        checkAvailability(watchedStoreName);
+      }, 500);
+      setCheckTimeout(timeout);
+    } else {
+      setAvailabilityStatus(null);
+    }
+
+    return () => {
+      if (checkTimeout) {
+        clearTimeout(checkTimeout);
+      }
+    };
+  }, [watchedStoreName, user?.storeName]);
+
+  const onSubmit = (data: StoreNameFormData) => {
+    if (availabilityStatus === 'taken') {
+      toast({
+        title: "Store Name Unavailable",
+        description: "Please choose a different store name.",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    updateStoreNameMutation.mutate(data);
+  };
+
+  const getAvailabilityIcon = () => {
+    switch (availabilityStatus) {
+      case 'checking':
+        return <Loader2 className="h-4 w-4 animate-spin text-gray-500" />;
+      case 'available':
+        return <CheckCircle className="h-4 w-4 text-green-500" />;
+      case 'taken':
+        return <XCircle className="h-4 w-4 text-red-500" />;
+      default:
+        return null;
+    }
+  };
+
+  const getAvailabilityMessage = () => {
+    switch (availabilityStatus) {
+      case 'checking':
+        return "Checking availability...";
+      case 'available':
+        return "Store name is available!";
+      case 'taken':
+        return "Store name is already taken";
+      default:
+        return null;
+    }
+  };
+
+  const isFormValid = form.formState.isValid && 
+    (availabilityStatus === 'available' || watchedStoreName === user?.storeName) &&
+    watchedStoreName !== user?.storeName;
+
+  return (
+    <div>
+      {/* Settings Header */}
+      <div className="mb-6 flex items-center justify-between">
+        <div className="flex items-center space-x-4">
+          <div className="flex items-center space-x-2">
+            <Settings className="h-5 w-5 text-blue-600" />
+            <span className="text-sm text-gray-600">Seller Settings</span>
+          </div>
+        </div>
+      </div>
+
+      {/* Settings Sections */}
+      <div className="space-y-6">
+        {/* Store Information */}
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center space-x-2">
+              <Store className="h-5 w-5" />
+              <span>Store Information</span>
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-6">
+            <Alert>
+              <Info className="h-4 w-4" />
+              <AlertDescription>
+                Your store name will be visible to customers and used in your store URL. Choose wisely as you can only change it once.
+              </AlertDescription>
+            </Alert>
+
+            <Form {...form}>
+              <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+                <FormField
+                  control={form.control}
+                  name="storeName"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Store Name</FormLabel>
+                      <FormControl>
+                        <div className="relative">
+                          <Input
+                            placeholder="Enter your store name"
+                            {...field}
+                            className="pr-10"
+                          />
+                          <div className="absolute inset-y-0 right-0 flex items-center pr-3">
+                            {getAvailabilityIcon()}
+                          </div>
+                        </div>
+                      </FormControl>
+                      <FormDescription>
+                        3-30 characters. Letters, numbers, hyphens, and underscores only.
+                      </FormDescription>
+                      {availabilityStatus && (
+                        <div className={`text-sm ${
+                          availabilityStatus === 'available' ? 'text-green-600' :
+                          availabilityStatus === 'taken' ? 'text-red-600' :
+                          'text-gray-600'
+                        }`}>
+                          {getAvailabilityMessage()}
+                        </div>
+                      )}
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+
+                {user?.storeName && (
+                  <div className="p-3 bg-gray-50 rounded-lg">
+                    <div className="flex items-center justify-between text-sm">
+                      <span className="text-gray-600">Current store name:</span>
+                      <Badge variant="secondary">{user.storeName}</Badge>
+                    </div>
+                  </div>
+                )}
+
+                <Button
+                  type="submit"
+                  disabled={!isFormValid || updateStoreNameMutation.isPending}
+                  className="w-full sm:w-auto"
+                >
+                  {updateStoreNameMutation.isPending ? (
+                    <>
+                      <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                      Updating...
+                    </>
+                  ) : (
+                    <>
+                      <Save className="h-4 w-4 mr-2" />
+                      Update Store Name
+                    </>
+                  )}
+                </Button>
+              </form>
+            </Form>
+          </CardContent>
+        </Card>
+
+        {/* Account Information */}
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center space-x-2">
+              <User className="h-5 w-5" />
+              <span>Account Information</span>
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <div className="grid gap-4 md:grid-cols-2">
+              <div>
+                <Label className="text-sm font-medium text-gray-600">Email</Label>
+                <div className="mt-1 p-3 bg-gray-50 rounded-lg">
+                  <span className="text-sm">{user?.email || "Not provided"}</span>
+                </div>
+              </div>
+              
+              <div>
+                <Label className="text-sm font-medium text-gray-600">User ID</Label>
+                <div className="mt-1 p-3 bg-gray-50 rounded-lg">
+                  <span className="text-sm font-mono">{user?.id}</span>
+                </div>
+              </div>
+            </div>
+
+            <div>
+              <Label className="text-sm font-medium text-gray-600">Name</Label>
+              <div className="mt-1 p-3 bg-gray-50 rounded-lg">
+                <span className="text-sm">
+                  {user?.firstName || user?.lastName 
+                    ? `${user?.firstName || ""} ${user?.lastName || ""}`.trim()
+                    : "Not provided"
+                  }
+                </span>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Security Information */}
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center space-x-2">
+              <Shield className="h-5 w-5" />
+              <span>Security</span>
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <Alert>
+              <Shield className="h-4 w-4" />
+              <AlertDescription>
+                Your account is secured through Replit's authentication system. All sensitive operations require re-authentication.
+              </AlertDescription>
+            </Alert>
+          </CardContent>
+        </Card>
+      </div>
+    </div>
+  );
+}

@@ -1417,6 +1417,57 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Store name management endpoints
+  app.get("/api/user/store-name/check", isAuthenticated, async (req: any, res) => {
+    try {
+      const { storeName } = req.query;
+      const userId = req.user.claims.sub;
+      
+      if (!storeName || typeof storeName !== 'string') {
+        return res.status(400).json({ error: "Store name is required" });
+      }
+
+      const isAvailable = await storage.checkStoreNameAvailability(storeName, userId);
+      res.json({ available: isAvailable });
+    } catch (error: any) {
+      console.error("Check store name error:", error);
+      res.status(500).json({ error: "Failed to check store name availability" });
+    }
+  });
+
+  app.patch("/api/user/store-name", isAuthenticated, async (req: any, res) => {
+    try {
+      const { storeName } = req.body;
+      const userId = req.user.claims.sub;
+      
+      if (!storeName || typeof storeName !== 'string') {
+        return res.status(400).json({ error: "Store name is required" });
+      }
+
+      // Validate store name format
+      const storeNameRegex = /^[a-zA-Z0-9_-]{3,30}$/;
+      if (!storeNameRegex.test(storeName)) {
+        return res.status(400).json({ 
+          error: "Store name must be 3-30 characters and contain only letters, numbers, hyphens, and underscores" 
+        });
+      }
+
+      const updatedUser = await storage.updateUserStoreName(userId, storeName);
+      res.json({
+        success: true,
+        user: updatedUser,
+        message: "Store name updated successfully"
+      });
+    } catch (error: any) {
+      console.error("Update store name error:", error);
+      if (error.message === "Store name is already taken") {
+        res.status(409).json({ error: error.message });
+      } else {
+        res.status(500).json({ error: "Failed to update store name" });
+      }
+    }
+  });
+
   const server = createServer(app);
   return server;
 }
