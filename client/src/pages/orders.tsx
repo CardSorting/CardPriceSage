@@ -1,5 +1,6 @@
 import { useState, useEffect, useMemo } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useLocation } from "wouter";
 import { useAuth } from "@/hooks/useAuth";
 import { useToast } from "@/hooks/use-toast";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
@@ -36,6 +37,7 @@ import {
   Download,
   RefreshCw,
   ArrowUpDown,
+  ArrowLeft,
   MoreHorizontal,
   ExternalLink,
   Copy,
@@ -154,6 +156,7 @@ export default function OrdersPage() {
   const { isAuthenticated, isLoading, user } = useAuth();
   const { toast } = useToast();
   const queryClient = useQueryClient();
+  const [, setLocation] = useLocation();
   const [statusFilter, setStatusFilter] = useState<string>("all");
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedOrder, setSelectedOrder] = useState<Purchase | null>(null);
@@ -357,6 +360,15 @@ export default function OrdersPage() {
               </div>
               
               <div className="flex items-center gap-3">
+                <Button 
+                  variant="outline" 
+                  size="sm" 
+                  onClick={() => setLocation("/")}
+                  className="bg-white/50 dark:bg-slate-800/50 border-white/20 dark:border-slate-700/50 backdrop-blur-sm"
+                >
+                  <ArrowLeft className="h-4 w-4 mr-2" />
+                  Back to Marketplace
+                </Button>
                 <Button 
                   variant="outline" 
                   size="sm" 
