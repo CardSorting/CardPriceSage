@@ -615,6 +615,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         createdAt: (productData as any).created_at,
         sellerName: `${(productData as any).first_name || ''} ${(productData as any).last_name || ''}`.trim() || 'Unknown Seller',
         sellerId: (productData as any).seller_id,
+        sellerStoreName: (productData as any).store_name,
         rating: Number((productData as any).avg_rating) || 0,
         reviewCount: Number((productData as any).review_count) || 0
       });

@@ -39,6 +39,7 @@ export class QueryOptimizer {
           uc.*,
           u.first_name,
           u.last_name,
+          u.store_name,
           u.id as seller_id
         FROM user_cards uc
         LEFT JOIN users u ON uc.user_id = u.id
@@ -131,8 +132,7 @@ export class QueryOptimizer {
 
     const startTime = Date.now();
     
-    const placeholders = cardIds.map(() => '?').join(',');
-    const result = await db.execute(sql.raw(`
+    const result = await db.execute(sql`
       SELECT 
         uc.*,
         u.first_name,
@@ -142,9 +142,9 @@ export class QueryOptimizer {
       FROM user_cards uc
       LEFT JOIN users u ON uc.user_id = u.id
       LEFT JOIN reviews r ON r.card_id = uc.id
-      WHERE uc.id IN (${placeholders})
+      WHERE uc.id = ANY(${cardIds})
       GROUP BY uc.id, u.first_name, u.last_name
-    `, cardIds));
+    `);
 
     const endTime = Date.now();
     this.trackQueryPerformance('getCardsBatch', endTime - startTime);

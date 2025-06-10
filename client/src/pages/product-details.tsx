@@ -66,6 +66,7 @@ interface ProductDetailsData {
   cardImage?: string;
   sellerName: string;
   sellerId: string;
+  sellerStoreName?: string;
   createdAt: string;
   originalImage?: string;
 }
@@ -931,7 +932,7 @@ export default function ProductDetails() {
                       </div>
                     </div>
                   </div>
-                  <Link href={`/seller/${product.sellerId}`}>
+                  <Link href={product.sellerStoreName ? `/store/${product.sellerStoreName}` : `/seller/${product.sellerId}`}>
                     <Button variant="outline" className="rounded-xl hover:bg-gray-50 transition-colors">
                       <Store className="h-4 w-4 mr-2" />
                       View Store
