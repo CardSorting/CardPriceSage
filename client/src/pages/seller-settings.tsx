@@ -56,6 +56,13 @@ export default function SellerSettings() {
     },
   });
 
+  // Update form when user data changes
+  useEffect(() => {
+    if (user?.storeName) {
+      form.reset({ storeName: user.storeName });
+    }
+  }, [user?.storeName, form]);
+
   const watchedStoreName = form.watch("storeName");
 
   // Update store name mutation
@@ -69,13 +76,12 @@ export default function SellerSettings() {
         title: "Store Name Updated",
         description: "Your store name has been updated successfully.",
       });
-      // Force refresh the user data
+      // Force refresh the user data across all components
       queryClient.invalidateQueries({ queryKey: ["/api/auth/user"] });
-      queryClient.refetchQueries({ queryKey: ["/api/auth/user"] });
-      // Reset form to the updated value from server response
-      if (data.user && data.user.storeName) {
-        form.reset({ storeName: data.user.storeName });
-      }
+      // Wait a moment then refetch to ensure sidebar updates
+      setTimeout(() => {
+        queryClient.refetchQueries({ queryKey: ["/api/auth/user"] });
+      }, 100);
       setAvailabilityStatus(null);
     },
     onError: (error: any) => {
@@ -89,7 +95,13 @@ export default function SellerSettings() {
 
   // Check store name availability
   const checkAvailability = async (storeName: string) => {
-    if (!storeName || storeName.length < 3 || storeName === user?.storeName) {
+    if (!storeName || storeName.length < 3) {
+      setAvailabilityStatus(null);
+      return;
+    }
+
+    // If the store name is the same as current user's store name, don't check
+    if (storeName === user?.storeName) {
       setAvailabilityStatus(null);
       return;
     }
@@ -172,7 +184,7 @@ export default function SellerSettings() {
   };
 
   const isFormValid = form.formState.isValid && 
-    (availabilityStatus === 'available' || watchedStoreName === user?.storeName) &&
+    (availabilityStatus === 'available' || (!availabilityStatus && watchedStoreName && watchedStoreName.length >= 3)) &&
     watchedStoreName !== user?.storeName;
 
   return (
