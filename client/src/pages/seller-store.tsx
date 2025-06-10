@@ -23,7 +23,6 @@ import {
   TrendingUp,
   Clock,
   Award,
-  MessageCircle,
   Share2,
   MoreHorizontal,
   CheckCircle,
@@ -92,7 +91,6 @@ export default function SellerStore() {
 
   const [priceRange, setPriceRange] = useState('all');
   const [selectedCategory, setSelectedCategory] = useState('all');
-  const [isFollowing, setIsFollowing] = useState(false);
 
   const { isAuthenticated } = useAuth();
   const { toast } = useToast();
@@ -323,20 +321,7 @@ export default function SellerStore() {
               </div>
             </div>
           </div>
-          <div className="flex space-x-2">
-            <Button variant="outline" size="sm" className="flex-1">
-              <MessageCircle className="w-4 h-4 mr-2" />
-              Contact
-            </Button>
-            <Button 
-              variant={isFollowing ? "default" : "outline"}
-              size="sm"
-              className="flex-1"
-              onClick={() => setIsFollowing(!isFollowing)}
-            >
-              {isFollowing ? 'Following' : 'Follow'}
-            </Button>
-          </div>
+
         </div>
 
         {/* Desktop Seller Profile */}
@@ -362,20 +347,7 @@ export default function SellerStore() {
                 </div>
               </div>
 
-              <div className="flex items-center space-x-3">
-                <Button variant="outline" size="sm" className="rounded-lg">
-                  <MessageCircle className="w-4 h-4 mr-2" />
-                  Contact
-                </Button>
-                <Button 
-                  variant={isFollowing ? "default" : "outline"}
-                  size="sm"
-                  className="rounded-lg"
-                  onClick={() => setIsFollowing(!isFollowing)}
-                >
-                  {isFollowing ? 'Following' : 'Follow'}
-                </Button>
-              </div>
+
             </div>
           </div>
         </div>
