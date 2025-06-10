@@ -74,7 +74,22 @@ export default function SellerSettings() {
     onSuccess: (data) => {
       toast({
         title: "Store Name Updated",
-        description: "Your store name has been updated successfully.",
+        description: (
+          <div className="space-y-2">
+            <p>Your store name has been updated successfully.</p>
+            <div className="flex items-center space-x-2">
+              <span className="text-sm">Visit your store at:</span>
+              <a 
+                href={`/store/${data.user.storeName}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-blue-600 hover:text-blue-800 underline text-sm"
+              >
+                /store/{data.user.storeName}
+              </a>
+            </div>
+          </div>
+        ),
       });
       // Force refresh the user data across all components
       queryClient.invalidateQueries({ queryKey: ["/api/auth/user"] });
@@ -284,10 +299,28 @@ export default function SellerSettings() {
                 />
 
                 {user?.storeName && (
-                  <div className="p-3 bg-gray-50 rounded-lg">
-                    <div className="flex items-center justify-between text-sm">
-                      <span className="text-gray-600">Current store name:</span>
-                      <Badge variant="secondary">{user.storeName}</Badge>
+                  <div className="p-4 bg-gradient-to-r from-blue-50 to-indigo-50 rounded-lg border border-blue-200">
+                    <div className="space-y-3">
+                      <div className="flex items-center justify-between text-sm">
+                        <span className="text-gray-700 font-medium">Current store name:</span>
+                        <Badge variant="secondary" className="bg-blue-100 text-blue-800">
+                          {user.storeName}
+                        </Badge>
+                      </div>
+                      <div className="flex items-center justify-between">
+                        <div className="text-sm text-gray-600">
+                          Store URL: <span className="font-mono text-blue-600">/store/{user.storeName}</span>
+                        </div>
+                        <a 
+                          href={`/store/${user.storeName}`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center space-x-1 text-blue-600 hover:text-blue-800 text-sm"
+                        >
+                          <Eye className="h-4 w-4" />
+                          <span>Visit Store</span>
+                        </a>
+                      </div>
                     </div>
                   </div>
                 )}

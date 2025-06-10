@@ -68,16 +68,19 @@ interface SellerCard {
 }
 
 export default function SellerStore() {
-  const [, params] = useRoute('/seller/:slug');
+  const [, sellerParams] = useRoute('/seller/:slug');
+  const [, storeParams] = useRoute('/store/:storeName');
   
-  // Parse seller ID from slug
+  // Determine if we're using seller ID or store name routing
+  const isStoreRoute = !!storeParams?.storeName;
   const sellerId = (() => {
-    if (params?.slug) {
-      const parsed = parseSellerSlug(params.slug);
+    if (sellerParams?.slug) {
+      const parsed = parseSellerSlug(sellerParams.slug);
       return parsed?.id;
     }
     return null;
   })();
+  const storeName = storeParams?.storeName;
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
   const [searchQuery, setSearchQuery] = useState('');
   const [sortBy, setSortBy] = useState('newest');
@@ -130,13 +133,13 @@ export default function SellerStore() {
   const { data: user } = useQuery({ queryKey: ['/api/auth/user'] });
 
   const { data: seller, isLoading: sellerLoading } = useQuery<SellerData>({
-    queryKey: [`/api/sellers/${sellerId}`],
-    enabled: !!sellerId
+    queryKey: isStoreRoute ? [`/api/store/${storeName}`] : [`/api/sellers/${sellerId}`],
+    enabled: !!(isStoreRoute ? storeName : sellerId)
   });
 
   const { data: sellerCards = [], isLoading: cardsLoading } = useQuery<SellerCard[]>({
-    queryKey: [`/api/sellers/${sellerId}/cards`],
-    enabled: !!sellerId
+    queryKey: isStoreRoute ? [`/api/store/${storeName}/cards`] : [`/api/sellers/${sellerId}/cards`],
+    enabled: !!(isStoreRoute ? storeName : sellerId)
   });
 
   if (sellerLoading) {

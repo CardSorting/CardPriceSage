@@ -564,6 +564,41 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Store info endpoint (by store name)
+  app.get("/api/store/:storeName", async (req, res) => {
+    try {
+      const storeName = req.params.storeName;
+      const sellerInfo = await storage.getSellerInfoByStoreName(storeName);
+      
+      if (!sellerInfo) {
+        return res.status(404).json({ error: "Store not found" });
+      }
+      
+      res.json(sellerInfo);
+    } catch (error: any) {
+      console.error("Store info error:", error);
+      res.status(500).json({ error: "Failed to fetch store info" });
+    }
+  });
+
+  // Store cards endpoint (by store name)
+  app.get("/api/store/:storeName/cards", async (req, res) => {
+    try {
+      const storeName = req.params.storeName;
+      const sellerInfo = await storage.getSellerInfoByStoreName(storeName);
+      
+      if (!sellerInfo) {
+        return res.status(404).json({ error: "Store not found" });
+      }
+      
+      const cards = await storage.getSellerCards(sellerInfo.user.id);
+      res.json(cards);
+    } catch (error: any) {
+      console.error("Store cards error:", error);
+      res.status(500).json({ error: "Failed to fetch store cards" });
+    }
+  });
+
 
 
   // Get buyer's orders
