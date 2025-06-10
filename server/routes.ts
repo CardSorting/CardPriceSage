@@ -392,6 +392,81 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Alternative image endpoint for compatibility
+  app.get("/api/images/card/:id", async (req, res) => {
+    const startTime = Date.now();
+    try {
+      const cardId = parseInt(req.params.id);
+      const cacheKey = `card_image:${cardId}`;
+      
+      // Set aggressive cache headers for images
+      res.set({
+        'Cache-Control': 'public, max-age=31536000, immutable',
+        'ETag': `"card-image-${cardId}"`,
+        'Vary': 'Accept-Encoding',
+      });
+
+      // Check production cache first
+      const { ProductionCache } = await import('./infrastructure/ProductionCache');
+      const cache = ProductionCache.getInstance();
+      
+      let cachedImage = await cache.get(cacheKey);
+      
+      if (cachedImage) {
+        // Cache hit - serve from cache
+        const imageBuffer = Buffer.from(cachedImage.data, 'base64');
+        res.set({
+          'Content-Type': cachedImage.mimeType || 'image/jpeg',
+          'Content-Length': imageBuffer.length,
+        });
+        
+        const responseTime = Date.now() - startTime;
+        console.log(`⚡ FAST IMAGE: GET /api/images/card/${cardId} 200 in ${responseTime}ms (cached)`);
+        return res.send(imageBuffer);
+      }
+
+      // Cache miss - retrieve from database
+      const imageData = await storage.getCardImage(cardId);
+      
+      if (!imageData) {
+        return res.status(404).json({ error: "Image not found" });
+      }
+
+      let base64Data;
+      let mimeType = 'image/jpeg';
+
+      // Check if it's a data URL format
+      if (imageData.startsWith('data:')) {
+        const [header, data] = imageData.split(',');
+        mimeType = header.match(/data:([^;]+)/)?.[1] || 'image/jpeg';
+        base64Data = data;
+      } else {
+        // Raw base64 data
+        base64Data = imageData;
+      }
+      
+      // Cache the image data for 30 minutes
+      await cache.set(cacheKey, {
+        data: base64Data,
+        mimeType: mimeType
+      }, 1800);
+      
+      // Convert base64 to buffer and serve
+      const imageBuffer = Buffer.from(base64Data, 'base64');
+      res.set({
+        'Content-Type': mimeType,
+        'Content-Length': imageBuffer.length,
+      });
+      
+      const responseTime = Date.now() - startTime;
+      console.log(`🖼️  IMAGE: GET /api/images/card/${cardId} 200 in ${responseTime}ms (database)`);
+      res.send(imageBuffer);
+    } catch (error: any) {
+      console.error("Image serving error:", error);
+      res.status(500).json({ error: "Failed to serve image" });
+    }
+  });
+
   // Ultra-fast card image endpoint with production cache
   app.get("/api/cards/:id/image", async (req, res) => {
     const startTime = Date.now();
