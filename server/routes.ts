@@ -1479,6 +1479,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ error: "Store name is required" });
       }
 
+      // Check if user already has a store name set
+      const currentUser = await storage.getUser(userId);
+      if (currentUser?.storeName) {
+        return res.status(400).json({ 
+          error: "Store name has already been set and cannot be changed" 
+        });
+      }
+
       // Validate store name format
       const storeNameRegex = /^[a-zA-Z0-9_-]{3,30}$/;
       if (!storeNameRegex.test(storeName)) {
@@ -1491,14 +1499,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.json({
         success: true,
         user: updatedUser,
-        message: "Store name updated successfully"
+        message: "Store name set successfully"
       });
     } catch (error: any) {
       console.error("Update store name error:", error);
       if (error.message === "Store name is already taken") {
         res.status(409).json({ error: error.message });
       } else {
-        res.status(500).json({ error: "Failed to update store name" });
+        res.status(500).json({ error: "Failed to set store name" });
       }
     }
   });

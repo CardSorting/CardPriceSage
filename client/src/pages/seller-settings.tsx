@@ -257,93 +257,113 @@ export default function SellerSettings() {
             <Alert>
               <Info className="h-4 w-4" />
               <AlertDescription>
-                Your store name will be visible to customers and used in your store URL. Choose wisely as you can only change it once.
+                {user?.storeName 
+                  ? "Your store name has been set and cannot be changed. This ensures customers can always find your store at the same URL."
+                  : "Your store name will be visible to customers and used in your store URL. Choose wisely as you can only set it once."
+                }
               </AlertDescription>
             </Alert>
 
-            <Form {...form}>
-              <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
-                <FormField
-                  control={form.control}
-                  name="storeName"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Store Name</FormLabel>
-                      <FormControl>
-                        <div className="relative">
-                          <Input
-                            placeholder="Enter your store name"
-                            {...field}
-                            className="pr-10"
-                          />
-                          <div className="absolute inset-y-0 right-0 flex items-center pr-3">
-                            {getAvailabilityIcon()}
-                          </div>
-                        </div>
-                      </FormControl>
-                      <FormDescription>
-                        3-30 characters. Letters, numbers, hyphens, and underscores only.
-                      </FormDescription>
-                      {availabilityStatus && (
-                        <div className={`text-sm ${
-                          availabilityStatus === 'available' ? 'text-green-600' :
-                          availabilityStatus === 'taken' ? 'text-red-600' :
-                          'text-gray-600'
-                        }`}>
-                          {getAvailabilityMessage()}
-                        </div>
-                      )}
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-
-                {user?.storeName && (
-                  <div className="p-4 bg-gradient-to-r from-blue-50 to-indigo-50 rounded-lg border border-blue-200">
-                    <div className="space-y-3">
-                      <div className="flex items-center justify-between text-sm">
-                        <span className="text-gray-700 font-medium">Current store name:</span>
-                        <Badge variant="secondary" className="bg-blue-100 text-blue-800">
-                          {user.storeName}
-                        </Badge>
+            {user?.storeName ? (
+              // Show read-only store information when store name is already set
+              <div className="space-y-4">
+                <div className="p-6 bg-gradient-to-r from-green-50 to-emerald-50 rounded-lg border border-green-200">
+                  <div className="space-y-4">
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <h3 className="text-lg font-semibold text-green-900">Store Name Set</h3>
+                        <p className="text-sm text-green-700">Your store is ready for customers</p>
                       </div>
-                      <div className="flex items-center justify-between">
-                        <div className="text-sm text-gray-600">
-                          Store URL: <span className="font-mono text-blue-600">/store/{user.storeName}</span>
-                        </div>
-                        <a 
-                          href={`/store/${user.storeName}`}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="inline-flex items-center space-x-1 text-blue-600 hover:text-blue-800 text-sm"
-                        >
-                          <Eye className="h-4 w-4" />
-                          <span>Visit Store</span>
-                        </a>
+                      <CheckCircle className="h-8 w-8 text-green-600" />
+                    </div>
+                    
+                    <div className="flex items-center justify-between p-3 bg-white rounded-lg border border-green-200">
+                      <div className="space-y-1">
+                        <div className="text-sm text-gray-600">Store Name</div>
+                        <div className="font-mono text-lg font-semibold text-gray-900">{user.storeName}</div>
                       </div>
+                      <Badge variant="secondary" className="bg-green-100 text-green-800">
+                        Active
+                      </Badge>
+                    </div>
+                    
+                    <div className="flex items-center justify-between p-3 bg-white rounded-lg border border-green-200">
+                      <div className="space-y-1">
+                        <div className="text-sm text-gray-600">Store URL</div>
+                        <div className="font-mono text-blue-600">/store/{user.storeName}</div>
+                      </div>
+                      <a 
+                        href={`/store/${user.storeName}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center space-x-2 px-3 py-1.5 bg-blue-600 text-white rounded-md hover:bg-blue-700 transition-colors text-sm"
+                      >
+                        <Eye className="h-4 w-4" />
+                        <span>Visit Store</span>
+                      </a>
                     </div>
                   </div>
-                )}
+                </div>
+              </div>
+            ) : (
+              // Show editable form for users who haven't set their store name
+              <Form {...form}>
+                <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+                  <FormField
+                    control={form.control}
+                    name="storeName"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Store Name</FormLabel>
+                        <FormControl>
+                          <div className="relative">
+                            <Input
+                              placeholder="Enter your store name"
+                              {...field}
+                              className="pr-10"
+                            />
+                            <div className="absolute inset-y-0 right-0 flex items-center pr-3">
+                              {getAvailabilityIcon()}
+                            </div>
+                          </div>
+                        </FormControl>
+                        <FormDescription>
+                          3-30 characters. Letters, numbers, hyphens, and underscores only.
+                        </FormDescription>
+                        {availabilityStatus && (
+                          <div className={`text-sm ${
+                            availabilityStatus === 'available' ? 'text-green-600' :
+                            availabilityStatus === 'taken' ? 'text-red-600' :
+                            'text-gray-600'
+                          }`}>
+                            {getAvailabilityMessage()}
+                          </div>
+                        )}
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
 
-                <Button
-                  type="submit"
-                  disabled={!isFormValid || updateStoreNameMutation.isPending}
-                  className="w-full sm:w-auto"
-                >
-                  {updateStoreNameMutation.isPending ? (
-                    <>
-                      <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                      Updating...
-                    </>
-                  ) : (
-                    <>
-                      <Save className="h-4 w-4 mr-2" />
-                      Update Store Name
-                    </>
-                  )}
-                </Button>
-              </form>
-            </Form>
+                  <Button
+                    type="submit"
+                    disabled={!isFormValid || updateStoreNameMutation.isPending}
+                    className="w-full sm:w-auto"
+                  >
+                    {updateStoreNameMutation.isPending ? (
+                      <>
+                        <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                        Setting Store Name...
+                      </>
+                    ) : (
+                      <>
+                        <Save className="h-4 w-4 mr-2" />
+                        Set Store Name
+                      </>
+                    )}
+                  </Button>
+                </form>
+              </Form>
+            )}
           </CardContent>
         </Card>
 
