@@ -230,10 +230,42 @@ export default function SellerStore() {
 
   return (
     <div className="min-h-screen bg-gray-50">
-      {/* Header - Consistent with Marketplace */}
+      {/* Header - Mobile Responsive */}
       <div className="bg-white border-b border-gray-200">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex items-center justify-between h-16">
+          {/* Mobile Header */}
+          <div className="lg:hidden">
+            <div className="flex items-center justify-between h-16">
+              <div className="flex items-center space-x-2">
+                <Link href="/">
+                  <Button variant="ghost" size="sm" className="p-2">
+                    <ArrowLeft className="h-5 w-5" />
+                  </Button>
+                </Link>
+                <div>
+                  <h1 className="text-lg font-bold text-gray-900">{getDisplayName()}</h1>
+                  <p className="text-sm text-gray-500">{seller.totalCards} items • {seller.totalSales} sold</p>
+                </div>
+              </div>
+              <Button variant="outline" size="sm">
+                <Package className="h-4 w-4" />
+              </Button>
+            </div>
+            <div className="pb-4">
+              <div className="relative">
+                <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
+                <Input
+                  placeholder="Search this store..."
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  className="pl-10 w-full"
+                />
+              </div>
+            </div>
+          </div>
+          
+          {/* Desktop Header */}
+          <div className="hidden lg:flex items-center justify-between h-16">
             <div className="flex items-center space-x-4">
               <Link href="/">
                 <h1 className="text-2xl font-bold text-gray-900">PlayMoreTCG Marketplace</h1>
@@ -262,7 +294,7 @@ export default function SellerStore() {
 
 
 
-      <div className="max-w-7xl mx-auto px-4 lg:px-8 py-6 lg:py-12">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 lg:py-12">
         {/* Desktop Back Button */}
         <div className="hidden lg:block mb-6">
           <Link href="/">
@@ -273,22 +305,56 @@ export default function SellerStore() {
           </Link>
         </div>
 
-        {/* Minimalist Desktop Seller Profile */}
-        <div className="hidden lg:block bg-white dark:bg-gray-900 border-b border-gray-100 dark:border-gray-800 mb-8">
+        {/* Mobile Seller Profile */}
+        <div className="lg:hidden bg-white rounded-lg border mb-6 p-4">
+          <div className="flex items-center space-x-4 mb-4">
+            <div className="w-16 h-16 bg-gray-100 rounded-xl flex items-center justify-center">
+              <span className="text-xl font-medium text-gray-700">
+                {getDisplayName().charAt(0).toUpperCase()}
+              </span>
+            </div>
+            <div className="flex-1">
+              <h2 className="text-xl font-semibold text-gray-900 mb-1">
+                {getDisplayName()}
+              </h2>
+              <div className="text-sm text-gray-500 space-y-1">
+                <div>{seller.totalCards || 0} items • {seller.totalSales || 0} sold</div>
+                <div>{seller.reviewCount > 0 ? `${positiveRating}% positive` : 'New seller'}</div>
+              </div>
+            </div>
+          </div>
+          <div className="flex space-x-2">
+            <Button variant="outline" size="sm" className="flex-1">
+              <MessageCircle className="w-4 h-4 mr-2" />
+              Contact
+            </Button>
+            <Button 
+              variant={isFollowing ? "default" : "outline"}
+              size="sm"
+              className="flex-1"
+              onClick={() => setIsFollowing(!isFollowing)}
+            >
+              {isFollowing ? 'Following' : 'Follow'}
+            </Button>
+          </div>
+        </div>
+
+        {/* Desktop Seller Profile */}
+        <div className="hidden lg:block bg-white border-b border-gray-100 mb-8">
           <div className="px-8 py-12">
             <div className="flex items-center justify-between">
               <div className="flex items-center space-x-6">
-                <div className="w-20 h-20 bg-gray-100 dark:bg-gray-800 rounded-2xl flex items-center justify-center">
-                  <span className="text-2xl font-medium text-gray-700 dark:text-gray-300">
+                <div className="w-20 h-20 bg-gray-100 rounded-2xl flex items-center justify-center">
+                  <span className="text-2xl font-medium text-gray-700">
                     {getDisplayName().charAt(0).toUpperCase()}
                   </span>
                 </div>
                 
                 <div>
-                  <h1 className="text-3xl font-semibold text-gray-900 dark:text-white mb-2">
+                  <h1 className="text-3xl font-semibold text-gray-900 mb-2">
                     {getDisplayName()}
                   </h1>
-                  <div className="flex items-center space-x-6 text-sm text-gray-500 dark:text-gray-400">
+                  <div className="flex items-center space-x-6 text-sm text-gray-500">
                     <span>{seller.totalCards || 0} items</span>
                     <span>{seller.totalSales || 0} sold</span>
                     <span>{seller.reviewCount > 0 ? `${positiveRating}% positive` : 'New seller'}</span>
@@ -297,7 +363,7 @@ export default function SellerStore() {
               </div>
 
               <div className="flex items-center space-x-3">
-                <Button variant="outline" size="sm" className="rounded-lg border-gray-200 dark:border-gray-700">
+                <Button variant="outline" size="sm" className="rounded-lg">
                   <MessageCircle className="w-4 h-4 mr-2" />
                   Contact
                 </Button>
@@ -433,6 +499,109 @@ export default function SellerStore() {
               {viewMode === 'grid' ? <List className="h-5 w-5" /> : <Grid3X3 className="h-5 w-5" />}
             </Button>
           </div>
+        </div>
+
+        {/* Mobile Cards Section */}
+        <div className="lg:hidden">
+          {cardsLoading ? (
+            <div className="text-center py-12">
+              <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600 mx-auto"></div>
+              <p className="text-gray-600 mt-4">Loading cards...</p>
+            </div>
+          ) : filteredCards.length > 0 ? (
+            <>
+              <div className="flex items-center justify-between mb-4 px-1">
+                <p className="text-sm text-gray-600">
+                  {filteredCards.length} items
+                  {searchQuery && ` for "${searchQuery}"`}
+                </p>
+                {(searchQuery || filterGame !== 'all' || priceRange !== 'all' || selectedCategory !== 'all') && (
+                  <Button 
+                    variant="ghost" 
+                    size="sm"
+                    onClick={clearAllFilters}
+                  >
+                    Clear
+                  </Button>
+                )}
+              </div>
+
+              <div className={`grid gap-4 ${
+                viewMode === 'grid' 
+                  ? 'grid-cols-2' 
+                  : 'grid-cols-1'
+              }`}>
+                {filteredCards.map((card) => {
+                  const productSlug = createProductSlug(card.cardName, card.setName, card.game, card.id);
+                  return (
+                    <Link key={card.id} href={`/product/${productSlug}`}>
+                      <Card className={`group hover:shadow-lg transition-all duration-200 cursor-pointer ${
+                        viewMode === 'list' ? 'flex overflow-hidden' : 'h-full flex flex-col'
+                      }`}>
+                        <div className={`${viewMode === 'list' ? 'w-24 h-24 flex-shrink-0' : 'aspect-[3/4]'} bg-gray-100 rounded-lg overflow-hidden relative`}>
+                          {card.cardImage ? (
+                            <img
+                              src={`/api/images/card/${card.id}`}
+                              alt={card.cardName}
+                              className="w-full h-full object-cover"
+                              onError={(e) => {
+                                e.currentTarget.style.display = 'none';
+                                e.currentTarget.nextElementSibling?.classList.remove('hidden');
+                              }}
+                            />
+                          ) : null}
+                          <div className={`w-full h-full flex items-center justify-center bg-gradient-to-br from-gray-100 to-gray-200 ${card.cardImage ? 'hidden' : ''}`}>
+                            <Package className="h-6 w-6 text-gray-400" />
+                          </div>
+                        </div>
+                        
+                        <CardContent className={`${viewMode === 'list' ? 'flex-1 p-3' : 'p-3 flex-1'}`}>
+                          <h3 className={`font-semibold text-gray-900 group-hover:text-blue-600 transition-colors ${
+                            viewMode === 'list' ? 'text-sm mb-1' : 'text-sm mb-2 line-clamp-2'
+                          }`}>
+                            {card.cardName}
+                          </h3>
+                          
+                          <div className="flex items-center justify-between">
+                            <Badge variant="outline" className="text-xs">
+                              {card.game}
+                            </Badge>
+                            
+                            <div className="text-right">
+                              <div className="text-lg font-bold text-green-600">
+                                ${((card.salePrice || card.estimatedValue) / 100).toFixed(2)}
+                              </div>
+                            </div>
+                          </div>
+                          
+                          {viewMode === 'list' && (
+                            <p className="text-xs text-gray-500 mt-1">
+                              {card.condition} • Set: {card.setName}
+                            </p>
+                          )}
+                        </CardContent>
+                      </Card>
+                    </Link>
+                  );
+                })}
+              </div>
+            </>
+          ) : (
+            <div className="text-center py-16">
+              <Store className="h-16 w-16 text-gray-300 mx-auto mb-4" />
+              <h3 className="text-xl font-semibold text-gray-900 mb-2">No Items Found</h3>
+              <p className="text-gray-600 mb-6">
+                {searchQuery || filterGame !== 'all' || priceRange !== 'all' || selectedCategory !== 'all'
+                  ? "Try adjusting your filters to see more items."
+                  : "This seller hasn't listed any items yet."}
+              </p>
+              {(searchQuery || filterGame !== 'all' || priceRange !== 'all' || selectedCategory !== 'all') && (
+                <Button variant="outline" onClick={clearAllFilters}>
+                  Clear All Filters
+                </Button>
+              )}
+            </div>
+          )}
         </div>
 
         {/* Desktop Layout with Sidebar */}
@@ -586,7 +755,7 @@ export default function SellerStore() {
 
                     <div className={`grid gap-4 ${
                       viewMode === 'grid' 
-                        ? 'grid-cols-2 md:grid-cols-3 lg:grid-cols-2 xl:grid-cols-3' 
+                        ? 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-2 xl:grid-cols-3' 
                         : 'grid-cols-1'
                     }`}>
                       {filteredCards.map((card) => {
