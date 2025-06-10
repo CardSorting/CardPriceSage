@@ -104,7 +104,9 @@ export default function ProductDetails() {
   // Parse product ID from slug or use direct ID for manage routes
   const productId = manageParams?.id || (() => {
     if (productParams?.slug) {
+      console.log('Debug: Product slug:', productParams.slug);
       const parsed = parseProductSlug(productParams.slug);
+      console.log('Debug: Parsed result:', parsed);
       return parsed?.id?.toString();
     }
     return null;
