@@ -1,0 +1,62 @@
+PlayMoreTCG
+Environment:
+Sandbox
+Production
+
+PlayMoreTCG (Non Compliant)
+App ID/Client ID:WilliamC-PlayMore-PRD-f47259a7e-e4c9015a
+User Tokens (eBay Sign-in)Alerts & Notifications
+?
+Help
+Alerts & Notifications
+Alerts and notifications inform you when certain buying and selling events occur on eBay, such as when someone outbids you, you receive a message from someone, or your item sells.
+
+Use alerts and notifications to reduce the number of Trading API calls your application uses. Alerts and notifications do not count against your Trading API Call Limit.
+
+To get started, select or create a keyset for the application you want to monitor buyer and seller events for.
+Then use this page to configure how you want to receive event information.
+
+Platform Notifications (push): eBay pushes data to your web server whenever a specific event occurs. Platform Notifications are useful for:
+Applications with a known web server or email address, so that you can register a specific URL or email address to receive events from eBay.
+When your application supports 24x7 background monitoring.
+Use SetNotificationPreferences in the Trading API to subscribe to specific events for each of your application’s user.
+
+Subscription Tips
+
+For Platform Notifications, use SetNotificationPreferences in the Trading API to subscribe to specific events for each of your application’s user.
+
+To test your settings, subscribe to the listing and user events that you're interested in, to ensure that your application receive the notifications or can retrieve the alerts.
+
+Platform Notifications Delivery Methods
+
+Use web server delivery for high-volume listing/order activity.
+Use email delivery when you cannot receive events via a Web server, your application or user's listing/order activity is relatively low, or for testing purposes.
+Platform Notifications Delivery Failures
+
+If eBay detects 1000 consecutive notification failures (because your server is unreachable, or eBay does not receive an http status 200 OK response within 3000 milliseconds), eBay will stop sending all notifications to your application. Select the Notify Me option and provide a contact email if you'd like to be notified by eBay when this occurs.
+
+Note that eBay will ping your server periodically to check if communication has been restored. When communication is restored, eBay will start sending you notifications again. Failed notifications that are still in the queue will be resent (with the original timestamps).
+
+Learn more:
+
+Platform Notifications API Docs
+Event Notification Delivery Method
+
+Platform Notifications (push)
+Marketplace Account Deletion
+Exempted from Marketplace Account Deletion
+
+Email to notify if marketplace account deletion notification endpoint is down
+Enter email to receive failure notifications
+Save
+Marketplace account deletion notification endpoint
+Enter the HTTPs endpoint
+Verification token
+Enter the verification token
+Edit
+Send Test Notification
+Learn more
+
+Quick Help
+Platform Notifications API Docs
+Marketplace Account Deletion

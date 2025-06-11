@@ -42,7 +42,7 @@ export default function EbayCompliance() {
   const { toast } = useToast();
   const [activeTab, setActiveTab] = useState('overview');
   const [configForm, setConfigForm] = useState({
-    appId: '',
+    appId: 'WilliamC-PlayMore-PRD-f47259a7e-e4c9015a',
     endpointUrl: '',
     verificationToken: '',
     alertEmail: ''
