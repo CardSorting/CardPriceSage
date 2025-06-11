@@ -37,12 +37,23 @@ After saving in eBay Developer Portal:
 2. Your system responds with SHA-256 hash
 3. Status changes from "Non Compliant" to "Compliant"
 
-## OAuth Callback Configuration
+## OAuth Configuration
 
-For eBay OAuth integration, also configure:
-**RuName (Redirect URL):**
+Based on your eBay Developer Portal settings, configure these URLs:
+
+**RuName (eBay Redirect URL name):**
 ```
-https://playmoretcg.com/api/ebay/callback
+William_Cruz-WilliamC-PlayMo-yxrxvoyap
 ```
 
-This replaces the current invalid identifier format and enables proper OAuth flow.
+**Actual Redirect URL for PlayMoreTCG:**
+```
+https://playmoretcg.com/api/ebay/oauth/callback
+```
+
+**OAuth Authorization URL:**
+```
+https://auth.ebay.com/oauth2/authorize?client_id=WilliamC-PlayMore-PRD-f47259a7e-e4c9015a&response_type=code&redirect_uri=https://playmoretcg.com/api/ebay/oauth/callback&scope=https://api.ebay.com/oauth/api_scope https://api.ebay.com/oauth/api_scope/sell.marketing.readonly https://api.ebay.com/oauth/api_scope/sell.marketing https://api.ebay.com/oauth/api_scope/sell.inventory.readonly https://api.ebay.com/oauth/api_scope/sell.inventory https://api.ebay.com/oauth/api_scope/sell.account.readonly https://api.ebay.com/oauth/api_scope/sell.account
+```
+
+This enables listing synchronization between eBay and PlayMoreTCG.

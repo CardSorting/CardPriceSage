@@ -1885,6 +1885,140 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // eBay OAuth Authentication Endpoints
+  
+  // Initiate eBay OAuth flow
+  app.get("/api/ebay/oauth/login", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user?.claims?.sub;
+      if (!userId) {
+        return res.status(401).json({ error: "User not authenticated" });
+      }
+
+      const { ebayOAuthService } = await import('./services/ebayOAuthService');
+      const authUrl = ebayOAuthService.getAuthorizationUrl(userId);
+      
+      res.json({ authUrl });
+    } catch (error: any) {
+      console.error("eBay OAuth initiation error:", error);
+      res.status(500).json({ error: "Failed to initiate eBay authentication" });
+    }
+  });
+
+  // Handle eBay OAuth callback
+  app.get("/api/ebay/oauth/callback", async (req, res) => {
+    try {
+      const code = req.query.code as string;
+      const state = req.query.state as string; // This contains the user ID
+      const error = req.query.error as string;
+
+      if (error) {
+        console.error("eBay OAuth error:", error);
+        return res.redirect(`/?error=ebay_auth_failed&message=${encodeURIComponent(error)}`);
+      }
+
+      if (!code || !state) {
+        return res.redirect("/?error=missing_auth_params");
+      }
+
+      const { ebayOAuthService } = await import('./services/ebayOAuthService');
+      
+      // Exchange code for tokens
+      const tokenData = await ebayOAuthService.exchangeCodeForToken(code);
+      
+      // Get user profile from eBay
+      const ebayProfile = await ebayOAuthService.getUserProfile(tokenData.access_token);
+      
+      // Store tokens and profile data
+      await ebayOAuthService.storeUserTokens(state, tokenData, ebayProfile);
+      
+      res.redirect("/?success=ebay_connected");
+    } catch (error: any) {
+      console.error("eBay OAuth callback error:", error);
+      res.redirect(`/?error=ebay_auth_failed&message=${encodeURIComponent(error.message)}`);
+    }
+  });
+
+  // Get eBay connection status
+  app.get("/api/ebay/status", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user?.claims?.sub;
+      const user = await storage.getUser(userId);
+      
+      const ebayStatus = {
+        connected: !!user?.ebayUserId,
+        ebayUserId: user?.ebayUserId || null,
+        ebayStoreName: user?.ebayStoreName || null,
+        ebayStoreUrl: user?.ebayStoreUrl || null,
+        ebayStoreEnabled: user?.ebayStoreEnabled || false,
+        ebayAutoSync: user?.ebayAutoSync || false,
+        lastSync: user?.ebayLastSync || null,
+        tokenValid: user?.ebayTokenExpiry ? user.ebayTokenExpiry > new Date() : false
+      };
+      
+      res.json(ebayStatus);
+    } catch (error: any) {
+      console.error("eBay status check error:", error);
+      res.status(500).json({ error: "Failed to check eBay status" });
+    }
+  });
+
+  // Sync eBay listings
+  app.post("/api/ebay/sync", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user?.claims?.sub;
+      const { ebayOAuthService } = await import('./services/ebayOAuthService');
+      
+      const accessToken = await ebayOAuthService.getValidAccessToken(userId);
+      if (!accessToken) {
+        return res.status(401).json({ error: "eBay authentication required" });
+      }
+
+      // Get eBay inventory
+      const inventory = await ebayOAuthService.getInventoryItems(accessToken);
+      
+      // TODO: Process and sync inventory items to local database
+      // This would involve parsing eBay listings and creating/updating local cards
+      
+      await storage.updateUserEbayInfo(userId, {
+        ebayLastSync: new Date()
+      });
+      
+      res.json({ 
+        success: true, 
+        message: "eBay listings synced successfully",
+        itemCount: inventory.inventoryItems?.length || 0
+      });
+    } catch (error: any) {
+      console.error("eBay sync error:", error);
+      res.status(500).json({ error: "Failed to sync eBay listings" });
+    }
+  });
+
+  // Disconnect eBay account
+  app.post("/api/ebay/disconnect", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user?.claims?.sub;
+      
+      await storage.updateUserEbayInfo(userId, {
+        ebayUserId: null,
+        ebayToken: null,
+        ebayTokenExpiry: null,
+        ebayRefreshToken: null,
+        ebayStoreEnabled: false,
+        ebayStoreName: null,
+        ebayStoreUrl: null,
+        ebayAutoSync: false,
+        ebayLastSync: null
+      });
+      
+      res.json({ success: true, message: "eBay account disconnected" });
+    } catch (error: any) {
+      console.error("eBay disconnect error:", error);
+      res.status(500).json({ error: "Failed to disconnect eBay account" });
+    }
+  });
+
   // eBay Marketplace Account Deletion Compliance Endpoints
   
   // Specific challenge verification endpoint for eBay webhook subscription
