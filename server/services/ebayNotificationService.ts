@@ -31,10 +31,18 @@ export class EbayNotificationService {
    * 3. Return challengeResponse in JSON format
    */
   async handleChallenge(challengeCode: string, endpoint: string): Promise<{ challengeResponse: string }> {
-    const config = await storage.getEbayWebhookConfig();
+    let config = await storage.getEbayWebhookConfig();
     
+    // Create default configuration if it doesn't exist
     if (!config) {
-      throw new Error('eBay webhook configuration not found');
+      config = await storage.upsertEbayWebhookConfig({
+        appId: "WilliamC-PlayMore-PRD-f47259a7e-e4c9015a",
+        endpointUrl: "https://playmoretcg.com/api/ebay/webhook/deletion",
+        verificationToken: "PlayMore_TCG_2024_Verification_Token_12345",
+        alertEmail: "willcruzanswers@gmail.com",
+        isActive: true,
+        subscriptionStatus: "pending"
+      });
     }
 
     // Create SHA-256 hash as specified by eBay documentation

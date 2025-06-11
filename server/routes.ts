@@ -1896,8 +1896,28 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ error: "Missing challenge_code parameter" });
       }
 
+      // Ensure webhook config exists for challenge verification
+      try {
+        let config = await storage.getEbayWebhookConfig();
+        if (!config) {
+          console.log("Creating default webhook configuration...");
+          config = await storage.upsertEbayWebhookConfig({
+            appId: "WilliamC-PlayMore-PRD-f47259a7e-e4c9015a",
+            endpointUrl: "https://playmoretcg.com/api/ebay/webhook/deletion",
+            verificationToken: "PlayMore_TCG_2024_Verification_Token_12345",
+            alertEmail: "willcruzanswers@gmail.com",
+            isActive: true,
+            subscriptionStatus: "pending"
+          });
+          console.log("Webhook configuration created:", config.id);
+        }
+      } catch (configError: any) {
+        console.error("Error creating webhook config:", configError);
+        return res.status(500).json({ error: "Failed to initialize webhook configuration" });
+      }
+
       const { ebayNotificationService } = await import('./services/ebayNotificationService');
-      const endpoint = `${req.protocol}://${req.get('host')}/api/ebay/webhook/challenge`;
+      const endpoint = "https://playmoretcg.com/api/ebay/webhook/challenge";
       
       const challengeResponse = await ebayNotificationService.handleChallenge(challengeCode, endpoint);
       
