@@ -181,6 +181,21 @@ export const isAuthenticated: RequestHandler = async (req, res, next) => {
     return next();
   } catch (error) {
     console.error('Token refresh failed:', error);
-    return res.status(401).json({ message: "Unauthorized" });
+    
+    // Clear the session when refresh token is invalid
+    req.logout((err) => {
+      if (err) {
+        console.error('Logout error:', err);
+      }
+    });
+    
+    // Destroy the session
+    req.session.destroy((err) => {
+      if (err) {
+        console.error('Session destroy error:', err);
+      }
+    });
+    
+    return res.status(401).json({ message: "Unauthorized", requiresReauth: true });
   }
 };

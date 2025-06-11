@@ -19,6 +19,18 @@ async function fetchAuthUser(): Promise<User | null> {
   authPromise = fetch("/api/auth/user", { credentials: "include" })
     .then(async (res) => {
       if (res.status === 401) {
+        // Check if this is a requiresReauth error
+        try {
+          const text = await res.text();
+          const errorData = JSON.parse(text);
+          if (errorData.requiresReauth) {
+            // Clear any cached auth data and redirect to login
+            window.location.href = '/api/login';
+            return null;
+          }
+        } catch (e) {
+          // If not JSON, continue with normal 401 handling
+        }
         return null;
       }
       if (!res.ok) {

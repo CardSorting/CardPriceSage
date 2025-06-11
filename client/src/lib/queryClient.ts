@@ -3,6 +3,21 @@ import { QueryClient, QueryFunction } from "@tanstack/react-query";
 async function throwIfResNotOk(res: Response) {
   if (!res.ok) {
     const text = (await res.text()) || res.statusText;
+    
+    // Handle authentication errors that require re-authentication
+    if (res.status === 401) {
+      try {
+        const errorData = JSON.parse(text);
+        if (errorData.requiresReauth) {
+          // Clear any cached auth data and redirect to login
+          window.location.href = '/api/login';
+          return;
+        }
+      } catch (e) {
+        // If not JSON, continue with normal error handling
+      }
+    }
+    
     throw new Error(`${res.status}: ${text}`);
   }
 }
@@ -33,8 +48,23 @@ export const getQueryFn: <T>(options: {
       credentials: "include",
     });
 
-    if (unauthorizedBehavior === "returnNull" && res.status === 401) {
-      return null;
+    if (res.status === 401) {
+      // Check if this is a requiresReauth error
+      try {
+        const text = await res.text();
+        const errorData = JSON.parse(text);
+        if (errorData.requiresReauth) {
+          // Clear any cached auth data and redirect to login
+          window.location.href = '/api/login';
+          return null;
+        }
+      } catch (e) {
+        // If not JSON, continue with normal 401 handling
+      }
+      
+      if (unauthorizedBehavior === "returnNull") {
+        return null;
+      }
     }
 
     await throwIfResNotOk(res);
