@@ -446,30 +446,27 @@ function GameCollection() {
   const [location, navigate] = useLocation();
   const queryClient = useQueryClient();
 
-  // Extract game from URL
+  // Extract game from URL with proper decoding
   const getGameFromUrl = (): string => {
     const pathSegments = location.split('/');
     const gameParam = pathSegments[2]; // /game/Pokemon
     if (!gameParam) return 'Pokemon';
     
-    // Decode the URL parameter
-    let decodedGame = decodeURIComponent(gameParam);
-    
-    // Handle any remaining encoded characters that might not decode properly
-    decodedGame = decodedGame
-      .replace(/%20/g, ' ')
-      .replace(/%3A/g, ':')
-      .replace(/%21/g, '!');
-    
-    // Normalize to exact game names we support
-    if (decodedGame.includes('Pokemon')) decodedGame = 'Pokemon';
-    if (decodedGame.includes('Magic')) decodedGame = 'Magic: The Gathering';
-    if (decodedGame.includes('Yu-Gi-Oh')) decodedGame = 'Yu-Gi-Oh!';
-    if (decodedGame.includes('One Piece')) decodedGame = 'One Piece';
-    if (decodedGame.includes('Flesh and Blood')) decodedGame = 'Flesh and Blood';
-    if (decodedGame.includes('Disney Lorcana')) decodedGame = 'Disney Lorcana';
-    
-    return VALID_GAMES.includes(decodedGame) ? decodedGame : 'Pokemon';
+    try {
+      // Decode the URL parameter properly
+      let decodedGame = decodeURIComponent(gameParam);
+      
+      // Handle any remaining encoded characters that might not decode properly
+      decodedGame = decodedGame
+        .replace(/%20/g, ' ')
+        .replace(/%3A/g, ':')
+        .replace(/%21/g, '!');
+      
+      return VALID_GAMES.includes(decodedGame) ? decodedGame : 'Pokemon';
+    } catch (error) {
+      console.warn('Error decoding game URL parameter:', error);
+      return 'Pokemon';
+    }
   };
 
   const currentGame = getGameFromUrl();
@@ -613,17 +610,16 @@ function GameCollection() {
         <div className="px-4 sm:px-6 lg:px-8">
           <div className="flex items-center justify-between h-14 sm:h-16">
             <div className="flex items-center space-x-3 sm:space-x-4">
-              <Link href="/games">
-                <Button 
-                  variant="ghost" 
-                  size="sm" 
-                  className="flex items-center space-x-2 -ml-2 w-auto h-10 rounded-full bg-gray-100/80 dark:bg-gray-800/80 hover:bg-gray-200 dark:hover:bg-gray-700 transition-all duration-200 active:scale-95 native-tap native-bounce"
-                >
-                  <ArrowLeft className="h-4 w-4" />
-                  <span className="hidden sm:inline">Back to Games</span>
-                  <span className="sm:hidden">Back</span>
-                </Button>
-              </Link>
+              <Button 
+                variant="ghost" 
+                size="sm" 
+                onClick={() => navigate('/collection')}
+                className="flex items-center space-x-2 -ml-2 w-auto h-10 rounded-full bg-gray-100/80 dark:bg-gray-800/80 hover:bg-gray-200 dark:hover:bg-gray-700 transition-all duration-200 active:scale-95 native-tap native-bounce"
+              >
+                <ArrowLeft className="h-4 w-4" />
+                <span className="hidden sm:inline">Back to Games</span>
+                <span className="sm:hidden">Back</span>
+              </Button>
               <div>
                 <h1 className="text-xl sm:text-2xl font-bold text-gray-900 dark:text-white">
                   {currentGame} Collection

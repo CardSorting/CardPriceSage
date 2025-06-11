@@ -51,3 +51,51 @@ export function parseSellerSlug(slug: string): { id: string } | null {
   
   return { id };
 }
+
+// Game URL utilities for consistent encoding/decoding
+export function createGameSlug(gameName: string): string {
+  return encodeURIComponent(gameName);
+}
+
+export function parseGameSlug(slug: string): string {
+  try {
+    // Decode the URL parameter properly
+    let decodedGame = decodeURIComponent(slug);
+    
+    // Handle any remaining encoded characters that might not decode properly
+    decodedGame = decodedGame
+      .replace(/%20/g, ' ')
+      .replace(/%3A/g, ':')
+      .replace(/%21/g, '!');
+    
+    // Normalize to exact game names we support
+    const gameNormalizations: Record<string, string> = {
+      'Pokemon': 'Pokemon',
+      'Pokémon': 'Pokemon',
+      'Magic': 'Magic: The Gathering',
+      'Magic: The Gathering': 'Magic: The Gathering',
+      'Yu-Gi-Oh': 'Yu-Gi-Oh!',
+      'Yu-Gi-Oh!': 'Yu-Gi-Oh!',
+      'One Piece': 'One Piece',
+      'Flesh and Blood': 'Flesh and Blood',
+      'Disney Lorcana': 'Disney Lorcana'
+    };
+    
+    // Check for exact matches first
+    if (gameNormalizations[decodedGame]) {
+      return gameNormalizations[decodedGame];
+    }
+    
+    // Check for partial matches
+    for (const [key, value] of Object.entries(gameNormalizations)) {
+      if (decodedGame.toLowerCase().includes(key.toLowerCase())) {
+        return value;
+      }
+    }
+    
+    return decodedGame;
+  } catch (error) {
+    console.warn('Error decoding game URL parameter:', error);
+    return 'Pokemon';
+  }
+}
