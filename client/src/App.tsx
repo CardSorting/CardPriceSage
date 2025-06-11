@@ -20,6 +20,7 @@ import Checkout from "@/pages/checkout";
 import Landing from "@/pages/landing";
 import NotFound from "@/pages/not-found";
 import EbayCompliance from "@/pages/ebay-compliance";
+import EbayIntegration from "@/pages/eBayIntegration";
 
 function Router() {
   const { isAuthenticated, isLoading } = useAuth();
@@ -56,6 +57,7 @@ function Router() {
           <Route path="/manage" component={SellerLayout} />
           <Route path="/manage/:section" component={SellerLayout} />
           <Route path="/ebay-compliance" component={EbayCompliance} />
+          <Route path="/ebay-integration" component={EbayIntegration} />
         </>
       ) : (
         <>

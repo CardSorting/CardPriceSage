@@ -46,9 +46,14 @@ Based on your eBay Developer Portal settings, configure these URLs:
 William_Cruz-WilliamC-PlayMo-yxrxvoyap
 ```
 
-**Actual Redirect URL for PlayMoreTCG:**
+**Auth Accepted URL:**
 ```
 https://playmoretcg.com/api/ebay/oauth/callback
+```
+
+**Auth Declined URL:**
+```
+https://playmoretcg.com/?error=ebay_auth_declined
 ```
 
 **OAuth Authorization URL:**
