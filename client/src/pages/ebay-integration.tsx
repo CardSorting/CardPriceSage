@@ -225,9 +225,8 @@ export default function EbayIntegration() {
       </Alert>
 
       <Tabs defaultValue="overview" className="w-full">
-        <TabsList className="grid w-full grid-cols-5">
+        <TabsList className="grid w-full grid-cols-4">
           <TabsTrigger value="overview">Overview</TabsTrigger>
-          <TabsTrigger value="demo">Demo Mode</TabsTrigger>
           <TabsTrigger value="cards" disabled={!ebayStatus?.connected}>Card Sync</TabsTrigger>
           <TabsTrigger value="history" disabled={!ebayStatus?.connected}>Sync History</TabsTrigger>
           <TabsTrigger value="settings" disabled={!ebayStatus?.connected}>Settings</TabsTrigger>
