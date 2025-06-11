@@ -102,13 +102,11 @@ export default function EbayCompliance() {
   const failedDeletions = processedNotifications.filter(n => n.processingError);
 
   const generateEndpointUrl = () => {
-    const baseUrl = window.location.origin;
-    return `${baseUrl}/api/ebay/webhook/deletion`;
+    return `https://playmoretcg.com/api/ebay/webhook/deletion`;
   };
 
   const generateChallengeUrl = () => {
-    const baseUrl = window.location.origin;
-    return `${baseUrl}/api/ebay/webhook/challenge`;
+    return `https://playmoretcg.com/api/ebay/webhook/challenge`;
   };
 
   return (

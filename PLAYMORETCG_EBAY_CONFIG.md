@@ -1,0 +1,48 @@
+# PlayMoreTCG eBay Compliance Configuration
+
+## Exact Values for eBay Developer Portal
+
+### Marketplace Account Deletion Settings
+
+**Email to notify if marketplace account deletion notification endpoint is down:**
+```
+willcruzanswers@gmail.com
+```
+
+**Marketplace account deletion notification endpoint:**
+```
+https://playmoretcg.com/api/ebay/webhook/deletion
+```
+
+**Verification token:**
+```
+PlayMore_TCG_2024_Verification_Token_12345
+```
+
+## Configuration Steps
+
+1. **In eBay Developer Portal**, enter the exact values above
+2. **In your compliance dashboard** (`https://playmoretcg.com/ebay-compliance`), configure:
+   - App ID: `WilliamC-PlayMore-PRD-f47259a7e-e4c9015a` (pre-filled)
+   - Endpoint URL: `https://playmoretcg.com/api/ebay/webhook/deletion` (auto-generated)
+   - Verification Token: `PlayMore_TCG_2024_Verification_Token_12345`
+   - Alert Email: `willcruzanswers@gmail.com`
+
+3. **Save both configurations**
+
+## Verification Process
+
+After saving in eBay Developer Portal:
+1. eBay sends challenge to: `https://playmoretcg.com/api/ebay/webhook/challenge?challenge_code=XXXXX`
+2. Your system responds with SHA-256 hash
+3. Status changes from "Non Compliant" to "Compliant"
+
+## OAuth Callback Configuration
+
+For eBay OAuth integration, also configure:
+**RuName (Redirect URL):**
+```
+https://playmoretcg.com/api/ebay/callback
+```
+
+This replaces the current invalid identifier format and enables proper OAuth flow.
