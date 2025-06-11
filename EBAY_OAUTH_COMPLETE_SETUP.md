@@ -35,7 +35,7 @@ Auth Declined URL: https://playmoretcg.com/?error=ebay_auth_declined
 ## How to Test eBay OAuth
 
 ### 1. Access Integration Page
-Navigate to: `https://playmoretcg.com/ebay-integration` (requires login)
+Navigate to: `https://playmoretcg.com/manage/ebay-integration` (within seller dashboard)
 
 ### 2. Connect eBay Account
 - Click "Connect eBay Account" button
