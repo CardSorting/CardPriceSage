@@ -270,7 +270,7 @@ export default function GamesOverview() {
               <CardContent className="p-6">
                 <div className="flex items-center justify-between mb-4">
                   <h3 className="text-lg font-semibold text-gray-900">{game.game}</h3>
-                  <Link href={`/game/${game.game.replace(/\s+/g, '-').toLowerCase()}`}>
+                  <Link href={`/game/${encodeURIComponent(game.game)}`}>
                     <Button variant="ghost" size="sm">
                       <ArrowRight className="h-4 w-4" />
                     </Button>

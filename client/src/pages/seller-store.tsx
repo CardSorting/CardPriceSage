@@ -144,7 +144,18 @@ export default function SellerStore() {
     enabled: !!(isStoreRoute ? storeName : sellerId)
   });
 
-
+  // Debug logging
+  console.log('Seller Store Debug:', {
+    isStoreRoute,
+    storeName,
+    sellerId,
+    sellerCards: sellerCards?.length || 0,
+    cardsLoading,
+    searchQuery,
+    filterGame,
+    priceRange,
+    selectedCategory
+  });
 
   if (sellerLoading) {
     return (

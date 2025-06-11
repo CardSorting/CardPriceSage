@@ -29,7 +29,6 @@ import StripeOnboarding from './stripe-onboarding';
 import MerchantBalance from './merchant-balance-clean';
 import GamesOverview from './games-overview-clean';
 import SellerSettings from './seller-settings';
-import EbayIntegration from './ebay-integration';
 
 interface NavItem {
   id: string;
@@ -61,7 +60,7 @@ interface UserCard {
   updatedAt: string;
 }
 
-const VALID_SECTIONS = ['games', 'orders', 'stripe-onboarding', 'balance', 'ebay-integration', 'settings'];
+const VALID_SECTIONS = ['games', 'orders', 'stripe-onboarding', 'balance', 'settings'];
 
 const navigationItems: NavItem[] = [
   {
@@ -95,14 +94,6 @@ const navigationItems: NavItem[] = [
     children: [
       { id: 'stripe-onboarding', label: 'Payment Setup', icon: DollarSign },
       { id: 'balance', label: 'Balance & Payouts', icon: DollarSign }
-    ]
-  },
-  {
-    id: 'integrations',
-    label: 'Integrations',
-    icon: Store,
-    children: [
-      { id: 'ebay-integration', label: 'eBay Sync', icon: Store }
     ]
   },
   {
@@ -259,8 +250,6 @@ function renderSectionContent(activeSection: string, userCards: UserCard[]) {
       return <StripeOnboarding />;
     case 'balance':
       return <MerchantBalance />;
-    case 'ebay-integration':
-      return <EbayIntegration />;
     case 'settings':
       return <SellerSettings />;
     default:
