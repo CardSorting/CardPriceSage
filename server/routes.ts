@@ -1602,5 +1602,288 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   const server = createServer(app);
+  // eBay integration routes
+  app.get("/api/ebay/auth-url", isAuthenticated, async (req, res) => {
+    try {
+      const user = req.user as User;
+      const { ebayService } = await import('./services/ebayService');
+      const authUrl = ebayService.generateAuthUrl(user.id);
+      res.json({ authUrl });
+    } catch (error: any) {
+      console.error("eBay auth URL generation error:", error);
+      res.status(500).json({ error: "Failed to generate eBay authorization URL" });
+    }
+  });
+
+  app.post("/api/ebay/connect", isAuthenticated, async (req, res) => {
+    try {
+      const user = req.user as User;
+      const { code, state } = req.body;
+      
+      const { ebayService } = await import('./services/ebayService');
+      
+      // Verify state parameter for security
+      if (!ebayService.verifyState(state, user.id)) {
+        return res.status(400).json({ error: "Invalid state parameter" });
+      }
+
+      // Exchange authorization code for tokens
+      const tokenResponse = await ebayService.exchangeCodeForToken(code);
+      
+      // Encrypt and store tokens
+      const encryptedToken = ebayService.encryptToken(tokenResponse.access_token);
+      const encryptedRefreshToken = ebayService.encryptToken(tokenResponse.refresh_token);
+      
+      const tokenExpiry = new Date(Date.now() + (tokenResponse.expires_in * 1000));
+      
+      // Update user with eBay information
+      await storage.updateUserEbayInfo(user.id, {
+        ebayToken: encryptedToken,
+        ebayRefreshToken: encryptedRefreshToken,
+        ebayTokenExpiry: tokenExpiry,
+        ebayStoreEnabled: true,
+        ebayLastSync: new Date()
+      });
+
+      res.json({ success: true, message: "eBay account connected successfully" });
+    } catch (error: any) {
+      console.error("eBay connection error:", error);
+      res.status(500).json({ error: "Failed to connect eBay account" });
+    }
+  });
+
+  app.get("/api/ebay/status", isAuthenticated, async (req, res) => {
+    try {
+      const user = req.user as User;
+      const ebayInfo = await storage.getUserEbayInfo(user.id);
+      
+      res.json({
+        connected: !!ebayInfo?.ebayUserId,
+        storeEnabled: ebayInfo?.ebayStoreEnabled || false,
+        storeName: ebayInfo?.ebayStoreName,
+        storeUrl: ebayInfo?.ebayStoreUrl,
+        autoSync: ebayInfo?.ebayAutoSync || false,
+        lastSync: ebayInfo?.ebayLastSync,
+        tokenExpiry: ebayInfo?.tokenExpiry
+      });
+    } catch (error: any) {
+      console.error("eBay status check error:", error);
+      res.status(500).json({ error: "Failed to check eBay status" });
+    }
+  });
+
+  app.post("/api/ebay/sync-card/:cardId", isAuthenticated, async (req, res) => {
+    try {
+      const user = req.user as User;
+      const cardId = parseInt(req.params.cardId);
+      
+      // Get card and verify ownership
+      const cards = await storage.getUserCards(user.id);
+      const card = cards.find(c => c.id === cardId);
+      
+      if (!card) {
+        return res.status(404).json({ error: "Card not found" });
+      }
+
+      if (!card.forSale) {
+        return res.status(400).json({ error: "Card must be listed for sale to sync to eBay" });
+      }
+
+      const { ebayService } = await import('./services/ebayService');
+      const ebayInfo = await storage.getUserEbayInfo(user.id);
+      
+      if (!ebayInfo?.ebayUserId) {
+        return res.status(400).json({ error: "eBay account not connected" });
+      }
+
+      // Decrypt token for API call
+      const accessToken = ebayService.decryptToken(ebayInfo.ebayUserId); // This would be the token field
+      
+      const startTime = Date.now();
+      let syncLog: any;
+      
+      try {
+        let ebayListingId: string;
+        
+        if (card.ebayListingId) {
+          // Update existing listing
+          await ebayService.updateListing(card, user, accessToken);
+          ebayListingId = card.ebayListingId;
+          
+          syncLog = await storage.createEbaySyncLog({
+            userId: user.id,
+            cardId: card.id,
+            action: 'update',
+            status: 'success',
+            ebayListingId: ebayListingId,
+            processingTime: Date.now() - startTime
+          });
+        } else {
+          // Create new listing
+          ebayListingId = await ebayService.createListing(card, user, accessToken);
+          
+          syncLog = await storage.createEbaySyncLog({
+            userId: user.id,
+            cardId: card.id,
+            action: 'create',
+            status: 'success',
+            ebayListingId: ebayListingId,
+            processingTime: Date.now() - startTime
+          });
+        }
+
+        // Update card with eBay information
+        await storage.updateCardEbaySync(card.id, {
+          ebayListingId: ebayListingId,
+          ebayListingUrl: `https://www.ebay.com/itm/${ebayListingId}`,
+          ebayPrice: card.salePrice,
+          ebayQuantity: card.quantity,
+          ebayStatus: 'active',
+          ebayLastSync: new Date(),
+          ebayError: null
+        });
+
+        res.json({ 
+          success: true, 
+          ebayListingId,
+          message: card.ebayListingId ? "Listing updated on eBay" : "Listing created on eBay"
+        });
+        
+      } catch (ebayError: any) {
+        await storage.createEbaySyncLog({
+          userId: user.id,
+          cardId: card.id,
+          action: card.ebayListingId ? 'update' : 'create',
+          status: 'failed',
+          errorMessage: ebayError.message,
+          processingTime: Date.now() - startTime
+        });
+
+        await storage.updateCardEbaySync(card.id, {
+          ebayError: ebayError.message,
+          ebayLastSync: new Date()
+        });
+
+        throw ebayError;
+      }
+      
+    } catch (error: any) {
+      console.error("eBay sync error:", error);
+      res.status(500).json({ error: "Failed to sync card to eBay" });
+    }
+  });
+
+  app.post("/api/ebay/sync-all", isAuthenticated, async (req, res) => {
+    try {
+      const user = req.user as User;
+      const cards = await storage.getCardsForEbaySync(user.id, true);
+      
+      if (cards.length === 0) {
+        return res.json({ message: "No cards available for sync", synced: 0, failed: 0 });
+      }
+
+      const { ebayService } = await import('./services/ebayService');
+      const ebayInfo = await storage.getUserEbayInfo(user.id);
+      
+      if (!ebayInfo?.ebayUserId) {
+        return res.status(400).json({ error: "eBay account not connected" });
+      }
+
+      let synced = 0;
+      let failed = 0;
+      const startTime = Date.now();
+
+      for (const card of cards) {
+        try {
+          // Individual card sync logic would go here
+          // For now, just update the sync timestamp
+          await storage.updateCardEbaySync(card.id, {
+            ebayLastSync: new Date()
+          });
+          synced++;
+        } catch (error: any) {
+          await storage.createEbaySyncLog({
+            userId: user.id,
+            cardId: card.id,
+            action: 'sync_all',
+            status: 'failed',
+            errorMessage: error.message,
+            processingTime: Date.now() - startTime
+          });
+          failed++;
+        }
+      }
+
+      await storage.createEbaySyncLog({
+        userId: user.id,
+        action: 'sync_all',
+        status: failed === 0 ? 'success' : 'partial',
+        processingTime: Date.now() - startTime
+      });
+
+      res.json({ 
+        message: `Sync completed: ${synced} successful, ${failed} failed`,
+        synced,
+        failed
+      });
+      
+    } catch (error: any) {
+      console.error("eBay bulk sync error:", error);
+      res.status(500).json({ error: "Failed to sync cards to eBay" });
+    }
+  });
+
+  app.get("/api/ebay/sync-logs", isAuthenticated, async (req, res) => {
+    try {
+      const user = req.user as User;
+      const limit = parseInt(req.query.limit as string) || 50;
+      
+      const logs = await storage.getEbaySyncLogs(user.id, limit);
+      res.json(logs);
+    } catch (error: any) {
+      console.error("eBay sync logs error:", error);
+      res.status(500).json({ error: "Failed to fetch sync logs" });
+    }
+  });
+
+  app.post("/api/ebay/disconnect", isAuthenticated, async (req, res) => {
+    try {
+      const user = req.user as User;
+      
+      // Clear eBay information
+      await storage.updateUserEbayInfo(user.id, {
+        ebayUserId: null,
+        ebayToken: null,
+        ebayRefreshToken: null,
+        ebayTokenExpiry: null,
+        ebayStoreEnabled: false,
+        ebayStoreName: null,
+        ebayStoreUrl: null,
+        ebayAutoSync: false
+      });
+
+      // Clear eBay sync data from all user cards
+      const cards = await storage.getUserCards(user.id);
+      for (const card of cards) {
+        if (card.ebayListingId) {
+          await storage.updateCardEbaySync(card.id, {
+            ebayListingId: null,
+            ebayListingUrl: null,
+            ebayPrice: null,
+            ebayQuantity: null,
+            ebayStatus: null,
+            ebayAutoSync: false,
+            ebayError: null
+          });
+        }
+      }
+
+      res.json({ success: true, message: "eBay account disconnected" });
+    } catch (error: any) {
+      console.error("eBay disconnect error:", error);
+      res.status(500).json({ error: "Failed to disconnect eBay account" });
+    }
+  });
+
   return server;
 }

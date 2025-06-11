@@ -10,6 +10,8 @@ import {
   merchantBalances,
   balanceTransactions,
   payoutRequests,
+  ebaySyncLogs,
+  ebayCategories,
   type User,
   type UpsertUser,
   type CardAnalysis, 
@@ -29,7 +31,11 @@ import {
   type BalanceTransaction,
   type InsertBalanceTransaction,
   type PayoutRequest,
-  type InsertPayoutRequest
+  type InsertPayoutRequest,
+  type EbaySyncLog,
+  type InsertEbaySyncLog,
+  type EbayCategory,
+  type InsertEbayCategory
 } from "@shared/schema";
 import { db } from "./db";
 import { eq, desc, and, or, avg, count, sql } from "drizzle-orm";
@@ -140,6 +146,43 @@ export interface IStorage {
   getAllPayoutRequests(status?: string): Promise<PayoutRequest[]>;
   updatePayoutRequest(payoutId: number, updates: Partial<InsertPayoutRequest>): Promise<PayoutRequest>;
   processPayoutRequest(payoutId: number): Promise<PayoutRequest>;
+
+  // eBay integration operations
+  updateUserEbayInfo(userId: string, ebayData: {
+    ebayUserId?: string;
+    ebayToken?: string;
+    ebayTokenExpiry?: Date;
+    ebayRefreshToken?: string;
+    ebayStoreEnabled?: boolean;
+    ebayStoreName?: string;
+    ebayStoreUrl?: string;
+    ebayAutoSync?: boolean;
+    ebayLastSync?: Date;
+  }): Promise<User>;
+  getUserEbayInfo(userId: string): Promise<{
+    ebayUserId: string | null;
+    ebayStoreEnabled: boolean;
+    ebayStoreName: string | null;
+    ebayStoreUrl: string | null;
+    ebayAutoSync: boolean;
+    ebayLastSync: Date | null;
+    tokenExpiry: Date | null;
+  } | null>;
+  updateCardEbaySync(cardId: number, ebayData: {
+    ebayListingId?: string;
+    ebayListingUrl?: string;
+    ebayPrice?: number;
+    ebayQuantity?: number;
+    ebayStatus?: string;
+    ebayLastSync?: Date;
+    ebayAutoSync?: boolean;
+    ebayError?: string;
+  }): Promise<UserCard>;
+  getCardsForEbaySync(userId: string, forSaleOnly?: boolean): Promise<UserCard[]>;
+  createEbaySyncLog(log: InsertEbaySyncLog): Promise<EbaySyncLog>;
+  getEbaySyncLogs(userId: string, limit?: number): Promise<EbaySyncLog[]>;
+  getEbayCategories(gameType?: string): Promise<EbayCategory[]>;
+  upsertEbayCategory(category: InsertEbayCategory): Promise<EbayCategory>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -1227,6 +1270,158 @@ export class DatabaseStorage implements IStorage {
     });
 
     return updatedPayout;
+  }
+
+  // eBay integration operations
+  async updateUserEbayInfo(userId: string, ebayData: {
+    ebayUserId?: string;
+    ebayToken?: string;
+    ebayTokenExpiry?: Date;
+    ebayRefreshToken?: string;
+    ebayStoreEnabled?: boolean;
+    ebayStoreName?: string;
+    ebayStoreUrl?: string;
+    ebayAutoSync?: boolean;
+    ebayLastSync?: Date;
+  }): Promise<User> {
+    const [updatedUser] = await db
+      .update(users)
+      .set({
+        ...ebayData,
+        updatedAt: new Date()
+      })
+      .where(eq(users.id, userId))
+      .returning();
+    
+    if (!updatedUser) {
+      throw new Error("User not found");
+    }
+    
+    return updatedUser;
+  }
+
+  async getUserEbayInfo(userId: string): Promise<{
+    ebayUserId: string | null;
+    ebayStoreEnabled: boolean;
+    ebayStoreName: string | null;
+    ebayStoreUrl: string | null;
+    ebayAutoSync: boolean;
+    ebayLastSync: Date | null;
+    tokenExpiry: Date | null;
+  } | null> {
+    const [user] = await db
+      .select({
+        ebayUserId: users.ebayUserId,
+        ebayStoreEnabled: users.ebayStoreEnabled,
+        ebayStoreName: users.ebayStoreName,
+        ebayStoreUrl: users.ebayStoreUrl,
+        ebayAutoSync: users.ebayAutoSync,
+        ebayLastSync: users.ebayLastSync,
+        tokenExpiry: users.ebayTokenExpiry
+      })
+      .from(users)
+      .where(eq(users.id, userId));
+    
+    return user || null;
+  }
+
+  async updateCardEbaySync(cardId: number, ebayData: {
+    ebayListingId?: string;
+    ebayListingUrl?: string;
+    ebayPrice?: number;
+    ebayQuantity?: number;
+    ebayStatus?: string;
+    ebayLastSync?: Date;
+    ebayAutoSync?: boolean;
+    ebayError?: string;
+  }): Promise<UserCard> {
+    const [updatedCard] = await db
+      .update(userCards)
+      .set({
+        ...ebayData,
+        updatedAt: new Date()
+      })
+      .where(eq(userCards.id, cardId))
+      .returning();
+    
+    if (!updatedCard) {
+      throw new Error("Card not found");
+    }
+    
+    return updatedCard;
+  }
+
+  async getCardsForEbaySync(userId: string, forSaleOnly: boolean = true): Promise<UserCard[]> {
+    const conditions = [eq(userCards.userId, userId)];
+    
+    if (forSaleOnly) {
+      conditions.push(eq(userCards.forSale, true));
+    }
+    
+    return await db
+      .select()
+      .from(userCards)
+      .where(and(...conditions))
+      .orderBy(desc(userCards.updatedAt));
+  }
+
+  async createEbaySyncLog(log: InsertEbaySyncLog): Promise<EbaySyncLog> {
+    const [newLog] = await db
+      .insert(ebaySyncLogs)
+      .values(log)
+      .returning();
+    
+    return newLog;
+  }
+
+  async getEbaySyncLogs(userId: string, limit: number = 50): Promise<EbaySyncLog[]> {
+    return await db
+      .select()
+      .from(ebaySyncLogs)
+      .where(eq(ebaySyncLogs.userId, userId))
+      .orderBy(desc(ebaySyncLogs.createdAt))
+      .limit(limit);
+  }
+
+  async getEbayCategories(gameType?: string): Promise<EbayCategory[]> {
+    const conditions = [eq(ebayCategories.isActive, true)];
+    
+    if (gameType) {
+      conditions.push(eq(ebayCategories.gameType, gameType));
+    }
+    
+    return await db
+      .select()
+      .from(ebayCategories)
+      .where(and(...conditions))
+      .orderBy(ebayCategories.level, ebayCategories.name);
+  }
+
+  async upsertEbayCategory(category: InsertEbayCategory): Promise<EbayCategory> {
+    const [existingCategory] = await db
+      .select()
+      .from(ebayCategories)
+      .where(eq(ebayCategories.ebayId, category.ebayId));
+    
+    if (existingCategory) {
+      const [updatedCategory] = await db
+        .update(ebayCategories)
+        .set({
+          ...category,
+          updatedAt: new Date()
+        })
+        .where(eq(ebayCategories.ebayId, category.ebayId))
+        .returning();
+      
+      return updatedCategory;
+    } else {
+      const [newCategory] = await db
+        .insert(ebayCategories)
+        .values(category)
+        .returning();
+      
+      return newCategory;
+    }
   }
 }
 

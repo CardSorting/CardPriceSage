@@ -365,7 +365,7 @@ export class EbayService {
     
     const searchCategories = (node: any, level: number = 0) => {
       if (node.categoryName) {
-        const namelower = node.categoryName.toLowerCase();
+        const nameLower = node.categoryName.toLowerCase();
         const isRelevant = tradingCardKeywords.some(keyword => nameLower.includes(keyword));
         
         if (isRelevant) {
