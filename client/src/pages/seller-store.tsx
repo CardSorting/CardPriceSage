@@ -491,11 +491,11 @@ export default function SellerStore() {
 
         {/* Mobile layout now handled by desktop tabs section - removed duplicate */}
 
-        {/* Desktop Layout with Sidebar */}
-        <div className="hidden lg:flex gap-8">
-          {/* Desktop Filter Sidebar */}
-          <div className="w-80 flex-shrink-0">
-            <div className="bg-white dark:bg-gray-800 rounded-2xl p-6 border border-gray-200 dark:border-gray-700 shadow-sm sticky top-8">
+        {/* Responsive Layout with Sidebar */}
+        <div className="flex flex-col lg:flex-row gap-8">
+          {/* Responsive Filter Sidebar */}
+          <div className="w-full lg:w-80 lg:flex-shrink-0">
+            <div className="bg-white dark:bg-gray-800 rounded-2xl p-4 lg:p-6 border border-gray-200 dark:border-gray-700 shadow-sm lg:sticky lg:top-8">
               <div className="flex items-center justify-between mb-6">
                 <h2 className="text-lg font-semibold text-gray-900 dark:text-white">Filters</h2>
                 {(searchQuery || filterGame !== 'all' || priceRange !== 'all' || selectedCategory !== 'all') && (
