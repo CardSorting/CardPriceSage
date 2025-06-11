@@ -70,14 +70,18 @@ export class EbayService {
   generateAuthUrl(userId: string): string {
     const state = this.generateSecureState(userId);
     const scopes = [
-      'https://api.ebay.com/oauth/api_scope/sell.marketing.readonly',
-      'https://api.ebay.com/oauth/api_scope/sell.marketing',
+      'https://api.ebay.com/oauth/api_scope',
       'https://api.ebay.com/oauth/api_scope/sell.inventory.readonly',
       'https://api.ebay.com/oauth/api_scope/sell.inventory',
       'https://api.ebay.com/oauth/api_scope/sell.account.readonly',
       'https://api.ebay.com/oauth/api_scope/sell.account',
       'https://api.ebay.com/oauth/api_scope/sell.fulfillment.readonly',
-      'https://api.ebay.com/oauth/api_scope/sell.fulfillment'
+      'https://api.ebay.com/oauth/api_scope/sell.fulfillment',
+      'https://api.ebay.com/oauth/api_scope/sell.item',
+      'https://api.ebay.com/oauth/api_scope/sell.item.draft',
+      'https://api.ebay.com/oauth/api_scope/sell.stores',
+      'https://api.ebay.com/oauth/api_scope/sell.stores.readonly',
+      'https://api.ebay.com/oauth/api_scope/commerce.identity.readonly'
     ].join(' ');
 
     const authUrl = this.config.environment === 'production'
