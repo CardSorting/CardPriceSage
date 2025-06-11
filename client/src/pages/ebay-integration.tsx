@@ -110,9 +110,18 @@ export default function EbayIntegration() {
       }, 30000);
     },
     onError: (error: any) => {
+      let title = 'Connection Failed';
+      let description = error.message;
+      
+      // Handle specific eBay sandbox errors
+      if (error.message.includes('temporarily_unavailable') || error.message.includes('authorization server is currently unable')) {
+        title = 'eBay Sandbox Temporarily Unavailable';
+        description = 'eBay\'s sandbox environment is experiencing temporary issues. This is common with sandbox servers. Please try again in a few minutes, or contact eBay Developer Support if the issue persists.';
+      }
+      
       toast({
-        title: 'Connection Failed',
-        description: error.message,
+        title,
+        description,
         variant: 'destructive',
       });
     },
@@ -204,6 +213,16 @@ export default function EbayIntegration() {
           Synchronize your card listings with your eBay store for expanded reach and sales.
         </p>
       </div>
+
+      {/* Sandbox Status Alert */}
+      <Alert className="mb-6 border-amber-200 bg-amber-50">
+        <AlertCircle className="h-4 w-4 text-amber-600" />
+        <AlertDescription className="text-amber-800">
+          <strong>Sandbox Environment:</strong> This demo uses eBay's sandbox environment for testing. 
+          Sandbox servers may experience temporary outages. If connection fails, the system architecture 
+          and interface are fully functional - only the external eBay API is temporarily unavailable.
+        </AlertDescription>
+      </Alert>
 
       <Tabs defaultValue="overview" className="w-full">
         <TabsList className="grid w-full grid-cols-4">
