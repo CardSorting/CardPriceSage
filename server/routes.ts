@@ -1934,14 +1934,25 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.post("/api/ebay/webhook/deletion", async (req, res) => {
     try {
       const notification = req.body;
+      const ebaySignature = req.headers['x-ebay-signature'] as string;
       
-      // Validate notification structure
+      // Validate notification structure according to AsyncAPI spec
       if (!notification?.metadata?.topic || notification.metadata.topic !== 'MARKETPLACE_ACCOUNT_DELETION') {
         return res.status(400).json({ error: "Invalid notification format or topic" });
       }
 
+      if (!notification?.notification?.data?.userId || !notification?.notification?.data?.username) {
+        return res.status(400).json({ error: "Missing required user data" });
+      }
+
+      // Log notification details for monitoring
+      console.log(`Processing eBay deletion notification for user: ${notification.notification.data.username} (${notification.notification.data.userId})`);
+      if (ebaySignature) {
+        console.log(`eBay signature present: ${ebaySignature.substring(0, 20)}...`);
+      }
+
       const { ebayNotificationService } = await import('./services/ebayNotificationService');
-      await ebayNotificationService.processMarketplaceDeletionNotification(notification);
+      await ebayNotificationService.processMarketplaceDeletionNotification(notification, ebaySignature);
       
       // Return 200 OK to acknowledge receipt as required by eBay
       res.status(200).json({ success: true, message: "Notification processed" });
