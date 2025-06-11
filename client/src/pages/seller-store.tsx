@@ -144,6 +144,19 @@ export default function SellerStore() {
     enabled: !!(isStoreRoute ? storeName : sellerId)
   });
 
+  // Debug logging
+  console.log('Seller Store Debug:', {
+    isStoreRoute,
+    storeName,
+    sellerId,
+    sellerCards: sellerCards?.length || 0,
+    cardsLoading,
+    searchQuery,
+    filterGame,
+    priceRange,
+    selectedCategory
+  });
+
   if (sellerLoading) {
     return (
       <div className="min-h-screen bg-gray-50 flex items-center justify-center">
@@ -189,9 +202,12 @@ export default function SellerStore() {
 
   // Enhanced filtering and sorting system
   const filteredCards = sellerCards.filter(card => {
-    const matchesSearch = card.cardName.toLowerCase().includes(searchQuery.toLowerCase()) ||
+    // If search query is empty, show all cards
+    const matchesSearch = !searchQuery || 
+                         card.cardName.toLowerCase().includes(searchQuery.toLowerCase()) ||
                          card.setName?.toLowerCase().includes(searchQuery.toLowerCase()) ||
                          card.game.toLowerCase().includes(searchQuery.toLowerCase());
+    
     const matchesGame = filterGame === 'all' || card.game === filterGame;
     const matchesCategory = selectedCategory === 'all' || card.game === selectedCategory;
     
