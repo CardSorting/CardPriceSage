@@ -1,0 +1,174 @@
+import crypto from 'crypto';
+import { storage } from '../storage';
+import { EbayWebhookConfig, InsertEbayDeletionNotification } from '../../shared/schema';
+
+// eBay Marketplace Account Deletion Notification Interface
+interface EbayMarketplaceDeletionNotification {
+  metadata: {
+    topic: string;
+    schemaVersion: string;
+    deprecated: boolean;
+  };
+  notification: {
+    notificationId: string;
+    eventDate: string;
+    publishDate: string;
+    publishAttemptCount: number;
+    data: {
+      username: string;
+      userId: string;
+      eiasToken: string;
+    };
+  };
+}
+
+export class EbayNotificationService {
+  /**
+   * Handles the eBay webhook challenge verification
+   * As per eBay documentation, this must:
+   * 1. Extract challenge_code from query parameter
+   * 2. Hash challengeCode + verificationToken + endpoint
+   * 3. Return challengeResponse in JSON format
+   */
+  async handleChallenge(challengeCode: string, endpoint: string): Promise<{ challengeResponse: string }> {
+    const config = await storage.getEbayWebhookConfig();
+    
+    if (!config) {
+      throw new Error('eBay webhook configuration not found');
+    }
+
+    // Create SHA-256 hash as specified by eBay documentation
+    const hash = crypto.createHash('sha256');
+    hash.update(challengeCode);
+    hash.update(config.verificationToken);
+    hash.update(endpoint);
+    const responseHash = hash.digest('hex');
+
+    // Update webhook config with challenge response
+    await storage.updateWebhookSubscriptionStatus('active', responseHash);
+
+    return { challengeResponse: responseHash };
+  }
+
+  /**
+   * Processes eBay marketplace account deletion notifications
+   * This handles GDPR compliance by deleting user data when eBay users request deletion
+   */
+  async processMarketplaceDeletionNotification(notification: EbayMarketplaceDeletionNotification): Promise<void> {
+    const { notificationId, eventDate, publishDate, publishAttemptCount, data } = notification.notification;
+    const { username, userId, eiasToken } = data;
+
+    try {
+      // Store the notification first
+      const deletionNotification: InsertEbayDeletionNotification = {
+        notificationId,
+        ebayUserId: userId,
+        ebayUsername: username,
+        eiasToken,
+        eventDate: new Date(eventDate),
+        publishDate: new Date(publishDate),
+        publishAttemptCount,
+        processed: false,
+        metadata: {
+          topic: notification.metadata.topic,
+          schemaVersion: notification.metadata.schemaVersion,
+          deprecated: notification.metadata.deprecated
+        }
+      };
+
+      const storedNotification = await storage.createEbayDeletionNotification(deletionNotification);
+
+      // Find the user by eBay user ID
+      const user = await storage.getUserByEbayUserId(userId);
+      
+      if (user) {
+        // Delete all user data as required by GDPR
+        await storage.deleteUserDataForEbayDeletion(user.id);
+        
+        // Mark notification as processed
+        await storage.markEbayDeletionNotificationProcessed(
+          notificationId,
+          user.id,
+          undefined
+        );
+
+        console.log(`Successfully processed eBay deletion notification for user: ${username} (${userId})`);
+      } else {
+        // Mark as processed but note no user was found
+        await storage.markEbayDeletionNotificationProcessed(
+          notificationId,
+          undefined,
+          `No user found with eBay user ID: ${userId}`
+        );
+
+        console.log(`No user found for eBay deletion notification: ${username} (${userId})`);
+      }
+    } catch (error: any) {
+      // Mark notification as processed with error
+      await storage.markEbayDeletionNotificationProcessed(
+        notificationId,
+        undefined,
+        error.message
+      );
+
+      console.error('Error processing eBay deletion notification:', error);
+      throw error;
+    }
+  }
+
+  /**
+   * Validates eBay webhook configuration
+   */
+  async validateWebhookConfig(): Promise<boolean> {
+    const config = await storage.getEbayWebhookConfig();
+    return !!(config && config.isActive && config.endpointUrl && config.verificationToken);
+  }
+
+  /**
+   * Sets up or updates eBay webhook configuration
+   */
+  async setupWebhookConfig(
+    appId: string,
+    endpointUrl: string,
+    verificationToken: string,
+    alertEmail: string
+  ): Promise<EbayWebhookConfig> {
+    // Validate verification token format (32-80 alphanumeric, underscore, hyphen)
+    const tokenRegex = /^[a-zA-Z0-9_-]{32,80}$/;
+    if (!tokenRegex.test(verificationToken)) {
+      throw new Error('Verification token must be 32-80 characters and contain only alphanumeric characters, underscores, and hyphens');
+    }
+
+    // Validate endpoint URL is HTTPS
+    if (!endpointUrl.startsWith('https://')) {
+      throw new Error('Endpoint URL must use HTTPS protocol');
+    }
+
+    const config = {
+      appId,
+      endpointUrl,
+      verificationToken,
+      alertEmail,
+      isActive: true,
+      subscriptionStatus: 'pending'
+    };
+
+    return await storage.upsertEbayWebhookConfig(config);
+  }
+
+  /**
+   * Gets unprocessed deletion notifications for admin review
+   */
+  async getUnprocessedNotifications() {
+    return await storage.getEbayDeletionNotifications(false);
+  }
+
+  /**
+   * Gets all deletion notifications with optional filter
+   */
+  async getAllNotifications(processed?: boolean) {
+    return await storage.getEbayDeletionNotifications(processed);
+  }
+}
+
+export const ebayNotificationService = new EbayNotificationService();

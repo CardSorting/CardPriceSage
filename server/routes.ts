@@ -1885,5 +1885,107 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // eBay Marketplace Account Deletion Compliance Endpoints
+  
+  // Challenge verification endpoint for eBay webhook subscription
+  app.get("/api/ebay/webhook/challenge", async (req, res) => {
+    try {
+      const challengeCode = req.query.challenge_code as string;
+      
+      if (!challengeCode) {
+        return res.status(400).json({ error: "Missing challenge_code parameter" });
+      }
+
+      const { ebayNotificationService } = await import('./services/ebayNotificationService');
+      const endpoint = `${req.protocol}://${req.get('host')}/api/ebay/webhook/challenge`;
+      
+      const challengeResponse = await ebayNotificationService.handleChallenge(challengeCode, endpoint);
+      
+      // Set content-type to application/json as required by eBay
+      res.setHeader('Content-Type', 'application/json');
+      res.status(200).json(challengeResponse);
+    } catch (error: any) {
+      console.error("eBay webhook challenge error:", error);
+      res.status(500).json({ error: "Failed to process webhook challenge" });
+    }
+  });
+
+  // Marketplace account deletion notification endpoint
+  app.post("/api/ebay/webhook/deletion", async (req, res) => {
+    try {
+      const notification = req.body;
+      
+      // Validate notification structure
+      if (!notification?.metadata?.topic || notification.metadata.topic !== 'MARKETPLACE_ACCOUNT_DELETION') {
+        return res.status(400).json({ error: "Invalid notification format or topic" });
+      }
+
+      const { ebayNotificationService } = await import('./services/ebayNotificationService');
+      await ebayNotificationService.processMarketplaceDeletionNotification(notification);
+      
+      // Return 200 OK to acknowledge receipt as required by eBay
+      res.status(200).json({ success: true, message: "Notification processed" });
+    } catch (error: any) {
+      console.error("eBay deletion notification error:", error);
+      // Still return 200 to prevent eBay from retrying
+      res.status(200).json({ error: "Failed to process deletion notification" });
+    }
+  });
+
+  // Webhook configuration management (admin only)
+  app.post("/api/ebay/webhook/configure", isAuthenticated, async (req, res) => {
+    try {
+      const user = req.user as User;
+      
+      // Basic admin check - in production, implement proper admin role checking
+      if (!user.email?.includes('admin')) {
+        return res.status(403).json({ error: "Admin access required" });
+      }
+
+      const { appId, endpointUrl, verificationToken, alertEmail } = req.body;
+      
+      if (!appId || !endpointUrl || !verificationToken || !alertEmail) {
+        return res.status(400).json({ 
+          error: "Missing required fields: appId, endpointUrl, verificationToken, alertEmail" 
+        });
+      }
+
+      const { ebayNotificationService } = await import('./services/ebayNotificationService');
+      const config = await ebayNotificationService.setupWebhookConfig(
+        appId, 
+        endpointUrl, 
+        verificationToken, 
+        alertEmail
+      );
+      
+      res.json({ success: true, config });
+    } catch (error: any) {
+      console.error("eBay webhook configuration error:", error);
+      res.status(500).json({ error: error.message || "Failed to configure webhook" });
+    }
+  });
+
+  // Get deletion notifications (admin only)
+  app.get("/api/ebay/deletion-notifications", isAuthenticated, async (req, res) => {
+    try {
+      const user = req.user as User;
+      
+      // Basic admin check - in production, implement proper admin role checking
+      if (!user.email?.includes('admin')) {
+        return res.status(403).json({ error: "Admin access required" });
+      }
+
+      const processed = req.query.processed !== undefined ? req.query.processed === 'true' : undefined;
+      
+      const { ebayNotificationService } = await import('./services/ebayNotificationService');
+      const notifications = await ebayNotificationService.getAllNotifications(processed);
+      
+      res.json(notifications);
+    } catch (error: any) {
+      console.error("Error fetching deletion notifications:", error);
+      res.status(500).json({ error: "Failed to fetch deletion notifications" });
+    }
+  });
+
   return server;
 }
