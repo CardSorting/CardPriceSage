@@ -6,8 +6,10 @@ import { Badge } from '@/components/ui/badge';
 import { Switch } from '@/components/ui/switch';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Separator } from '@/components/ui/separator';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useToast } from '@/hooks/use-toast';
 import { queryClient } from '@/lib/queryClient';
+import EbaySyncCard from '@/components/ebay-sync-card';
 import { 
   ExternalLink, 
   RefreshCw, 
@@ -18,7 +20,9 @@ import {
   Clock,
   BarChart3,
   Link as LinkIcon,
-  Unlink
+  Unlink,
+  Store,
+  DollarSign
 } from 'lucide-react';
 
 interface EbayStatus {
@@ -42,6 +46,26 @@ interface EbaySyncLog {
   cardId: number | null;
 }
 
+interface UserCard {
+  id: number;
+  cardName: string;
+  setName: string | null;
+  game: string;
+  condition: string;
+  quantity: number;
+  salePrice: number | null;
+  forSale: boolean;
+  ebayListingId: string | null;
+  ebayListingUrl: string | null;
+  ebayPrice: number | null;
+  ebayQuantity: number | null;
+  ebayStatus: string | null;
+  ebayLastSync: string | null;
+  ebayAutoSync: boolean;
+  ebayError: string | null;
+  cardImage: string | null;
+}
+
 export default function EbayIntegration() {
   const { toast } = useToast();
   const [isConnecting, setIsConnecting] = useState(false);
@@ -50,6 +74,12 @@ export default function EbayIntegration() {
   const { data: ebayStatus, isLoading } = useQuery<EbayStatus>({
     queryKey: ['/api/ebay/status'],
     refetchInterval: 30000, // Refresh every 30 seconds
+  });
+
+  // Fetch user cards for synchronization
+  const { data: userCards = [] } = useQuery<UserCard[]>({
+    queryKey: ['/api/cards'],
+    enabled: !!ebayStatus?.connected,
   });
 
   // Fetch sync logs
@@ -175,9 +205,18 @@ export default function EbayIntegration() {
         </p>
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-3">
-        {/* Connection Status */}
-        <div className="lg:col-span-2 space-y-6">
+      <Tabs defaultValue="overview" className="w-full">
+        <TabsList className="grid w-full grid-cols-4">
+          <TabsTrigger value="overview">Overview</TabsTrigger>
+          <TabsTrigger value="cards" disabled={!ebayStatus?.connected}>Card Sync</TabsTrigger>
+          <TabsTrigger value="history" disabled={!ebayStatus?.connected}>Sync History</TabsTrigger>
+          <TabsTrigger value="settings" disabled={!ebayStatus?.connected}>Settings</TabsTrigger>
+        </TabsList>
+
+        <TabsContent value="overview" className="space-y-6">
+          <div className="grid gap-6 lg:grid-cols-3">
+            {/* Connection Status */}
+            <div className="lg:col-span-2 space-y-6">
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
@@ -431,6 +470,223 @@ export default function EbayIntegration() {
           </Card>
         </div>
       </div>
+    </TabsContent>
+
+        <TabsContent value="cards" className="space-y-6">
+          <div className="flex items-center justify-between">
+            <div>
+              <h2 className="text-2xl font-bold text-gray-900">Card Synchronization</h2>
+              <p className="text-gray-600">Manage individual card listings and sync them to eBay</p>
+            </div>
+            {userCards.filter(card => card.forSale).length > 0 && (
+              <Button
+                onClick={() => syncAllMutation.mutate()}
+                disabled={syncAllMutation.isPending}
+                className="flex items-center gap-2"
+              >
+                {syncAllMutation.isPending ? (
+                  <RefreshCw className="h-4 w-4 animate-spin" />
+                ) : (
+                  <RefreshCw className="h-4 w-4" />
+                )}
+                Sync All Listed Cards
+              </Button>
+            )}
+          </div>
+
+          {userCards.length > 0 ? (
+            <div className="space-y-4">
+              {userCards.map((card) => (
+                <EbaySyncCard 
+                  key={card.id} 
+                  card={card} 
+                  ebayConnected={ebayStatus?.connected || false} 
+                />
+              ))}
+            </div>
+          ) : (
+            <Card>
+              <CardContent className="text-center py-12">
+                <Package className="h-12 w-12 mx-auto mb-4 text-gray-300" />
+                <h3 className="text-lg font-medium text-gray-900 mb-2">No Cards Found</h3>
+                <p className="text-gray-600 mb-4">
+                  Add some cards to your collection first, then list them for sale to enable eBay synchronization.
+                </p>
+                <Button>Add Your First Card</Button>
+              </CardContent>
+            </Card>
+          )}
+        </TabsContent>
+
+        <TabsContent value="history" className="space-y-6">
+          <div>
+            <h2 className="text-2xl font-bold text-gray-900 mb-2">Synchronization History</h2>
+            <p className="text-gray-600">Track all eBay synchronization attempts and their results</p>
+          </div>
+
+          {syncLogs.length > 0 ? (
+            <Card>
+              <CardHeader>
+                <CardTitle>Recent Activity</CardTitle>
+                <CardDescription>
+                  Last {syncLogs.length} synchronization attempts
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <div className="space-y-4">
+                  {syncLogs.map((log) => (
+                    <div
+                      key={log.id}
+                      className="flex items-center justify-between p-4 bg-gray-50 rounded-lg"
+                    >
+                      <div className="flex items-center gap-4">
+                        <div className="w-2 h-2 rounded-full bg-blue-500"></div>
+                        <div>
+                          <div className="font-medium capitalize">{log.action}</div>
+                          {log.cardId && (
+                            <div className="text-sm text-gray-600">Card #{log.cardId}</div>
+                          )}
+                          {log.errorMessage && (
+                            <div className="text-sm text-red-600 mt-1">{log.errorMessage}</div>
+                          )}
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-4">
+                        {getStatusBadge(log.status)}
+                        <div className="text-right">
+                          <div className="text-sm text-gray-500">
+                            {formatDate(log.createdAt)}
+                          </div>
+                          {log.processingTime && (
+                            <div className="text-xs text-gray-400">
+                              {log.processingTime}ms
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </CardContent>
+            </Card>
+          ) : (
+            <Card>
+              <CardContent className="text-center py-12">
+                <BarChart3 className="h-12 w-12 mx-auto mb-4 text-gray-300" />
+                <h3 className="text-lg font-medium text-gray-900 mb-2">No Activity Yet</h3>
+                <p className="text-gray-600">
+                  Synchronization history will appear here once you start syncing cards to eBay.
+                </p>
+              </CardContent>
+            </Card>
+          )}
+        </TabsContent>
+
+        <TabsContent value="settings" className="space-y-6">
+          <div>
+            <h2 className="text-2xl font-bold text-gray-900 mb-2">eBay Integration Settings</h2>
+            <p className="text-gray-600">Configure your eBay synchronization preferences</p>
+          </div>
+
+          <div className="grid gap-6 lg:grid-cols-2">
+            <Card>
+              <CardHeader>
+                <CardTitle>Account Information</CardTitle>
+                <CardDescription>Your connected eBay account details</CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div className="flex items-center justify-between">
+                  <span className="text-sm text-gray-600">Store Name:</span>
+                  <span className="font-medium">{ebayStatus?.storeName || 'Not set'}</span>
+                </div>
+                <div className="flex items-center justify-between">
+                  <span className="text-sm text-gray-600">Store URL:</span>
+                  {ebayStatus?.storeUrl ? (
+                    <a 
+                      href={ebayStatus.storeUrl} 
+                      target="_blank" 
+                      rel="noopener noreferrer"
+                      className="text-blue-600 hover:underline text-sm"
+                    >
+                      View Store
+                    </a>
+                  ) : (
+                    <span className="text-gray-400 text-sm">Not available</span>
+                  )}
+                </div>
+                <div className="flex items-center justify-between">
+                  <span className="text-sm text-gray-600">Last Sync:</span>
+                  <span className="text-sm">{formatDate(ebayStatus?.lastSync || null)}</span>
+                </div>
+                <div className="flex items-center justify-between">
+                  <span className="text-sm text-gray-600">Token Expires:</span>
+                  <span className="text-sm">{formatDate(ebayStatus?.tokenExpiry || null)}</span>
+                </div>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader>
+                <CardTitle>Sync Preferences</CardTitle>
+                <CardDescription>Control how your cards are synchronized</CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <div className="font-medium">Auto Sync</div>
+                    <div className="text-sm text-gray-600">
+                      Automatically sync changes to eBay
+                    </div>
+                  </div>
+                  <Switch checked={ebayStatus?.autoSync || false} />
+                </div>
+                <div className="flex items-center justify-between">
+                  <div>
+                    <div className="font-medium">Price Sync</div>
+                    <div className="text-sm text-gray-600">
+                      Update eBay prices when local prices change
+                    </div>
+                  </div>
+                  <Switch checked={true} />
+                </div>
+                <div className="flex items-center justify-between">
+                  <div>
+                    <div className="font-medium">Inventory Sync</div>
+                    <div className="text-sm text-gray-600">
+                      Update quantities on both platforms
+                    </div>
+                  </div>
+                  <Switch checked={true} />
+                </div>
+              </CardContent>
+            </Card>
+
+            <Card className="lg:col-span-2">
+              <CardHeader>
+                <CardTitle className="text-red-600">Danger Zone</CardTitle>
+                <CardDescription>Irreversible actions that affect your eBay integration</CardDescription>
+              </CardHeader>
+              <CardContent>
+                <div className="flex items-center justify-between p-4 border border-red-200 rounded-lg">
+                  <div>
+                    <div className="font-medium text-red-900">Disconnect eBay Account</div>
+                    <div className="text-sm text-red-700">
+                      This will remove all eBay sync data and stop automatic synchronization
+                    </div>
+                  </div>
+                  <Button 
+                    variant="destructive"
+                    onClick={() => disconnectMutation.mutate()}
+                    disabled={disconnectMutation.isPending}
+                  >
+                    Disconnect
+                  </Button>
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+        </TabsContent>
+      </Tabs>
     </div>
   );
 }
