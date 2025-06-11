@@ -289,6 +289,39 @@ export const ebayCategories = pgTable("ebay_categories", {
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
 });
 
+// eBay marketplace account deletion notifications for GDPR compliance
+export const ebayDeletionNotifications = pgTable("ebay_deletion_notifications", {
+  id: serial("id").primaryKey(),
+  notificationId: varchar("notification_id", { length: 100 }).notNull().unique(),
+  ebayUserId: varchar("ebay_user_id", { length: 50 }).notNull(),
+  ebayUsername: varchar("ebay_username", { length: 100 }).notNull(),
+  eiasToken: text("eias_token").notNull(),
+  eventDate: timestamp("event_date").notNull(),
+  publishDate: timestamp("publish_date").notNull(),
+  publishAttemptCount: integer("publish_attempt_count").notNull(),
+  processed: boolean("processed").default(false),
+  processedAt: timestamp("processed_at"),
+  deletedUserId: varchar("deleted_user_id"), // Local user ID that was deleted
+  processingError: text("processing_error"),
+  metadata: jsonb("metadata").default({}),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+});
+
+// eBay webhook configuration for managing notification endpoints
+export const ebayWebhookConfig = pgTable("ebay_webhook_config", {
+  id: serial("id").primaryKey(),
+  appId: varchar("app_id", { length: 100 }).notNull(),
+  endpointUrl: text("endpoint_url").notNull(),
+  verificationToken: varchar("verification_token", { length: 80 }).notNull(),
+  alertEmail: varchar("alert_email", { length: 255 }).notNull(),
+  isActive: boolean("is_active").default(true),
+  lastChallengeAt: timestamp("last_challenge_at"),
+  challengeResponse: text("challenge_response"),
+  subscriptionStatus: varchar("subscription_status", { length: 20 }).default("pending"), // pending, active, failed
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+});
+
 // Define relations between tables
 export const usersRelations = relations(users, ({ one, many }) => ({
   cardAnalyses: many(cardAnalyses),
@@ -490,6 +523,17 @@ export const insertEbayCategorySchema = createInsertSchema(ebayCategories).omit(
   updatedAt: true,
 });
 
+export const insertEbayDeletionNotificationSchema = createInsertSchema(ebayDeletionNotifications).omit({
+  id: true,
+  createdAt: true,
+});
+
+export const insertEbayWebhookConfigSchema = createInsertSchema(ebayWebhookConfig).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
 // Type definitions
 export type User = typeof users.$inferSelect;
 export type UpsertUser = typeof users.$inferInsert;
@@ -526,6 +570,10 @@ export type EbaySyncLog = typeof ebaySyncLogs.$inferSelect;
 export type InsertEbaySyncLog = z.infer<typeof insertEbaySyncLogSchema>;
 export type EbayCategory = typeof ebayCategories.$inferSelect;
 export type InsertEbayCategory = z.infer<typeof insertEbayCategorySchema>;
+export type EbayDeletionNotification = typeof ebayDeletionNotifications.$inferSelect;
+export type InsertEbayDeletionNotification = z.infer<typeof insertEbayDeletionNotificationSchema>;
+export type EbayWebhookConfig = typeof ebayWebhookConfig.$inferSelect;
+export type InsertEbayWebhookConfig = z.infer<typeof insertEbayWebhookConfigSchema>;
 
 // API response types
 export const cardIdentificationSchema = z.object({

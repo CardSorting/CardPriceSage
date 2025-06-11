@@ -12,6 +12,9 @@ import {
   payoutRequests,
   ebaySyncLogs,
   ebayCategories,
+  ebayDeletionNotifications,
+  ebayWebhookConfig,
+  collections,
   type User,
   type UpsertUser,
   type CardAnalysis, 
@@ -35,7 +38,11 @@ import {
   type EbaySyncLog,
   type InsertEbaySyncLog,
   type EbayCategory,
-  type InsertEbayCategory
+  type InsertEbayCategory,
+  type EbayDeletionNotification,
+  type InsertEbayDeletionNotification,
+  type EbayWebhookConfig,
+  type InsertEbayWebhookConfig
 } from "@shared/schema";
 import { db } from "./db";
 import { eq, desc, and, or, avg, count, sql } from "drizzle-orm";
@@ -183,6 +190,18 @@ export interface IStorage {
   getEbaySyncLogs(userId: string, limit?: number): Promise<EbaySyncLog[]>;
   getEbayCategories(gameType?: string): Promise<EbayCategory[]>;
   upsertEbayCategory(category: InsertEbayCategory): Promise<EbayCategory>;
+
+  // eBay marketplace account deletion compliance operations
+  createEbayDeletionNotification(notification: InsertEbayDeletionNotification): Promise<EbayDeletionNotification>;
+  getEbayDeletionNotifications(processed?: boolean): Promise<EbayDeletionNotification[]>;
+  markEbayDeletionNotificationProcessed(notificationId: string, deletedUserId?: string, error?: string): Promise<EbayDeletionNotification>;
+  getUserByEbayUserId(ebayUserId: string): Promise<User | undefined>;
+  deleteUserDataForEbayDeletion(userId: string): Promise<void>;
+  
+  // eBay webhook configuration operations
+  getEbayWebhookConfig(): Promise<EbayWebhookConfig | undefined>;
+  upsertEbayWebhookConfig(config: InsertEbayWebhookConfig): Promise<EbayWebhookConfig>;
+  updateWebhookSubscriptionStatus(status: string, challengeResponse?: string): Promise<EbayWebhookConfig>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -1422,6 +1441,168 @@ export class DatabaseStorage implements IStorage {
       
       return newCategory;
     }
+  }
+
+  // eBay marketplace account deletion compliance operations
+  async createEbayDeletionNotification(notification: InsertEbayDeletionNotification): Promise<EbayDeletionNotification> {
+    const [newNotification] = await db
+      .insert(ebayDeletionNotifications)
+      .values(notification)
+      .returning();
+
+    return newNotification;
+  }
+
+  async getEbayDeletionNotifications(processed?: boolean): Promise<EbayDeletionNotification[]> {
+    const conditions = [];
+    
+    if (processed !== undefined) {
+      conditions.push(eq(ebayDeletionNotifications.processed, processed));
+    }
+    
+    return await db
+      .select()
+      .from(ebayDeletionNotifications)
+      .where(conditions.length > 0 ? and(...conditions) : undefined)
+      .orderBy(desc(ebayDeletionNotifications.createdAt));
+  }
+
+  async markEbayDeletionNotificationProcessed(
+    notificationId: string, 
+    deletedUserId?: string, 
+    error?: string
+  ): Promise<EbayDeletionNotification> {
+    const [updatedNotification] = await db
+      .update(ebayDeletionNotifications)
+      .set({
+        processed: true,
+        processedAt: new Date(),
+        deletedUserId: deletedUserId || null,
+        processingError: error || null
+      })
+      .where(eq(ebayDeletionNotifications.notificationId, notificationId))
+      .returning();
+
+    return updatedNotification;
+  }
+
+  async getUserByEbayUserId(ebayUserId: string): Promise<User | undefined> {
+    const [user] = await db
+      .select()
+      .from(users)
+      .where(eq(users.ebayUserId, ebayUserId));
+
+    return user;
+  }
+
+  async deleteUserDataForEbayDeletion(userId: string): Promise<void> {
+    // Start transaction to ensure data consistency
+    await db.transaction(async (tx) => {
+      // Delete user's cart items
+      await tx.delete(cartItems).where(eq(cartItems.userId, userId));
+      
+      // Delete user's reviews
+      await tx.delete(reviews).where(eq(reviews.reviewerId, userId));
+      
+      // Delete user's balance transactions
+      await tx.delete(balanceTransactions).where(eq(balanceTransactions.userId, userId));
+      
+      // Delete user's payout requests
+      await tx.delete(payoutRequests).where(eq(payoutRequests.userId, userId));
+      
+      // Delete user's merchant balance
+      await tx.delete(merchantBalances).where(eq(merchantBalances.userId, userId));
+      
+      // Delete user's eBay sync logs
+      await tx.delete(ebaySyncLogs).where(eq(ebaySyncLogs.userId, userId));
+      
+      // Delete user's purchases (as buyer)
+      await tx.delete(purchases).where(eq(purchases.buyerId, userId));
+      
+      // Handle purchases where user is seller - mark as cancelled
+      await tx.update(purchases)
+        .set({ 
+          status: 'cancelled', 
+          notes: 'Seller account deleted due to eBay marketplace account deletion' 
+        })
+        .where(eq(purchases.sellerId, userId));
+      
+      // Delete user's cards
+      await tx.delete(userCards).where(eq(userCards.userId, userId));
+      
+      // Delete user's collections
+      await tx.delete(collections).where(eq(collections.userId, userId));
+      
+      // Delete user's card analyses
+      await tx.delete(cardAnalyses).where(eq(cardAnalyses.userId, userId));
+      
+      // Clear eBay-specific data and mark user as deleted
+      await tx.update(users)
+        .set({
+          ebayUserId: null,
+          ebayToken: null,
+          ebayTokenExpiry: null,
+          ebayRefreshToken: null,
+          ebayStoreEnabled: false,
+          ebayStoreName: null,
+          ebayStoreUrl: null,
+          ebayAutoSync: false,
+          ebayLastSync: null,
+          email: null, // Clear email for privacy
+          firstName: 'Deleted',
+          lastName: 'User',
+          profileImageUrl: null,
+          storeName: null,
+          stripeConnectAccountId: null,
+          stripeOnboardingComplete: false,
+          stripeAccountStatus: 'inactive',
+          updatedAt: new Date()
+        })
+        .where(eq(users.id, userId));
+    });
+  }
+
+  // eBay webhook configuration operations
+  async getEbayWebhookConfig(): Promise<EbayWebhookConfig | undefined> {
+    const [config] = await db
+      .select()
+      .from(ebayWebhookConfig)
+      .where(eq(ebayWebhookConfig.isActive, true))
+      .orderBy(desc(ebayWebhookConfig.createdAt));
+
+    return config;
+  }
+
+  async upsertEbayWebhookConfig(config: InsertEbayWebhookConfig): Promise<EbayWebhookConfig> {
+    // Deactivate existing configs first
+    await db
+      .update(ebayWebhookConfig)
+      .set({ isActive: false, updatedAt: new Date() });
+
+    const [newConfig] = await db
+      .insert(ebayWebhookConfig)
+      .values(config)
+      .returning();
+
+    return newConfig;
+  }
+
+  async updateWebhookSubscriptionStatus(
+    status: string, 
+    challengeResponse?: string
+  ): Promise<EbayWebhookConfig> {
+    const [updatedConfig] = await db
+      .update(ebayWebhookConfig)
+      .set({
+        subscriptionStatus: status,
+        challengeResponse: challengeResponse || null,
+        lastChallengeAt: challengeResponse ? new Date() : undefined,
+        updatedAt: new Date()
+      })
+      .where(eq(ebayWebhookConfig.isActive, true))
+      .returning();
+
+    return updatedConfig;
   }
 }
 
