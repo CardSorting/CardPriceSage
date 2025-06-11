@@ -20,11 +20,11 @@ interface EbayUserProfile {
 }
 
 export class EbayOAuthService {
-  private readonly clientId = 'WilliamC-PlayMore-PRD-f47259a7e-e4c9015a';
+  private readonly clientId = process.env.EBAY_CLIENT_ID || 'WilliamC-PlayMore-PRD-f47259a7e-e4c9015a';
   private readonly baseUrl = 'https://api.ebay.com';
   private readonly authUrl = 'https://auth.ebay.com/oauth2/authorize';
   private readonly tokenUrl = 'https://api.ebay.com/identity/v1/oauth2/token';
-  private readonly redirectUri = 'https://playmoretcg.com/api/ebay/oauth/callback';
+  private readonly redirectUri = process.env.EBAY_REDIRECT_URI || 'https://playmoretcg.com/api/ebay/oauth/callback';
 
   /**
    * Generate eBay OAuth authorization URL

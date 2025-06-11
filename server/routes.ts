@@ -1605,9 +1605,19 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // eBay integration routes
   app.get("/api/ebay/auth-url", isAuthenticated, async (req, res) => {
     try {
-      const user = req.user as User;
-      const { ebayService } = await import('./services/ebayService');
-      const authUrl = ebayService.generateAuthUrl(user.id);
+      const userId = req.user?.claims?.sub;
+      const { ebayOAuthService } = await import('./services/ebayOAuthService');
+      
+      const authUrl = ebayOAuthService.getAuthorizationUrl(userId);
+      
+      // Debug OAuth configuration
+      console.log('eBay OAuth Configuration:', {
+        clientId: process.env.EBAY_CLIENT_ID || 'WilliamC-PlayMore-PRD-f47259a7e-e4c9015a',
+        redirectUri: process.env.EBAY_REDIRECT_URI || 'https://playmoretcg.com/api/ebay/oauth/callback',
+        hasClientSecret: !!process.env.EBAY_CLIENT_SECRET,
+        authUrlGenerated: authUrl
+      });
+      
       res.json({ authUrl });
     } catch (error: any) {
       console.error("eBay auth URL generation error:", error);
