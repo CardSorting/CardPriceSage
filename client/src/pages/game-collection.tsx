@@ -449,22 +449,30 @@ function GameCollection() {
   // Extract game from URL with proper decoding
   const getGameFromUrl = (): string => {
     const pathSegments = location.split('/');
-    const gameParam = pathSegments[2]; // /game/Pokemon
+    const gameParam = pathSegments[2]; // /game/pokemon or /game/one-piece
     if (!gameParam) return 'Pokemon';
     
     try {
-      // Decode the URL parameter properly
-      let decodedGame = decodeURIComponent(gameParam);
+      // Convert hyphenated slug back to proper game name
+      let gameName = gameParam
+        .split('-')
+        .map(word => word.charAt(0).toUpperCase() + word.slice(1))
+        .join(' ');
       
-      // Handle any remaining encoded characters that might not decode properly
-      decodedGame = decodedGame
-        .replace(/%20/g, ' ')
-        .replace(/%3A/g, ':')
-        .replace(/%21/g, '!');
+      // Map common slug variations to exact game names
+      const gameMap: Record<string, string> = {
+        'Pokemon': 'Pokemon',
+        'Magic': 'Magic: The Gathering',
+        'Magic The Gathering': 'Magic: The Gathering',
+        'Yu Gi Oh': 'Yu-Gi-Oh!',
+        'One Piece': 'One Piece',
+        'Flesh And Blood': 'Flesh and Blood',
+        'Disney Lorcana': 'Disney Lorcana'
+      };
       
-      return VALID_GAMES.includes(decodedGame) ? decodedGame : 'Pokemon';
+      return gameMap[gameName] || VALID_GAMES.includes(gameName) ? (gameMap[gameName] || gameName) : 'Pokemon';
     } catch (error) {
-      console.warn('Error decoding game URL parameter:', error);
+      console.warn('Error parsing game URL parameter:', error);
       return 'Pokemon';
     }
   };
@@ -613,7 +621,7 @@ function GameCollection() {
               <Button 
                 variant="ghost" 
                 size="sm" 
-                onClick={() => navigate('/collection')}
+                onClick={() => navigate('/manage/games')}
                 className="flex items-center space-x-2 -ml-2 w-auto h-10 rounded-full bg-gray-100/80 dark:bg-gray-800/80 hover:bg-gray-200 dark:hover:bg-gray-700 transition-all duration-200 active:scale-95 native-tap native-bounce"
               >
                 <ArrowLeft className="h-4 w-4" />
