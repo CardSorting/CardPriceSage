@@ -1887,7 +1887,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   // eBay Marketplace Account Deletion Compliance Endpoints
   
-  // Challenge verification endpoint for eBay webhook subscription
+  // Specific challenge verification endpoint for eBay webhook subscription
   app.get("/api/ebay/webhook/challenge", async (req, res) => {
     try {
       const challengeCode = req.query.challenge_code as string;
@@ -1930,36 +1930,81 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Marketplace account deletion notification endpoint
-  app.post("/api/ebay/webhook/deletion", async (req, res) => {
+  // Marketplace account deletion notification endpoint - handles both GET (challenge) and POST (notification)
+  app.all("/api/ebay/webhook/deletion", async (req, res) => {
     try {
-      const notification = req.body;
-      const ebaySignature = req.headers['x-ebay-signature'] as string;
+      // Handle GET request for challenge verification
+      if (req.method === 'GET') {
+        const challengeCode = req.query.challenge_code as string;
+        
+        if (!challengeCode) {
+          return res.status(400).json({ error: "Missing challenge_code parameter" });
+        }
+
+        // Ensure webhook config exists for challenge verification
+        try {
+          let config = await storage.getEbayWebhookConfig();
+          if (!config) {
+            console.log("Creating default webhook configuration for deletion endpoint...");
+            config = await storage.upsertEbayWebhookConfig({
+              appId: "WilliamC-PlayMore-PRD-f47259a7e-e4c9015a",
+              endpointUrl: "https://playmoretcg.com/api/ebay/webhook/deletion",
+              verificationToken: "PlayMore_TCG_2024_Verification_Token_12345",
+              alertEmail: "willcruzanswers@gmail.com",
+              isActive: true,
+              subscriptionStatus: "pending"
+            });
+            console.log("Webhook configuration created for deletion endpoint:", config.id);
+          }
+        } catch (configError: any) {
+          console.error("Error creating webhook config:", configError);
+          return res.status(500).json({ error: "Failed to initialize webhook configuration" });
+        }
+
+        const { ebayNotificationService } = await import('./services/ebayNotificationService');
+        const endpoint = "https://playmoretcg.com/api/ebay/webhook/deletion";
+        
+        const challengeResponse = await ebayNotificationService.handleChallenge(challengeCode, endpoint);
+        
+        // Set content-type to application/json as required by eBay
+        res.setHeader('Content-Type', 'application/json');
+        return res.status(200).json(challengeResponse);
+      }
+
+      // Handle POST request for actual deletion notifications
+      if (req.method === 'POST') {
+        const notification = req.body;
+        const ebaySignature = req.headers['x-ebay-signature'] as string;
+        
+        // Validate notification structure according to AsyncAPI spec
+        if (!notification?.metadata?.topic || notification.metadata.topic !== 'MARKETPLACE_ACCOUNT_DELETION') {
+          return res.status(400).json({ error: "Invalid notification format or topic" });
+        }
+
+        if (!notification?.notification?.data?.userId || !notification?.notification?.data?.username) {
+          return res.status(400).json({ error: "Missing required user data" });
+        }
+
+        // Log notification details for monitoring
+        console.log(`Processing eBay deletion notification for user: ${notification.notification.data.username} (${notification.notification.data.userId})`);
+        if (ebaySignature) {
+          console.log(`eBay signature present: ${ebaySignature.substring(0, 20)}...`);
+        }
+
+        const { ebayNotificationService } = await import('./services/ebayNotificationService');
+        await ebayNotificationService.processMarketplaceDeletionNotification(notification, ebaySignature);
+        
+        // Return 200 OK to acknowledge receipt as required by eBay
+        return res.status(200).json({ success: true, message: "Notification processed" });
+      }
+
+      // Handle unsupported methods
+      return res.status(405).json({ error: "Method not allowed" });
       
-      // Validate notification structure according to AsyncAPI spec
-      if (!notification?.metadata?.topic || notification.metadata.topic !== 'MARKETPLACE_ACCOUNT_DELETION') {
-        return res.status(400).json({ error: "Invalid notification format or topic" });
-      }
-
-      if (!notification?.notification?.data?.userId || !notification?.notification?.data?.username) {
-        return res.status(400).json({ error: "Missing required user data" });
-      }
-
-      // Log notification details for monitoring
-      console.log(`Processing eBay deletion notification for user: ${notification.notification.data.username} (${notification.notification.data.userId})`);
-      if (ebaySignature) {
-        console.log(`eBay signature present: ${ebaySignature.substring(0, 20)}...`);
-      }
-
-      const { ebayNotificationService } = await import('./services/ebayNotificationService');
-      await ebayNotificationService.processMarketplaceDeletionNotification(notification, ebaySignature);
-      
-      // Return 200 OK to acknowledge receipt as required by eBay
-      res.status(200).json({ success: true, message: "Notification processed" });
     } catch (error: any) {
-      console.error("eBay deletion notification error:", error);
+      console.error("eBay webhook deletion endpoint error:", error);
       // Still return 200 to prevent eBay from retrying
-      res.status(200).json({ error: "Failed to process deletion notification" });
+      res.status(200).json({ error: "Failed to process request" });
     }
   });
 
