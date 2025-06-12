@@ -37,10 +37,7 @@ interface NavItem {
   children?: NavItem[];
 }
 
-interface StripeStatus {
-  setupComplete: boolean;
-  accountId?: string;
-}
+
 
 interface UserCard {
   id: number;
@@ -261,11 +258,7 @@ export default function SellerLayout() {
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
   const [expandedSections, setExpandedSections] = useState<Set<string>>(new Set(['inventory', 'sales', 'earnings', 'settings']));
 
-  // Stripe Connect status query
-  const { data: stripeStatus } = useQuery<StripeStatus>({
-    queryKey: ["/api/stripe/connect-status"],
-    enabled: !!isAuthenticated
-  });
+
 
   // User cards query
   const { data: userCards = [] } = useQuery<UserCard[]>({
@@ -411,32 +404,6 @@ export default function SellerLayout() {
           {/* Content Area */}
           <div className="flex-1 overflow-auto">
             <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
-              {/* Stripe Connect Setup Banner */}
-              {stripeStatus && !stripeStatus.setupComplete && activeSection !== 'stripe-onboarding' && (
-                <div className="mb-6 bg-gradient-to-r from-blue-50 to-indigo-50 border border-blue-200 rounded-lg p-6">
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center space-x-4">
-                      <div className="bg-blue-100 p-3 rounded-full">
-                        <DollarSign className="h-6 w-6 text-blue-600" />
-                      </div>
-                      <div>
-                        <h3 className="text-lg font-semibold text-blue-900">Enable Instant Payouts</h3>
-                        <p className="text-blue-700 text-sm">
-                          Complete your payment setup to receive instant transfers instead of waiting days
-                        </p>
-                      </div>
-                    </div>
-                    <Button 
-                      onClick={() => navigate('/manage/stripe-onboarding')}
-                      className="bg-blue-600 hover:bg-blue-700 text-white"
-                    >
-                      Setup Payments
-                      <ArrowRight className="h-4 w-4 ml-2" />
-                    </Button>
-                  </div>
-                </div>
-              )}
-
               {/* Section Content */}
               {renderSectionContent(activeSection, userCards)}
             </div>

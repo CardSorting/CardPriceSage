@@ -157,8 +157,11 @@ export default function MerchantBalance() {
   // Payout mutation
   const payoutMutation = useMutation({
     mutationFn: async (data: PayoutFormData) => {
-      return apiRequest("/api/merchant/payout", {
+      const response = await fetch("/api/merchant/payout", {
         method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
         body: JSON.stringify({
           amount: data.amount,
           payoutMethod: data.payoutMethod,
@@ -166,6 +169,13 @@ export default function MerchantBalance() {
           notes: data.notes
         }),
       });
+      
+      if (!response.ok) {
+        const error = await response.json();
+        throw new Error(error.error || "Failed to submit payout request");
+      }
+      
+      return response.json();
     },
     onSuccess: () => {
       toast({
