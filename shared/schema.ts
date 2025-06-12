@@ -33,9 +33,6 @@ export const users = pgTable("users", {
   lastName: varchar("last_name"),
   profileImageUrl: varchar("profile_image_url"),
   storeName: varchar("store_name").unique(), // Unique store name for sellers
-  stripeConnectAccountId: varchar("stripe_connect_account_id"),
-  stripeOnboardingComplete: boolean("stripe_onboarding_complete").default(false),
-  stripeAccountStatus: varchar("stripe_account_status").default("inactive"), // inactive, pending, active
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
 });
@@ -229,11 +226,11 @@ export const payoutRequests = pgTable("payout_requests", {
   userId: varchar("user_id").notNull().references(() => users.id),
   amount: decimal("amount", { precision: 10, scale: 2 }).notNull(),
   status: varchar("status", { length: 20 }).notNull().default("pending"), // 'pending', 'processing', 'completed', 'failed', 'cancelled'
-  payoutMethod: varchar("payout_method", { length: 20 }).notNull(), // 'bank_transfer', 'paypal', 'stripe'
-  payoutDetails: jsonb("payout_details").notNull(), // Bank details, PayPal email, etc.
+  payoutMethod: varchar("payout_method", { length: 30 }).notNull(), // 'bank_transfer', 'paypal', 'check', 'venmo', 'zelle'
+  payoutDetails: jsonb("payout_details").notNull(), // Bank details, PayPal email, address for check, etc.
   processedAt: timestamp("processed_at"),
   failureReason: text("failure_reason"),
-  externalTransactionId: varchar("external_transaction_id"), // From payment processor
+  externalTransactionId: varchar("external_transaction_id"), // From payment processor if applicable
   adminNotes: text("admin_notes"),
   createdAt: timestamp("created_at").defaultNow().notNull(),
   updatedAt: timestamp("updated_at").defaultNow().notNull(),

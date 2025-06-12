@@ -42,7 +42,6 @@ export interface IStorage {
   getUser(id: string): Promise<User | undefined>;
   getAllUsers(): Promise<User[]>;
   upsertUser(user: UpsertUser): Promise<User>;
-  updateUserStripeInfo(userId: string, stripeAccountId: string, onboardingComplete: boolean, accountStatus: string): Promise<User>;
   updateUserStoreName(userId: string, storeName: string): Promise<User>;
   checkStoreNameAvailability(storeName: string, excludeUserId?: string): Promise<boolean>;
   
@@ -185,24 +184,7 @@ export class DatabaseStorage implements IStorage {
     return user;
   }
 
-  async updateUserStripeInfo(userId: string, stripeAccountId: string, onboardingComplete: boolean, accountStatus: string): Promise<User> {
-    const [user] = await db
-      .update(users)
-      .set({
-        stripeConnectAccountId: stripeAccountId,
-        stripeOnboardingComplete: onboardingComplete,
-        stripeAccountStatus: accountStatus,
-        updatedAt: new Date(),
-      })
-      .where(eq(users.id, userId))
-      .returning();
 
-    if (!user) {
-      throw new Error('User not found');
-    }
-    
-    return user;
-  }
 
   async updateUserStoreName(userId: string, storeName: string): Promise<User> {
     // First check if store name is available
