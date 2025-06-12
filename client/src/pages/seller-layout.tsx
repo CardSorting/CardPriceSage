@@ -25,8 +25,7 @@ import {
 
 // Page Components
 import SellerOrders from './seller-orders-clean';
-import StripeOnboarding from './stripe-onboarding';
-import MerchantBalance from './merchant-balance-clean';
+import MerchantBalance from './merchant-balance';
 import GamesOverview from './games-overview-clean';
 import SellerSettings from './seller-settings';
 
@@ -60,7 +59,7 @@ interface UserCard {
   updatedAt: string;
 }
 
-const VALID_SECTIONS = ['games', 'orders', 'stripe-onboarding', 'balance', 'settings'];
+const VALID_SECTIONS = ['games', 'orders', 'balance', 'settings'];
 
 const navigationItems: NavItem[] = [
   {
@@ -92,7 +91,6 @@ const navigationItems: NavItem[] = [
     label: 'Earnings',
     icon: DollarSign,
     children: [
-      { id: 'stripe-onboarding', label: 'Payment Setup', icon: DollarSign },
       { id: 'balance', label: 'Balance & Payouts', icon: DollarSign }
     ]
   },
@@ -246,8 +244,6 @@ function renderSectionContent(activeSection: string, userCards: UserCard[]) {
       return <GamesOverview />;
     case 'orders':
       return <SellerOrders />;
-    case 'stripe-onboarding':
-      return <StripeOnboarding />;
     case 'balance':
       return <MerchantBalance />;
     case 'settings':

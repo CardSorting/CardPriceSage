@@ -1288,114 +1288,52 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
 
 
-  // Enhanced payout with Stripe Connect
+  // Manual payout system - all requests require admin processing
   app.post("/api/merchant/payout", isAuthenticated, async (req: any, res) => {
     try {
       const userId = req.user.claims.sub;
-      const { amount, payoutMethod } = req.body;
-      const user = await storage.getUser(userId);
+      const { amount, payoutMethod, payoutDetails } = req.body;
 
-      // Validate payout amount
+      // Validate input
       if (!amount || amount <= 0) {
         return res.status(400).json({ error: "Invalid payout amount" });
       }
 
-      // Check minimum payout amount ($10)
       if (amount < 10) {
         return res.status(400).json({ error: "Minimum payout amount is $10.00" });
+      }
+
+      if (!payoutMethod) {
+        return res.status(400).json({ error: "Payout method is required" });
+      }
+
+      if (!payoutDetails) {
+        return res.status(400).json({ error: "Payout details are required" });
       }
 
       // Get merchant balance to verify available funds
       const balance = await storage.getMerchantBalance(userId);
       if (Number(balance.availableBalance) < amount) {
-        return res.status(400).json({ error: "Insufficient available balance" });
-      }
-
-      // Handle Stripe Connect payouts
-      if (payoutMethod === 'stripe' && user?.stripeConnectAccountId) {
-        try {
-          // Verify Stripe account is ready for payouts
-          const account = await stripe.accounts.retrieve(user.stripeConnectAccountId);
-          if (!account.payouts_enabled) {
-            return res.status(400).json({ 
-              error: "Stripe account not yet enabled for payouts. Please complete your account setup.",
-              needsOnboarding: true,
-              stripeAccountId: user.stripeConnectAccountId
-            });
-          }
-
-          // Create Stripe transfer
-          const transfer = await stripe.transfers.create({
-            amount: Math.round(amount * 100), // Convert to cents
-            currency: 'usd',
-            destination: user.stripeConnectAccountId,
-            metadata: {
-              userId: user.id,
-              payoutAmount: amount.toString()
-            }
-          });
-
-          // Create payout request record
-          const payoutRequest = await storage.createPayoutRequest({
-            userId,
-            amount: amount.toFixed(2),
-            payoutMethod: 'stripe',
-            payoutDetails: {
-              stripeTransferId: transfer.id,
-              stripeAccountId: user.stripeConnectAccountId
-            }
-          });
-
-          // Update payout status to completed since Stripe transfer is immediate
-          await storage.updatePayoutRequest(payoutRequest.id, {
-            status: 'completed',
-            processedAt: new Date()
-          });
-
-          // Deduct from available balance
-          await storage.updateMerchantBalance(userId, {
-            availableBalance: (Number(balance.availableBalance) - amount).toFixed(2)
-          });
-
-          // Record balance transaction
-          await storage.recordBalanceTransaction({
-            userId,
-            type: 'payout',
-            amount: (-amount).toFixed(2),
-            description: `Stripe Connect payout - ${transfer.id}`,
-            status: 'completed',
-            transactionId: transfer.id
-          });
-
-          res.json({
-            success: true,
-            payoutRequest,
-            stripeTransferId: transfer.id,
-            message: `Payout of $${amount.toFixed(2)} has been processed successfully via Stripe Connect.`
-          });
-
-        } catch (stripeError: any) {
-          console.error('Stripe transfer error:', stripeError);
-          res.status(400).json({ 
-            error: `Stripe payout failed: ${stripeError.message}`,
-            stripeError: stripeError.code
-          });
-        }
-      } else {
-        // Handle traditional payout methods (bank transfer, PayPal)
-        const payoutRequest = await storage.createPayoutRequest({
-          userId,
-          amount: amount.toFixed(2),
-          payoutMethod,
-          payoutDetails: req.body.payoutDetails || {}
-        });
-
-        res.json({
-          success: true,
-          payoutRequest,
-          message: `Payout request for $${amount.toFixed(2)} has been submitted and will be processed within 1-2 business days.`
+        return res.status(400).json({ 
+          error: "Insufficient available balance",
+          availableBalance: balance.availableBalance
         });
       }
+
+      // Create payout request - all payouts are now manual
+      const payoutRequest = await storage.createPayoutRequest({
+        userId,
+        amount: amount.toFixed(2),
+        payoutMethod,
+        payoutDetails
+      });
+
+      res.json({
+        success: true,
+        payoutRequest,
+        message: `Payout request for $${amount.toFixed(2)} has been submitted and will be processed manually within 1-3 business days.`
+      });
+
     } catch (error: any) {
       console.error("Payout request error:", error);
       res.status(400).json({ error: error.message || "Failed to process payout request" });
