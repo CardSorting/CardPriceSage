@@ -431,77 +431,290 @@ export default function AdminDashboard() {
   }
 
   function ProductsManagement() {
+    const [filterStatus, setFilterStatus] = useState<string>('all');
+    const [filterUser, setFilterUser] = useState<string>('all');
+    const [searchTerm, setSearchTerm] = useState<string>('');
+    const [selectedProducts, setSelectedProducts] = useState<Set<number>>(new Set());
+
+    // Filter products based on current filters
+    const filteredProducts = products.filter((product: any) => {
+      if (filterStatus !== 'all') {
+        if (filterStatus === 'for-sale' && !product.forSale) return false;
+        if (filterStatus === 'not-for-sale' && product.forSale) return false;
+      }
+      if (filterUser !== 'all' && product.userId !== filterUser) return false;
+      if (searchTerm && !product.cardName.toLowerCase().includes(searchTerm.toLowerCase())) return false;
+      return true;
+    });
+
+    // Get unique users for filter
+    const uniqueUsers = Array.from(new Set(products.map((p: any) => p.userId)))
+      .map(userId => {
+        const user = users.find((u: any) => u.id === userId);
+        return { id: userId, name: user?.displayName || user?.email || `User ${userId}` };
+      });
+
+    const bulkUpdateMutation = useMutation({
+      mutationFn: async ({ action, productIds }: { action: string, productIds: number[] }) => {
+        return await fetch('/api/admin/products/bulk', {
+          method: 'PATCH',
+          body: JSON.stringify({ action, productIds }),
+          headers: { 'Content-Type': 'application/json' },
+        }).then(res => res.json());
+      },
+      onSuccess: () => {
+        toast({ title: "Products updated successfully!" });
+        setSelectedProducts(new Set());
+        queryClient.invalidateQueries({ queryKey: ['/api/admin/products'] });
+      },
+      onError: (error: any) => {
+        toast({ title: "Error updating products", description: error.message, variant: "destructive" });
+      },
+    });
+
+    const handleBulkAction = (action: string) => {
+      if (selectedProducts.size === 0) {
+        toast({ title: "No products selected", variant: "destructive" });
+        return;
+      }
+      bulkUpdateMutation.mutate({ action, productIds: Array.from(selectedProducts) });
+    };
+
+    const toggleProductSelection = (productId: number) => {
+      const newSelection = new Set(selectedProducts);
+      if (newSelection.has(productId)) {
+        newSelection.delete(productId);
+      } else {
+        newSelection.add(productId);
+      }
+      setSelectedProducts(newSelection);
+    };
+
+    const selectAllFiltered = () => {
+      const allFilteredIds = new Set(filteredProducts.map((p: any) => p.id));
+      setSelectedProducts(allFilteredIds);
+    };
+
     return (
       <div className="space-y-6">
         <div className="flex items-center justify-between">
           <div>
-            <h1 className="text-2xl font-bold text-gray-900 dark:text-white">Products</h1>
-            <p className="text-gray-600 dark:text-gray-400">Manage all products ({products.length})</p>
+            <h1 className="text-2xl font-bold text-gray-900 dark:text-white">Product Management</h1>
+            <p className="text-gray-600 dark:text-gray-400">
+              {filteredProducts.length} of {products.length} products
+            </p>
           </div>
-          <Button onClick={() => handleNavigation('add-product')} className="bg-blue-600 hover:bg-blue-700">
-            <Plus className="h-4 w-4 mr-2" />
-            Add Product
-          </Button>
+          <div className="flex gap-2">
+            <Button onClick={() => handleNavigation('add-product')} className="bg-blue-600 hover:bg-blue-700">
+              <Plus className="h-4 w-4 mr-2" />
+              Add Product
+            </Button>
+          </div>
         </div>
+
+        {/* Filters and Search */}
+        <Card>
+          <CardContent className="p-4">
+            <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+              <div>
+                <Label htmlFor="search">Search Products</Label>
+                <Input
+                  id="search"
+                  placeholder="Search by card name..."
+                  value={searchTerm}
+                  onChange={(e) => setSearchTerm(e.target.value)}
+                />
+              </div>
+              <div>
+                <Label htmlFor="status-filter">Status</Label>
+                <Select value={filterStatus} onValueChange={setFilterStatus}>
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">All Products</SelectItem>
+                    <SelectItem value="for-sale">For Sale</SelectItem>
+                    <SelectItem value="not-for-sale">Not For Sale</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              <div>
+                <Label htmlFor="user-filter">User</Label>
+                <Select value={filterUser} onValueChange={setFilterUser}>
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">All Users</SelectItem>
+                    {uniqueUsers.map((user) => (
+                      <SelectItem key={user.id} value={user.id}>
+                        {user.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="flex items-end">
+                <Button variant="outline" onClick={() => {
+                  setFilterStatus('all');
+                  setFilterUser('all');
+                  setSearchTerm('');
+                }}>
+                  Clear Filters
+                </Button>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Bulk Actions */}
+        {selectedProducts.size > 0 && (
+          <Card>
+            <CardContent className="p-4">
+              <div className="flex items-center justify-between">
+                <span className="text-sm font-medium">
+                  {selectedProducts.size} product(s) selected
+                </span>
+                <div className="flex gap-2">
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => handleBulkAction('approve')}
+                    disabled={bulkUpdateMutation.isPending}
+                  >
+                    Approve
+                  </Button>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => handleBulkAction('hide')}
+                    disabled={bulkUpdateMutation.isPending}
+                  >
+                    Hide
+                  </Button>
+                  <Button
+                    variant="destructive"
+                    size="sm"
+                    onClick={() => handleBulkAction('delete')}
+                    disabled={bulkUpdateMutation.isPending}
+                  >
+                    Delete
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => setSelectedProducts(new Set())}
+                  >
+                    Clear Selection
+                  </Button>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+        )}
 
         {productsLoading ? (
           <div className="text-center py-8">Loading products...</div>
-        ) : products.length === 0 ? (
+        ) : filteredProducts.length === 0 ? (
           <div className="text-center py-8 text-gray-500">
-            No products found. Add your first product to get started.
+            No products found matching your filters.
           </div>
         ) : (
-          <div className="grid gap-4">
-            {products.map((product: any) => (
-              <Card key={product.id}>
-                <CardContent className="p-4">
-                  <div className="flex items-center justify-between">
-                    <div className="flex-1">
-                      <div className="flex items-center gap-2 mb-2">
-                        <h3 className="font-semibold text-gray-900 dark:text-white">
-                          {product.cardName}
-                        </h3>
-                        {product.forSale && (
-                          <Badge variant="default">For Sale</Badge>
-                        )}
+          <div className="space-y-4">
+            <div className="flex items-center justify-between">
+              <Button variant="outline" size="sm" onClick={selectAllFiltered}>
+                Select All Filtered ({filteredProducts.length})
+              </Button>
+            </div>
+            
+            <div className="grid gap-4">
+              {filteredProducts.map((product: any) => {
+                const user = users.find((u: any) => u.id === product.userId);
+                const isSelected = selectedProducts.has(product.id);
+                
+                return (
+                  <Card key={product.id} className={isSelected ? 'ring-2 ring-blue-500' : ''}>
+                    <CardContent className="p-4">
+                      <div className="flex items-start gap-4">
+                        <input
+                          type="checkbox"
+                          checked={isSelected}
+                          onChange={() => toggleProductSelection(product.id)}
+                          className="mt-2"
+                        />
+                        
+                        <div className="flex-1">
+                          <div className="flex items-center gap-2 mb-2">
+                            <h3 className="font-semibold text-gray-900 dark:text-white">
+                              {product.cardName}
+                            </h3>
+                            {product.forSale && (
+                              <Badge variant="default">For Sale</Badge>
+                            )}
+                          </div>
+                          
+                          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 text-sm">
+                            <div>
+                              <span className="font-medium text-gray-600 dark:text-gray-400">Owner:</span>
+                              <p className="text-gray-900 dark:text-white">
+                                {user?.displayName || user?.email || `User ${product.userId}`}
+                              </p>
+                              <p className="text-xs text-gray-500">ID: {product.userId}</p>
+                            </div>
+                            <div>
+                              <span className="font-medium text-gray-600 dark:text-gray-400">Game:</span>
+                              <p className="text-gray-900 dark:text-white">{product.game}</p>
+                              {product.setName && (
+                                <p className="text-xs text-gray-500">Set: {product.setName}</p>
+                              )}
+                            </div>
+                            <div>
+                              <span className="font-medium text-gray-600 dark:text-gray-400">Details:</span>
+                              <p className="text-gray-900 dark:text-white">
+                                {product.condition} • Qty: {product.quantity}
+                              </p>
+                              {product.salePrice && (
+                                <p className="text-xs text-green-600 font-medium">
+                                  ${(product.salePrice / 100).toFixed(2)}
+                                </p>
+                              )}
+                            </div>
+                          </div>
+                          
+                          <div className="mt-3 text-xs text-gray-500">
+                            Added: {new Date(product.createdAt).toLocaleDateString()}
+                            {product.updatedAt !== product.createdAt && (
+                              <span> • Updated: {new Date(product.updatedAt).toLocaleDateString()}</span>
+                            )}
+                          </div>
+                        </div>
+                        
+                        <div className="flex items-center gap-2">
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() => {
+                              // Navigate to product details or edit
+                              window.open(`/product/${product.id}`, '_blank');
+                            }}
+                          >
+                            View
+                          </Button>
+                          <Button
+                            variant="destructive"
+                            size="sm"
+                            onClick={() => handleDeleteProduct(product.id)}
+                            disabled={deleteProductMutation.isPending}
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </Button>
+                        </div>
                       </div>
-                      <div className="text-sm text-gray-600 dark:text-gray-400 space-y-1">
-                        <p>
-                          <span className="font-medium">Game:</span> {product.game}
-                        </p>
-                        {product.setName && (
-                          <p>
-                            <span className="font-medium">Set:</span> {product.setName}
-                          </p>
-                        )}
-                        <p>
-                          <span className="font-medium">Condition:</span> {product.condition}
-                        </p>
-                        <p>
-                          <span className="font-medium">Quantity:</span> {product.quantity}
-                        </p>
-                        {product.salePrice && (
-                          <p>
-                            <span className="font-medium">Price:</span> $
-                            {(product.salePrice / 100).toFixed(2)}
-                          </p>
-                        )}
-                      </div>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={() => handleDeleteProduct(product.id)}
-                        disabled={deleteProductMutation.isPending}
-                      >
-                        <Trash2 className="h-4 w-4" />
-                      </Button>
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
-            ))}
+                    </CardContent>
+                  </Card>
+                );
+              })}
+            </div>
           </div>
         )}
       </div>

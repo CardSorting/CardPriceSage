@@ -1607,6 +1607,63 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Admin: Bulk product operations
+  app.patch("/api/admin/products/bulk", isAuthenticated, isAdmin, async (req: any, res) => {
+    try {
+      const { action, productIds } = req.body;
+
+      if (!Array.isArray(productIds) || productIds.length === 0) {
+        return res.status(400).json({ error: "Product IDs array is required" });
+      }
+
+      let successCount = 0;
+      const results = [];
+
+      for (const productId of productIds) {
+        try {
+          switch (action) {
+            case 'delete':
+              const deleted = await storage.deleteUserCard(productId, "admin");
+              if (deleted) {
+                successCount++;
+                results.push({ productId, status: 'deleted' });
+              } else {
+                results.push({ productId, status: 'failed', error: 'Not found' });
+              }
+              break;
+              
+            case 'approve':
+              await storage.updateUserCard(productId, { forSale: true });
+              successCount++;
+              results.push({ productId, status: 'approved' });
+              break;
+              
+            case 'hide':
+              await storage.updateUserCard(productId, { forSale: false });
+              successCount++;
+              results.push({ productId, status: 'hidden' });
+              break;
+              
+            default:
+              results.push({ productId, status: 'failed', error: 'Invalid action' });
+          }
+        } catch (error) {
+          results.push({ productId, status: 'failed', error: error.message });
+        }
+      }
+
+      res.json({
+        success: true,
+        message: `${successCount} out of ${productIds.length} products processed successfully`,
+        results,
+        action
+      });
+    } catch (error: any) {
+      console.error("Admin bulk product operation error:", error);
+      res.status(500).json({ error: "Failed to process bulk operation" });
+    }
+  });
+
   // Admin: Update product
   app.patch("/api/admin/products/:productId", isAuthenticated, isAdmin, async (req: any, res) => {
     try {
