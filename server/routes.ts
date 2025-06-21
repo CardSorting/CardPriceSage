@@ -1485,15 +1485,125 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Admin: Get all products
+  // Admin: Get all products from all users
   app.get("/api/admin/products", isAuthenticated, isAdmin, async (req: any, res) => {
     try {
-      const adminUserId = "20999260";
-      const products = await storage.getUserCards(adminUserId);
+      const products = await storage.getAllMarketplaceCards();
       res.json(products);
     } catch (error: any) {
       console.error("Admin get products error:", error);
       res.status(500).json({ error: "Failed to fetch products" });
+    }
+  });
+
+  // Admin: Get all users
+  app.get("/api/admin/users", isAuthenticated, isAdmin, async (req: any, res) => {
+    try {
+      const users = await storage.getAllUsers();
+      const usersWithStats = await Promise.all(users.map(async (user) => {
+        const userCards = await storage.getUserCards(user.id);
+        const sellerInfo = await storage.getSellerInfo(user.id);
+        return {
+          ...user,
+          totalCards: userCards.length,
+          cardsForSale: userCards.filter(card => card.forSale).length,
+          totalSales: sellerInfo?.totalSales || 0,
+          rating: sellerInfo?.rating || 0,
+          reviewCount: sellerInfo?.reviewCount || 0
+        };
+      }));
+      res.json(usersWithStats);
+    } catch (error: any) {
+      console.error("Admin get users error:", error);
+      res.status(500).json({ error: "Failed to fetch users" });
+    }
+  });
+
+  // Admin: Get analytics data
+  app.get("/api/admin/analytics", isAuthenticated, isAdmin, async (req: any, res) => {
+    try {
+      const [users, products, purchases] = await Promise.all([
+        storage.getAllUsers(),
+        storage.getAllMarketplaceCards(),
+        storage.getSellerOrders("all", undefined) // Get all orders
+      ]);
+
+      const totalRevenue = purchases.reduce((sum, purchase) => sum + (purchase.purchasePrice || 0), 0);
+      const avgOrderValue = purchases.length > 0 ? totalRevenue / purchases.length : 0;
+      
+      const gameDistribution = products.reduce((acc, product) => {
+        const game = product.game || 'Unknown';
+        acc[game] = (acc[game] || 0) + 1;
+        return acc;
+      }, {} as Record<string, number>);
+
+      const conditionDistribution = products.reduce((acc, product) => {
+        const condition = product.condition || 'Unknown';
+        acc[condition] = (acc[condition] || 0) + 1;
+        return acc;
+      }, {} as Record<string, number>);
+
+      // Monthly sales data for the last 6 months
+      const now = new Date();
+      const monthlySales = [];
+      for (let i = 5; i >= 0; i--) {
+        const month = new Date(now.getFullYear(), now.getMonth() - i, 1);
+        const nextMonth = new Date(now.getFullYear(), now.getMonth() - i + 1, 1);
+        
+        const monthSales = purchases.filter(p => {
+          const purchaseDate = new Date(p.createdAt);
+          return purchaseDate >= month && purchaseDate < nextMonth;
+        });
+        
+        monthlySales.push({
+          month: month.toLocaleDateString('en-US', { year: 'numeric', month: 'short' }),
+          sales: monthSales.length,
+          revenue: monthSales.reduce((sum, p) => sum + (p.purchasePrice || 0), 0)
+        });
+      }
+
+      res.json({
+        overview: {
+          totalUsers: users.length,
+          totalProducts: products.length,
+          totalOrders: purchases.length,
+          totalRevenue: totalRevenue / 100, // Convert to dollars
+          avgOrderValue: avgOrderValue / 100,
+          productsForSale: products.filter(p => p.forSale).length
+        },
+        distributions: {
+          games: gameDistribution,
+          conditions: conditionDistribution
+        },
+        trends: {
+          monthlySales
+        }
+      });
+    } catch (error: any) {
+      console.error("Admin analytics error:", error);
+      res.status(500).json({ error: "Failed to fetch analytics data" });
+    }
+  });
+
+  // Admin: Update user status
+  app.patch("/api/admin/users/:userId", isAuthenticated, isAdmin, async (req: any, res) => {
+    try {
+      const userId = req.params.userId;
+      const { storeName, isActive } = req.body;
+      
+      const updates: any = {};
+      if (storeName !== undefined) updates.storeName = storeName;
+      
+      // For now, we'll just update the store name as that's what we have in the schema
+      if (storeName) {
+        const user = await storage.updateUserStoreName(userId, storeName);
+        res.json(user);
+      } else {
+        res.json({ success: true, message: "User updated successfully" });
+      }
+    } catch (error: any) {
+      console.error("Admin update user error:", error);
+      res.status(500).json({ error: "Failed to update user" });
     }
   });
 

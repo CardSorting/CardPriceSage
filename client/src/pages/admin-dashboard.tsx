@@ -202,6 +202,16 @@ export default function AdminDashboard() {
     enabled: !!user
   });
 
+  const { data: users = [], isLoading: usersLoading } = useQuery<any[]>({
+    queryKey: ['/api/admin/users'],
+    enabled: !!user
+  });
+
+  const { data: analytics, isLoading: analyticsLoading } = useQuery<any>({
+    queryKey: ['/api/admin/analytics'],
+    enabled: !!user
+  });
+
   // Forms
   const addProductForm = useForm<AddProductForm>({
     resolver: zodResolver(addProductSchema),
@@ -234,11 +244,11 @@ export default function AdminDashboard() {
         estimatedValue: data.estimatedValue ? Math.round(data.estimatedValue * 100) : null,
         salePrice: data.salePrice ? Math.round(data.salePrice * 100) : null,
       };
-      return apiRequest('/api/admin/products', {
+      return await fetch('/api/admin/products', {
         method: 'POST',
         body: JSON.stringify(productData),
         headers: { 'Content-Type': 'application/json' },
-      });
+      }).then(res => res.json());
     },
     onSuccess: () => {
       toast({ title: "Product added successfully!" });
@@ -252,9 +262,9 @@ export default function AdminDashboard() {
 
   const deleteProductMutation = useMutation({
     mutationFn: async (productId: number) => {
-      return apiRequest(`/api/admin/products/${productId}`, {
+      return await fetch(`/api/admin/products/${productId}`, {
         method: 'DELETE',
-      });
+      }).then(res => res.json());
     },
     onSuccess: () => {
       toast({ title: "Product deleted successfully!" });
@@ -267,11 +277,11 @@ export default function AdminDashboard() {
 
   const addCategoryMutation = useMutation({
     mutationFn: async (data: AddCategoryForm) => {
-      return apiRequest('/api/categories', {
+      return await fetch('/api/categories', {
         method: 'POST',
         body: JSON.stringify(data),
         headers: { 'Content-Type': 'application/json' },
-      });
+      }).then(res => res.json());
     },
     onSuccess: () => {
       toast({ title: "Category created successfully!" });
