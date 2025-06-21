@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useAuth } from '@/hooks/useAuth';
 import { Link } from 'wouter';
+import { createGameSlug } from '@shared/utils';
 
 // UI Components
 import { Button } from '@/components/ui/button';
@@ -270,7 +271,7 @@ export default function GamesOverview() {
               <CardContent className="p-6">
                 <div className="flex items-center justify-between mb-4">
                   <h3 className="text-lg font-semibold text-gray-900">{game.game}</h3>
-                  <Link href={`/game/${encodeURIComponent(game.game)}`}>
+                  <Link href={`/game/${createGameSlug(game.game)}`}>
                     <Button variant="ghost" size="sm">
                       <ArrowRight className="h-4 w-4" />
                     </Button>

@@ -51,3 +51,38 @@ export function parseSellerSlug(slug: string): { id: string } | null {
   
   return { id };
 }
+
+// Game slug functions for clean URLs
+export function createGameSlug(gameName: string): string {
+  // Convert game names to clean slugs without spaces
+  const gameMap: Record<string, string> = {
+    'Pokemon': 'Pokemon',
+    'Magic: The Gathering': 'MagicTheGathering',
+    'Yu-Gi-Oh!': 'YuGiOh',
+    'One Piece': 'OnePiece',
+    'Dragon Ball Super': 'DragonBallSuper',
+    'Flesh and Blood': 'FleshAndBlood',
+    'Disney Lorcana': 'DisneyLorcana',
+    'Digimon': 'Digimon',
+    'Accessories': 'Accessories'
+  };
+  
+  return gameMap[gameName] || gameName.replace(/[^a-zA-Z0-9]/g, '');
+}
+
+export function parseGameSlug(slug: string): string {
+  // Convert clean slugs back to game names
+  const slugMap: Record<string, string> = {
+    'Pokemon': 'Pokemon',
+    'MagicTheGathering': 'Magic: The Gathering',
+    'YuGiOh': 'Yu-Gi-Oh!',
+    'OnePiece': 'One Piece',
+    'DragonBallSuper': 'Dragon Ball Super',
+    'FleshAndBlood': 'Flesh and Blood',
+    'DisneyLorcana': 'Disney Lorcana',
+    'Digimon': 'Digimon',
+    'Accessories': 'Accessories'
+  };
+  
+  return slugMap[slug] || slug;
+}
