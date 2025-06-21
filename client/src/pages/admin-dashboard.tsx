@@ -190,7 +190,8 @@ export default function AdminDashboard() {
 
   const getCurrentSection = (): string => {
     const pathSegments = location.split('/');
-    if (pathSegments.includes('store') && pathSegments.length >= 4) {
+    // Check for /admin/store/userId pattern
+    if (pathSegments.length >= 4 && pathSegments[1] === 'admin' && pathSegments[2] === 'store') {
       return 'store-products';
     }
     const section = pathSegments[2];
@@ -199,7 +200,8 @@ export default function AdminDashboard() {
 
   const getStoreUserId = (): string | null => {
     const pathSegments = location.split('/');
-    if (pathSegments.includes('store') && pathSegments.length >= 4) {
+    // Extract userId from /admin/store/userId pattern
+    if (pathSegments.length >= 4 && pathSegments[1] === 'admin' && pathSegments[2] === 'store') {
       return pathSegments[3];
     }
     return null;
