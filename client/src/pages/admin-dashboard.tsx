@@ -309,7 +309,10 @@ export default function AdminDashboard() {
 
   const handleNavigation = (sectionId: string) => {
     setSidebarOpen(false);
-    // Handle navigation logic here if needed
+    // Use window.history to navigate to admin sections
+    window.history.pushState({}, '', `/admin/${sectionId}`);
+    // Trigger a re-render by updating the location state
+    window.dispatchEvent(new PopStateEvent('popstate'));
   };
 
   const handleToggleSection = (sectionId: string) => {
@@ -800,43 +803,308 @@ export default function AdminDashboard() {
   }
 
   function UsersManagement() {
+    const [selectedUser, setSelectedUser] = useState<any>(null);
+    const [editingUser, setEditingUser] = useState<any>(null);
+
+    const updateUserMutation = useMutation({
+      mutationFn: async ({ userId, updates }: { userId: string, updates: any }) => {
+        return await fetch(`/api/admin/users/${userId}`, {
+          method: 'PATCH',
+          body: JSON.stringify(updates),
+          headers: { 'Content-Type': 'application/json' },
+        }).then(res => res.json());
+      },
+      onSuccess: () => {
+        toast({ title: "User updated successfully!" });
+        setEditingUser(null);
+        queryClient.invalidateQueries({ queryKey: ['/api/admin/users'] });
+      },
+      onError: (error: any) => {
+        toast({ title: "Error updating user", description: error.message, variant: "destructive" });
+      },
+    });
+
     return (
       <div className="space-y-6">
-        <div>
-          <h1 className="text-2xl font-bold text-gray-900 dark:text-white">Users</h1>
-          <p className="text-gray-600 dark:text-gray-400">Manage system users</p>
+        <div className="flex items-center justify-between">
+          <div>
+            <h1 className="text-2xl font-bold text-gray-900 dark:text-white">User Management</h1>
+            <p className="text-gray-600 dark:text-gray-400">Manage users and their store settings ({users.length} total)</p>
+          </div>
         </div>
-        
-        <Card>
-          <CardContent className="p-6">
-            <div className="text-center py-8">
-              <Users className="h-12 w-12 text-gray-400 mx-auto mb-4" />
-              <h3 className="text-lg font-medium text-gray-900 dark:text-white mb-2">User Management</h3>
-              <p className="text-gray-500">User management features coming soon.</p>
-            </div>
-          </CardContent>
-        </Card>
+
+        {usersLoading ? (
+          <div className="text-center py-8">Loading users...</div>
+        ) : (
+          <div className="grid gap-6">
+            <Card>
+              <CardHeader>
+                <CardTitle>All Users</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="space-y-4">
+                  {users.map((user: any) => (
+                    <div key={user.id} className="border border-gray-200 dark:border-gray-700 rounded-lg p-4">
+                      <div className="flex items-center justify-between">
+                        <div className="flex-1">
+                          <div className="flex items-center gap-3 mb-2">
+                            <div className="w-10 h-10 bg-blue-100 dark:bg-blue-900 rounded-full flex items-center justify-center">
+                              <Users className="h-5 w-5 text-blue-600 dark:text-blue-400" />
+                            </div>
+                            <div>
+                              <h3 className="font-medium text-gray-900 dark:text-white">{user.displayName || user.email}</h3>
+                              <p className="text-sm text-gray-500">{user.email}</p>
+                            </div>
+                          </div>
+                          
+                          <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm">
+                            <div>
+                              <span className="font-medium text-gray-600 dark:text-gray-400">Store Name:</span>
+                              <p className="text-gray-900 dark:text-white">{user.storeName || 'Not set'}</p>
+                            </div>
+                            <div>
+                              <span className="font-medium text-gray-600 dark:text-gray-400">Total Cards:</span>
+                              <p className="text-gray-900 dark:text-white">{user.totalCards || 0}</p>
+                            </div>
+                            <div>
+                              <span className="font-medium text-gray-600 dark:text-gray-400">For Sale:</span>
+                              <p className="text-gray-900 dark:text-white">{user.cardsForSale || 0}</p>
+                            </div>
+                            <div>
+                              <span className="font-medium text-gray-600 dark:text-gray-400">Rating:</span>
+                              <p className="text-gray-900 dark:text-white">
+                                {user.rating ? `${user.rating.toFixed(1)} (${user.reviewCount} reviews)` : 'No reviews'}
+                              </p>
+                            </div>
+                          </div>
+
+                          {editingUser?.id === user.id && (
+                            <div className="mt-4 pt-4 border-t border-gray-200 dark:border-gray-700">
+                              <div className="flex gap-3">
+                                <Input
+                                  placeholder="Store name"
+                                  value={editingUser.storeName || ''}
+                                  onChange={(e) => setEditingUser({...editingUser, storeName: e.target.value})}
+                                  className="flex-1"
+                                />
+                                <Button 
+                                  onClick={() => updateUserMutation.mutate({
+                                    userId: user.id,
+                                    updates: { storeName: editingUser.storeName }
+                                  })}
+                                  disabled={updateUserMutation.isPending}
+                                >
+                                  Save
+                                </Button>
+                                <Button 
+                                  variant="outline" 
+                                  onClick={() => setEditingUser(null)}
+                                >
+                                  Cancel
+                                </Button>
+                              </div>
+                            </div>
+                          )}
+                        </div>
+                        
+                        <div className="flex items-center gap-2">
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() => setEditingUser(user)}
+                          >
+                            <Edit3 className="h-4 w-4" />
+                          </Button>
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() => setSelectedUser(selectedUser?.id === user.id ? null : user)}
+                          >
+                            {selectedUser?.id === user.id ? 'Hide' : 'Details'}
+                          </Button>
+                        </div>
+                      </div>
+
+                      {selectedUser?.id === user.id && (
+                        <div className="mt-4 pt-4 border-t border-gray-200 dark:border-gray-700">
+                          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-sm">
+                            <div>
+                              <span className="font-medium text-gray-600 dark:text-gray-400">User ID:</span>
+                              <p className="text-gray-900 dark:text-white font-mono">{user.id}</p>
+                            </div>
+                            <div>
+                              <span className="font-medium text-gray-600 dark:text-gray-400">Joined:</span>
+                              <p className="text-gray-900 dark:text-white">
+                                {new Date(user.createdAt).toLocaleDateString()}
+                              </p>
+                            </div>
+                            <div>
+                              <span className="font-medium text-gray-600 dark:text-gray-400">Last Updated:</span>
+                              <p className="text-gray-900 dark:text-white">
+                                {new Date(user.updatedAt).toLocaleDateString()}
+                              </p>
+                            </div>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+        )}
       </div>
     );
   }
 
   function AnalyticsOverview() {
+    if (analyticsLoading) {
+      return (
+        <div className="space-y-6">
+          <div>
+            <h1 className="text-2xl font-bold text-gray-900 dark:text-white">Analytics</h1>
+            <p className="text-gray-600 dark:text-gray-400">Loading system analytics...</p>
+          </div>
+          <div className="text-center py-8">Loading analytics data...</div>
+        </div>
+      );
+    }
+
+    const overview = analytics?.overview || {};
+    const distributions = analytics?.distributions || {};
+    const trends = analytics?.trends || {};
+
     return (
       <div className="space-y-6">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900 dark:text-white">Analytics</h1>
-          <p className="text-gray-600 dark:text-gray-400">System analytics and insights</p>
+          <h1 className="text-2xl font-bold text-gray-900 dark:text-white">Analytics Dashboard</h1>
+          <p className="text-gray-600 dark:text-gray-400">System performance and insights</p>
         </div>
         
+        {/* Overview Metrics */}
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          <Card>
+            <CardContent className="p-6">
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="text-sm font-medium text-gray-600 dark:text-gray-400">Total Revenue</p>
+                  <p className="text-2xl font-bold text-gray-900 dark:text-white">
+                    ${(overview.totalRevenue || 0).toFixed(2)}
+                  </p>
+                </div>
+                <DollarSign className="h-8 w-8 text-green-600" />
+              </div>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardContent className="p-6">
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="text-sm font-medium text-gray-600 dark:text-gray-400">Total Orders</p>
+                  <p className="text-2xl font-bold text-gray-900 dark:text-white">{overview.totalOrders || 0}</p>
+                </div>
+                <Package className="h-8 w-8 text-blue-600" />
+              </div>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardContent className="p-6">
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="text-sm font-medium text-gray-600 dark:text-gray-400">Avg Order Value</p>
+                  <p className="text-2xl font-bold text-gray-900 dark:text-white">
+                    ${(overview.avgOrderValue || 0).toFixed(2)}
+                  </p>
+                </div>
+                <BarChart3 className="h-8 w-8 text-purple-600" />
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+
+        {/* Monthly Sales Trend */}
         <Card>
-          <CardContent className="p-6">
-            <div className="text-center py-8">
-              <BarChart3 className="h-12 w-12 text-gray-400 mx-auto mb-4" />
-              <h3 className="text-lg font-medium text-gray-900 dark:text-white mb-2">Analytics Dashboard</h3>
-              <p className="text-gray-500">Analytics features coming soon.</p>
+          <CardHeader>
+            <CardTitle>Sales Trends (Last 6 Months)</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="space-y-4">
+              {trends.monthlySales?.map((month: any, index: number) => (
+                <div key={index} className="flex items-center justify-between p-3 bg-gray-50 dark:bg-gray-800 rounded-lg">
+                  <div className="flex-1">
+                    <p className="font-medium">{month.month}</p>
+                    <p className="text-sm text-gray-600 dark:text-gray-400">{month.sales} orders</p>
+                  </div>
+                  <div className="text-right">
+                    <p className="font-bold">${(month.revenue / 100).toFixed(2)}</p>
+                  </div>
+                </div>
+              ))}
             </div>
           </CardContent>
         </Card>
+
+        {/* Distribution Charts */}
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <Card>
+            <CardHeader>
+              <CardTitle>Game Distribution</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="space-y-3">
+                {Object.entries(distributions.games || {}).map(([game, count]) => (
+                  <div key={game} className="flex items-center justify-between">
+                    <span className="text-sm font-medium">{game}</span>
+                    <div className="flex items-center gap-2">
+                      <div className="w-20 bg-gray-200 dark:bg-gray-700 rounded-full h-2">
+                        <div 
+                          className="bg-blue-600 h-2 rounded-full" 
+                          style={{ 
+                            width: `${((count as number) / Math.max(...Object.values(distributions.games || {})) * 100)}%` 
+                          }}
+                        />
+                      </div>
+                      <span className="text-sm text-gray-600 dark:text-gray-400 w-8 text-right">
+                        {count as number}
+                      </span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardTitle>Card Condition Distribution</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="space-y-3">
+                {Object.entries(distributions.conditions || {}).map(([condition, count]) => (
+                  <div key={condition} className="flex items-center justify-between">
+                    <span className="text-sm font-medium">{condition}</span>
+                    <div className="flex items-center gap-2">
+                      <div className="w-20 bg-gray-200 dark:bg-gray-700 rounded-full h-2">
+                        <div 
+                          className="bg-green-600 h-2 rounded-full" 
+                          style={{ 
+                            width: `${((count as number) / Math.max(...Object.values(distributions.conditions || {})) * 100)}%` 
+                          }}
+                        />
+                      </div>
+                      <span className="text-sm text-gray-600 dark:text-gray-400 w-8 text-right">
+                        {count as number}
+                      </span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </CardContent>
+          </Card>
+        </div>
       </div>
     );
   }
