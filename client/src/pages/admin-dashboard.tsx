@@ -16,7 +16,7 @@ import { Badge } from "@/components/ui/badge";
 import { Sheet, SheetContent } from "@/components/ui/sheet";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
-import { Plus, Package, Trash2, Edit3, Settings, Menu, Shield, Database, Users, BarChart3, DollarSign, ChevronRight } from "lucide-react";
+import { Plus, Package, Trash2, Edit3, Edit, Settings, Menu, Shield, Database, Users, BarChart3, DollarSign, ChevronRight } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/hooks/useAuth";
 import { apiRequest } from "@/lib/queryClient";
@@ -41,7 +41,7 @@ const addCategorySchema = z.object({
 type AddProductForm = z.infer<typeof addProductSchema>;
 type AddCategoryForm = z.infer<typeof addCategorySchema>;
 
-const ADMIN_SECTIONS = ["dashboard", "products", "add-product", "stores", "categories", "users", "analytics", "store-products", "store-category-products"];
+const ADMIN_SECTIONS = ["dashboard", "products", "add-product", "stores", "categories", "users", "analytics", "store-products", "store-category-products", "product-edit"];
 
 interface NavItem {
   id: string;
@@ -192,6 +192,10 @@ export default function AdminDashboard() {
   const getCurrentSection = (): string => {
     const pathSegments = location.split('/');
     
+    // Check for /admin/product/edit/productId pattern
+    if (pathSegments.length >= 5 && pathSegments[1] === 'admin' && pathSegments[2] === 'product' && pathSegments[3] === 'edit') {
+      return 'product-edit';
+    }
     // Check for /admin/store/userId/category/categoryName pattern
     if (pathSegments.length >= 6 && pathSegments[1] === 'admin' && pathSegments[2] === 'store' && pathSegments[4] === 'category') {
       return 'store-category-products';
@@ -218,6 +222,15 @@ export default function AdminDashboard() {
     // Extract category from /admin/store/userId/category/categoryName pattern
     if (pathSegments.length >= 6 && pathSegments[1] === 'admin' && pathSegments[2] === 'store' && pathSegments[4] === 'category') {
       return decodeURIComponent(pathSegments[5]);
+    }
+    return null;
+  };
+
+  const getProductId = (): string | null => {
+    const pathSegments = location.split('/');
+    // Extract productId from /admin/product/edit/productId pattern
+    if (pathSegments.length >= 5 && pathSegments[1] === 'admin' && pathSegments[2] === 'product' && pathSegments[3] === 'edit') {
+      return pathSegments[4];
     }
     return null;
   };
@@ -393,6 +406,8 @@ export default function AdminDashboard() {
         return <StoreProductsManagement storeUserId={getStoreUserId()} />;
       case 'store-category-products':
         return <StoreCategoryProductsManagement storeUserId={getStoreUserId()} categoryName={getCategoryName()} />;
+      case 'product-edit':
+        return <ProductEditForm productId={getProductId()} />;
       case 'categories':
         return <CategoriesManagement />;
       case 'users':
@@ -1563,6 +1578,15 @@ export default function AdminDashboard() {
                           }}
                         >
                           View
+                        </Button>
+                        <Button
+                          variant="secondary"
+                          size="sm"
+                          onClick={() => {
+                            window.location.href = `/admin/product/edit/${product.id}`;
+                          }}
+                        >
+                          <Edit className="h-4 w-4" />
                         </Button>
                         <Button
                           variant="destructive"
