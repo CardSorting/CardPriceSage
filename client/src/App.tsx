@@ -55,8 +55,9 @@ function Router() {
           <Route path="/manage/product/:id" component={ProductDetails} />
           <Route path="/manage" component={SellerLayout} />
           <Route path="/manage/:section" component={SellerLayout} />
-          <Route path="/admin" component={AdminDashboard} />
+          <Route path="/admin/store/:userId" component={AdminDashboard} />
           <Route path="/admin/:section" component={AdminDashboard} />
+          <Route path="/admin" component={AdminDashboard} />
         </>
       ) : (
         <>
