@@ -16,7 +16,7 @@ if (!process.env.STRIPE_SECRET_KEY) {
   throw new Error('Missing required Stripe secret: STRIPE_SECRET_KEY');
 }
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY, {
-  apiVersion: "2023-10-16",
+  apiVersion: "2025-05-28.basil",
 });
 
 // Configure multer for file uploads
@@ -1353,10 +1353,23 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Admin middleware - check if user is admin (ID: 20999260)
+  const isAdmin = (req: any, res: any, next: any) => {
+    if (!req.isAuthenticated() || !req.user) {
+      return res.status(401).json({ error: "Unauthorized" });
+    }
+    
+    const userId = req.user.claims.sub;
+    if (userId !== "20999260") {
+      return res.status(403).json({ error: "Admin access required" });
+    }
+    
+    next();
+  };
+
   // Admin: Get all payout requests (for platform administrators)
-  app.get("/api/admin/payouts", isAuthenticated, async (req: any, res) => {
+  app.get("/api/admin/payouts", isAuthenticated, isAdmin, async (req: any, res) => {
     try {
-      // In a real app, you'd check if user has admin privileges
       const status = req.query.status as string;
       const payouts = await storage.getAllPayoutRequests(status);
       res.json(payouts);
@@ -1367,7 +1380,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Admin: Process payout request
-  app.patch("/api/admin/payouts/:payoutId/process", isAuthenticated, async (req: any, res) => {
+  app.patch("/api/admin/payouts/:payoutId/process", isAuthenticated, isAdmin, async (req: any, res) => {
     try {
       const payoutId = parseInt(req.params.payoutId);
       const processedPayout = await storage.processPayoutRequest(payoutId);
@@ -1379,6 +1392,157 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error: any) {
       console.error("Process payout error:", error);
       res.status(400).json({ error: error.message || "Failed to process payout" });
+    }
+  });
+
+  // Admin: Add product manually
+  app.post("/api/admin/products", isAuthenticated, isAdmin, async (req: any, res) => {
+    try {
+      const {
+        cardName,
+        setName,
+        game,
+        condition,
+        quantity,
+        estimatedValue,
+        salePrice,
+        rarity,
+        description,
+        forSale,
+        categoryId,
+        cardImage
+      } = req.body;
+
+      // Validate required fields
+      if (!cardName || !game || !condition || !quantity) {
+        return res.status(400).json({ 
+          error: "Card name, game, condition, and quantity are required" 
+        });
+      }
+
+      // Find or create card set if setName is provided
+      let cardSetId = null;
+      if (setName) {
+        const cardSet = await storage.findOrCreateCardSet(setName, game, categoryId);
+        cardSetId = cardSet.id;
+      }
+
+      // Create the product as admin user
+      const adminUserId = "20999260";
+      const productData = {
+        userId: adminUserId,
+        cardName,
+        setName: setName || null,
+        game,
+        condition,
+        quantity: parseInt(quantity.toString()),
+        estimatedValue: estimatedValue ? Math.round(estimatedValue * 100) : null, // Convert to cents
+        salePrice: salePrice ? Math.round(salePrice * 100) : null, // Convert to cents
+        rarity: rarity || null,
+        description: description || null,
+        forSale: forSale || false,
+        cardSetId,
+        cardImage: cardImage || null
+      };
+
+      const newProduct = await storage.addUserCard(productData);
+      
+      res.json({
+        success: true,
+        product: newProduct,
+        message: "Product added successfully"
+      });
+    } catch (error: any) {
+      console.error("Admin add product error:", error);
+      res.status(500).json({ error: "Failed to add product" });
+    }
+  });
+
+  // Admin: Create new category
+  app.post("/api/admin/categories", isAuthenticated, isAdmin, async (req: any, res) => {
+    try {
+      const { name, description } = req.body;
+
+      if (!name) {
+        return res.status(400).json({ error: "Category name is required" });
+      }
+
+      const categoryData = {
+        name,
+        description: description || null
+      };
+
+      const newCategory = await storage.createCategory(categoryData);
+      
+      res.json({
+        success: true,
+        category: newCategory,
+        message: "Category created successfully"
+      });
+    } catch (error: any) {
+      console.error("Admin create category error:", error);
+      res.status(500).json({ error: "Failed to create category" });
+    }
+  });
+
+  // Admin: Get all products
+  app.get("/api/admin/products", isAuthenticated, isAdmin, async (req: any, res) => {
+    try {
+      const adminUserId = "20999260";
+      const products = await storage.getUserCards(adminUserId);
+      res.json(products);
+    } catch (error: any) {
+      console.error("Admin get products error:", error);
+      res.status(500).json({ error: "Failed to fetch products" });
+    }
+  });
+
+  // Admin: Update product
+  app.patch("/api/admin/products/:productId", isAuthenticated, isAdmin, async (req: any, res) => {
+    try {
+      const productId = parseInt(req.params.productId);
+      const updates = req.body;
+
+      // Convert price fields to cents if they exist
+      if (updates.estimatedValue !== undefined) {
+        updates.estimatedValue = updates.estimatedValue ? Math.round(updates.estimatedValue * 100) : null;
+      }
+      if (updates.salePrice !== undefined) {
+        updates.salePrice = updates.salePrice ? Math.round(updates.salePrice * 100) : null;
+      }
+
+      const updatedProduct = await storage.updateUserCard(productId, updates);
+      
+      res.json({
+        success: true,
+        product: updatedProduct,
+        message: "Product updated successfully"
+      });
+    } catch (error: any) {
+      console.error("Admin update product error:", error);
+      res.status(500).json({ error: "Failed to update product" });
+    }
+  });
+
+  // Admin: Delete product
+  app.delete("/api/admin/products/:productId", isAuthenticated, isAdmin, async (req: any, res) => {
+    try {
+      const productId = parseInt(req.params.productId);
+      const adminUserId = "20999260";
+
+      const deleted = await storage.deleteUserCard(productId, adminUserId);
+      
+      if (deleted) {
+        res.json({
+          success: true,
+          message: "Product deleted successfully"
+        });
+      } else {
+        res.status(404).json({ error: "Product not found" });
+      }
+    } catch (error: any) {
+      console.error("Admin delete product error:", error);
+      res.status(500).json({ error: "Failed to delete product" });
     }
   });
 
