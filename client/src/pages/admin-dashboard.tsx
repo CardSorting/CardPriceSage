@@ -826,6 +826,310 @@ export default function AdminDashboard() {
     );
   }
 
+  function ProductEditForm({ productId }: { productId: string | null }) {
+    const { toast } = useToast();
+    const queryClient = useQueryClient();
+
+    if (!productId) {
+      return (
+        <div className="text-center py-8 text-gray-500">
+          Invalid product ID
+        </div>
+      );
+    }
+
+    // Get the product to edit
+    const product = products.find((p: any) => p.id === parseInt(productId));
+    
+    if (!product) {
+      return (
+        <div className="text-center py-8 text-gray-500">
+          Product not found
+        </div>
+      );
+    }
+
+    const editForm = useForm<AddProductForm>({
+      resolver: zodResolver(addProductSchema),
+      defaultValues: {
+        cardName: product.cardName || "",
+        setName: product.setName || "",
+        game: product.game || "",
+        condition: product.condition || "Near Mint",
+        quantity: product.quantity || 1,
+        estimatedValue: product.estimatedValue ? product.estimatedValue / 100 : 0,
+        forSale: product.forSale || false,
+        salePrice: product.salePrice ? product.salePrice / 100 : 0,
+        notes: product.notes || "",
+      },
+    });
+
+    const updateProductMutation = useMutation({
+      mutationFn: async (data: AddProductForm) => {
+        return await fetch(`/api/admin/products/${productId}`, {
+          method: 'PATCH',
+          body: JSON.stringify({
+            ...data,
+            salePrice: data.salePrice ? Math.round(data.salePrice * 100) : null,
+            estimatedValue: data.estimatedValue || null,
+          }),
+          headers: { 'Content-Type': 'application/json' },
+        }).then(res => res.json());
+      },
+      onSuccess: () => {
+        toast({ title: "Product updated successfully!" });
+        queryClient.invalidateQueries({ queryKey: ['/api/admin/products'] });
+        // Go back to the previous page
+        window.history.back();
+      },
+      onError: (error: any) => {
+        toast({ title: "Error updating product", description: error.message, variant: "destructive" });
+      },
+    });
+
+    const onSubmit = (data: AddProductForm) => {
+      updateProductMutation.mutate(data);
+    };
+
+    const productOwner = users.find((u: any) => u.id === product.userId);
+
+    return (
+      <div className="space-y-6">
+        <div className="flex items-center justify-between">
+          <div>
+            <div className="flex items-center gap-3 mb-2">
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => window.history.back()}
+                className="text-gray-600 hover:text-gray-900"
+              >
+                ← Back
+              </Button>
+            </div>
+            <h1 className="text-2xl font-bold text-gray-900 dark:text-white">
+              Edit Product
+            </h1>
+            <p className="text-gray-600 dark:text-gray-400">
+              Editing "{product.cardName}" owned by {productOwner?.email || 'Unknown User'}
+            </p>
+          </div>
+        </div>
+
+        <Card>
+          <CardHeader>
+            <CardTitle>Product Information</CardTitle>
+            <CardDescription>Update the product details below</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <Form {...editForm}>
+              <form onSubmit={editForm.handleSubmit(onSubmit)} className="space-y-6">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                  <FormField
+                    control={editForm.control}
+                    name="cardName"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Card Name *</FormLabel>
+                        <FormControl>
+                          <Input placeholder="Enter card name" {...field} />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+
+                  <FormField
+                    control={editForm.control}
+                    name="setName"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Set Name</FormLabel>
+                        <FormControl>
+                          <Input placeholder="Enter set name" {...field} />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+
+                  <FormField
+                    control={editForm.control}
+                    name="game"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Game/Category *</FormLabel>
+                        <Select onValueChange={field.onChange} defaultValue={field.value}>
+                          <FormControl>
+                            <SelectTrigger>
+                              <SelectValue placeholder="Select game/category" />
+                            </SelectTrigger>
+                          </FormControl>
+                          <SelectContent>
+                            {gameOptions.map((game) => (
+                              <SelectItem key={game} value={game}>
+                                {game}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+
+                  <FormField
+                    control={editForm.control}
+                    name="condition"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Condition *</FormLabel>
+                        <Select onValueChange={field.onChange} defaultValue={field.value}>
+                          <FormControl>
+                            <SelectTrigger>
+                              <SelectValue placeholder="Select condition" />
+                            </SelectTrigger>
+                          </FormControl>
+                          <SelectContent>
+                            {conditionOptions.map((condition) => (
+                              <SelectItem key={condition} value={condition}>
+                                {condition}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+
+                  <FormField
+                    control={editForm.control}
+                    name="quantity"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Quantity *</FormLabel>
+                        <FormControl>
+                          <Input
+                            type="number"
+                            min="1"
+                            placeholder="Enter quantity"
+                            {...field}
+                            onChange={(e) => field.onChange(parseInt(e.target.value) || 1)}
+                          />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+
+                  <FormField
+                    control={editForm.control}
+                    name="estimatedValue"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Estimated Value ($)</FormLabel>
+                        <FormControl>
+                          <Input
+                            type="number"
+                            min="0"
+                            step="0.01"
+                            placeholder="0.00"
+                            {...field}
+                            onChange={(e) => field.onChange(parseFloat(e.target.value) || 0)}
+                          />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                </div>
+
+                <div className="flex items-center space-x-2">
+                  <FormField
+                    control={editForm.control}
+                    name="forSale"
+                    render={({ field }) => (
+                      <FormItem className="flex flex-row items-center space-x-3 space-y-0">
+                        <FormControl>
+                          <Switch
+                            checked={field.value}
+                            onCheckedChange={field.onChange}
+                          />
+                        </FormControl>
+                        <div className="space-y-1 leading-none">
+                          <FormLabel>
+                            List for sale
+                          </FormLabel>
+                        </div>
+                      </FormItem>
+                    )}
+                  />
+                </div>
+
+                {editForm.watch("forSale") && (
+                  <FormField
+                    control={editForm.control}
+                    name="salePrice"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Sale Price ($)</FormLabel>
+                        <FormControl>
+                          <Input
+                            type="number"
+                            step="0.01"
+                            placeholder="0.00"
+                            {...field}
+                            onChange={(e) => field.onChange(parseFloat(e.target.value) || 0)}
+                          />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                )}
+
+                <FormField
+                  control={editForm.control}
+                  name="notes"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Notes</FormLabel>
+                      <FormControl>
+                        <Textarea
+                          placeholder="Additional notes about this card"
+                          {...field}
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+
+                <div className="flex gap-3">
+                  <Button
+                    type="submit"
+                    disabled={updateProductMutation.isPending}
+                    className="flex-1"
+                  >
+                    {updateProductMutation.isPending ? "Updating..." : "Update Product"}
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => window.history.back()}
+                  >
+                    Cancel
+                  </Button>
+                </div>
+              </form>
+            </Form>
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
+
   function AddProductForm() {
     return (
       <div className="space-y-6">
