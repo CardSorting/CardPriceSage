@@ -1,5 +1,5 @@
 import { Link, useLocation } from "wouter";
-import { Search, Package, Home, User, ShoppingCart, ClipboardList } from "lucide-react";
+import { Search, Package, Home, User, ShoppingCart, ClipboardList, Settings } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/hooks/useAuth";
 
@@ -13,9 +13,10 @@ interface NavItem {
 
 export function BottomNavigation() {
   const [location] = useLocation();
-  const { isAuthenticated } = useAuth();
+  const { isAuthenticated, user } = useAuth();
+  const isAdmin = user?.id === "20999260";
 
-  const navItems: NavItem[] = isAuthenticated ? [
+  const authenticatedNavItems = [
     {
       href: "/",
       icon: Home,
@@ -46,7 +47,18 @@ export function BottomNavigation() {
       label: "Seller",
       active: location.startsWith("/manage"),
     },
-  ] : [
+  ];
+
+  if (isAdmin) {
+    authenticatedNavItems.push({
+      href: "/admin",
+      icon: Settings,
+      label: "Admin",
+      active: location === "/admin",
+    });
+  }
+
+  const navItems: NavItem[] = isAuthenticated ? authenticatedNavItems : [
     {
       href: "/",
       icon: Home,
@@ -72,7 +84,7 @@ export function BottomNavigation() {
     <nav className="md:hidden fixed bottom-0 left-0 right-0 bg-white border-t border-gray-200 z-50">
       <div className={cn(
         "grid h-16",
-        isAuthenticated ? "grid-cols-5" : "grid-cols-3"
+        isAuthenticated ? (isAdmin ? "grid-cols-6" : "grid-cols-5") : "grid-cols-3"
       )}>
         {navItems.map((item) => {
           if (item.onClick) {
