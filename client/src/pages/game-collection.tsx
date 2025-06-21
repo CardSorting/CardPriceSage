@@ -68,7 +68,8 @@ const VALID_GAMES = [
   'Disney Lorcana',
   'One Piece',
   'Dragon Ball Super',
-  'Digimon'
+  'Digimon',
+  'Accessories'
 ];
 
 // Form schema for card editing
