@@ -443,6 +443,19 @@ export default function AdminDashboard() {
     const [searchTerm, setSearchTerm] = useState<string>('');
     const [selectedProducts, setSelectedProducts] = useState<Set<number>>(new Set());
 
+    // Check URL parameters on component mount to pre-filter by user
+    useEffect(() => {
+      const urlParams = new URLSearchParams(window.location.search);
+      const userParam = urlParams.get('user');
+      if (userParam) {
+        setFilterUser(userParam);
+        // Clear the URL parameter after setting the filter
+        const newUrl = new URL(window.location.href);
+        newUrl.searchParams.delete('user');
+        window.history.replaceState({}, '', newUrl.toString());
+      }
+    }, []);
+
     // Filter products based on current filters
     const filteredProducts = products.filter((product: any) => {
       if (filterStatus !== 'all') {
@@ -1135,13 +1148,11 @@ export default function AdminDashboard() {
                         variant="outline"
                         size="sm"
                         onClick={() => {
-                          // Navigate to user's products
-                          handleNavigation('products');
-                          // Set filter to this user after navigation
-                          setTimeout(() => {
-                            const userFilter = document.querySelector('[data-user-filter]') as HTMLSelectElement;
-                            if (userFilter) userFilter.value = user.id;
-                          }, 100);
+                          // Navigate to products page with user filter pre-set
+                          const currentUrl = new URL(window.location.href);
+                          currentUrl.pathname = '/admin/products';
+                          currentUrl.searchParams.set('user', user.id);
+                          window.location.href = currentUrl.toString();
                         }}
                       >
                         View Products
