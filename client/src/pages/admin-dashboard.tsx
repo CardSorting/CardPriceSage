@@ -191,11 +191,16 @@ export default function AdminDashboard() {
 
   const getCurrentSection = (): string => {
     const pathSegments = location.split('/');
+    console.log('Current location:', location);
+    console.log('Path segments:', pathSegments);
+    
     // Check for /admin/store/userId pattern
     if (pathSegments.length >= 4 && pathSegments[1] === 'admin' && pathSegments[2] === 'store') {
+      console.log('Detected store-products route');
       return 'store-products';
     }
     const section = pathSegments[2];
+    console.log('Using section:', section);
     return ADMIN_SECTIONS.includes(section) ? section : 'dashboard';
   };
 
