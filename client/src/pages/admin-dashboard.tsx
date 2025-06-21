@@ -40,7 +40,7 @@ const addCategorySchema = z.object({
 type AddProductForm = z.infer<typeof addProductSchema>;
 type AddCategoryForm = z.infer<typeof addCategorySchema>;
 
-const ADMIN_SECTIONS = ["dashboard", "products", "add-product", "categories", "users", "analytics"];
+const ADMIN_SECTIONS = ["dashboard", "products", "add-product", "stores", "categories", "users", "analytics"];
 
 interface NavItem {
   id: string;
@@ -63,6 +63,11 @@ const navigationItems: NavItem[] = [
       { id: "products", label: "All Products", icon: "Package" },
       { id: "add-product", label: "Add Product", icon: "Plus" }
     ]
+  },
+  {
+    id: "stores",
+    label: "Stores",
+    icon: "Database"
   },
   {
     id: "categories",
@@ -354,6 +359,8 @@ export default function AdminDashboard() {
         return <ProductsManagement />;
       case 'add-product':
         return <AddProductForm />;
+      case 'stores':
+        return <StoresManagement />;
       case 'categories':
         return <CategoriesManagement />;
       case 'users':
@@ -541,7 +548,7 @@ export default function AdminDashboard() {
               <div>
                 <Label htmlFor="user-filter">User</Label>
                 <Select value={filterUser} onValueChange={setFilterUser}>
-                  <SelectTrigger>
+                  <SelectTrigger data-user-filter>
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -924,6 +931,228 @@ export default function AdminDashboard() {
             </Form>
           </CardContent>
         </Card>
+      </div>
+    );
+  }
+
+  function StoresManagement() {
+    const [searchTerm, setSearchTerm] = useState<string>('');
+    const [filterStatus, setFilterStatus] = useState<string>('all');
+
+    // Filter stores based on search and status
+    const storesWithData = users.filter((user: any) => user.storeName || user.totalCards > 0);
+    const filteredStores = storesWithData.filter((user: any) => {
+      if (searchTerm) {
+        const searchLower = searchTerm.toLowerCase();
+        if (!((user.storeName || '').toLowerCase().includes(searchLower) || 
+              (user.email || '').toLowerCase().includes(searchLower) ||
+              (user.displayName || '').toLowerCase().includes(searchLower))) {
+          return false;
+        }
+      }
+      if (filterStatus === 'active' && user.totalCards === 0) return false;
+      if (filterStatus === 'inactive' && user.totalCards > 0) return false;
+      return true;
+    });
+
+    const updateStoreMutation = useMutation({
+      mutationFn: async ({ userId, updates }: { userId: string, updates: any }) => {
+        return await fetch(`/api/admin/users/${userId}`, {
+          method: 'PATCH',
+          body: JSON.stringify(updates),
+          headers: { 'Content-Type': 'application/json' },
+        }).then(res => res.json());
+      },
+      onSuccess: () => {
+        toast({ title: "Store updated successfully!" });
+        queryClient.invalidateQueries({ queryKey: ['/api/admin/users'] });
+      },
+      onError: (error: any) => {
+        toast({ title: "Error updating store", description: error.message, variant: "destructive" });
+      },
+    });
+
+    return (
+      <div className="space-y-6">
+        <div className="flex items-center justify-between">
+          <div>
+            <h1 className="text-2xl font-bold text-gray-900 dark:text-white">Store Management</h1>
+            <p className="text-gray-600 dark:text-gray-400">
+              {filteredStores.length} of {storesWithData.length} stores
+            </p>
+          </div>
+        </div>
+
+        {/* Filters and Search */}
+        <Card>
+          <CardContent className="p-4">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <div>
+                <Label htmlFor="store-search">Search Stores</Label>
+                <Input
+                  id="store-search"
+                  placeholder="Search by store name or owner email..."
+                  value={searchTerm}
+                  onChange={(e) => setSearchTerm(e.target.value)}
+                />
+              </div>
+              <div>
+                <Label htmlFor="store-status-filter">Status</Label>
+                <Select value={filterStatus} onValueChange={setFilterStatus}>
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">All Stores</SelectItem>
+                    <SelectItem value="active">Active (Has Products)</SelectItem>
+                    <SelectItem value="inactive">Inactive (No Products)</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="flex items-end">
+                <Button variant="outline" onClick={() => {
+                  setSearchTerm('');
+                  setFilterStatus('all');
+                }}>
+                  Clear Filters
+                </Button>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+
+        {usersLoading ? (
+          <div className="text-center py-8">Loading stores...</div>
+        ) : filteredStores.length === 0 ? (
+          <div className="text-center py-8 text-gray-500">
+            No stores found matching your filters.
+          </div>
+        ) : (
+          <div className="grid gap-4">
+            {filteredStores.map((user: any) => (
+              <Card key={user.id}>
+                <CardContent className="p-6">
+                  <div className="flex items-start justify-between">
+                    <div className="flex-1">
+                      <div className="flex items-center gap-3 mb-4">
+                        <div className="w-12 h-12 bg-gradient-to-br from-blue-500 to-purple-600 rounded-lg flex items-center justify-center">
+                          <Database className="h-6 w-6 text-white" />
+                        </div>
+                        <div>
+                          <h3 className="text-lg font-semibold text-gray-900 dark:text-white">
+                            {user.storeName || 'Unnamed Store'}
+                          </h3>
+                          <p className="text-sm text-gray-600 dark:text-gray-400">
+                            {user.displayName || user.email}
+                          </p>
+                        </div>
+                        <div className="ml-auto">
+                          {user.totalCards > 0 ? (
+                            <Badge variant="default" className="bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-300">
+                              Active
+                            </Badge>
+                          ) : (
+                            <Badge variant="secondary">
+                              Inactive
+                            </Badge>
+                          )}
+                        </div>
+                      </div>
+                      
+                      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-4">
+                        <div className="bg-gray-50 dark:bg-gray-800 rounded-lg p-3">
+                          <div className="text-xs font-medium text-gray-600 dark:text-gray-400 uppercase tracking-wide">
+                            Owner Email
+                          </div>
+                          <div className="text-sm font-medium text-gray-900 dark:text-white mt-1">
+                            {user.email}
+                          </div>
+                        </div>
+                        
+                        <div className="bg-gray-50 dark:bg-gray-800 rounded-lg p-3">
+                          <div className="text-xs font-medium text-gray-600 dark:text-gray-400 uppercase tracking-wide">
+                            Store Name
+                          </div>
+                          <div className="text-sm font-medium text-gray-900 dark:text-white mt-1">
+                            {user.storeName || 'Not set'}
+                          </div>
+                        </div>
+                        
+                        <div className="bg-gray-50 dark:bg-gray-800 rounded-lg p-3">
+                          <div className="text-xs font-medium text-gray-600 dark:text-gray-400 uppercase tracking-wide">
+                            Total Products
+                          </div>
+                          <div className="text-sm font-medium text-gray-900 dark:text-white mt-1">
+                            {user.totalCards || 0}
+                          </div>
+                        </div>
+                        
+                        <div className="bg-gray-50 dark:bg-gray-800 rounded-lg p-3">
+                          <div className="text-xs font-medium text-gray-600 dark:text-gray-400 uppercase tracking-wide">
+                            For Sale
+                          </div>
+                          <div className="text-sm font-medium text-gray-900 dark:text-white mt-1">
+                            {user.cardsForSale || 0}
+                          </div>
+                        </div>
+                      </div>
+                      
+                      <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-sm">
+                        <div>
+                          <span className="font-medium text-gray-600 dark:text-gray-400">User ID:</span>
+                          <p className="text-gray-900 dark:text-white font-mono">{user.id}</p>
+                        </div>
+                        <div>
+                          <span className="font-medium text-gray-600 dark:text-gray-400">Joined:</span>
+                          <p className="text-gray-900 dark:text-white">
+                            {new Date(user.createdAt).toLocaleDateString()}
+                          </p>
+                        </div>
+                        <div>
+                          <span className="font-medium text-gray-600 dark:text-gray-400">Rating:</span>
+                          <p className="text-gray-900 dark:text-white">
+                            {user.rating ? `${user.rating.toFixed(1)} (${user.reviewCount} reviews)` : 'No reviews'}
+                          </p>
+                        </div>
+                      </div>
+                    </div>
+                    
+                    <div className="flex flex-col gap-2 ml-4">
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => {
+                          // Navigate to store view
+                          if (user.storeName) {
+                            window.open(`/store/${user.storeName}`, '_blank');
+                          }
+                        }}
+                        disabled={!user.storeName}
+                      >
+                        View Store
+                      </Button>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => {
+                          // Navigate to user's products
+                          handleNavigation('products');
+                          // Set filter to this user after navigation
+                          setTimeout(() => {
+                            const userFilter = document.querySelector('[data-user-filter]') as HTMLSelectElement;
+                            if (userFilter) userFilter.value = user.id;
+                          }, 100);
+                        }}
+                      >
+                        View Products
+                      </Button>
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+            ))}
+          </div>
+        )}
       </div>
     );
   }
