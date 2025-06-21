@@ -6,6 +6,7 @@ import { useToast } from '@/hooks/use-toast';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
+import { parseGameSlug } from '@shared/utils';
 
 // UI Components
 import { Button } from '@/components/ui/button';
@@ -446,30 +447,16 @@ function GameCollection() {
   const [location, navigate] = useLocation();
   const queryClient = useQueryClient();
 
-  // Extract game from URL
+  // Extract game from URL using clean slug parsing
   const getGameFromUrl = (): string => {
     const pathSegments = location.split('/');
-    const gameParam = pathSegments[2]; // /game/Pokemon
-    if (!gameParam) return 'Pokemon';
+    const gameSlug = pathSegments[2]; // /game/OnePiece
+    if (!gameSlug) return 'Pokemon';
     
-    // Decode the URL parameter
-    let decodedGame = decodeURIComponent(gameParam);
+    // Parse the clean slug back to game name
+    const gameName = parseGameSlug(gameSlug);
     
-    // Handle any remaining encoded characters that might not decode properly
-    decodedGame = decodedGame
-      .replace(/%20/g, ' ')
-      .replace(/%3A/g, ':')
-      .replace(/%21/g, '!');
-    
-    // Normalize to exact game names we support
-    if (decodedGame.includes('Pokemon')) decodedGame = 'Pokemon';
-    if (decodedGame.includes('Magic')) decodedGame = 'Magic: The Gathering';
-    if (decodedGame.includes('Yu-Gi-Oh')) decodedGame = 'Yu-Gi-Oh!';
-    if (decodedGame.includes('One Piece')) decodedGame = 'One Piece';
-    if (decodedGame.includes('Flesh and Blood')) decodedGame = 'Flesh and Blood';
-    if (decodedGame.includes('Disney Lorcana')) decodedGame = 'Disney Lorcana';
-    
-    return VALID_GAMES.includes(decodedGame) ? decodedGame : 'Pokemon';
+    return VALID_GAMES.includes(gameName) ? gameName : 'Pokemon';
   };
 
   const currentGame = getGameFromUrl();
