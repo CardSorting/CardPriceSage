@@ -665,56 +665,7 @@ export default function ProductDetails() {
         </div>
       </div>
 
-      {/* Enhanced Desktop Header */}
-      <div className="hidden lg:block bg-white/95 backdrop-blur-md border-b border-gray-100 sticky top-0 z-40 shadow-sm">
-        <div className="max-w-7xl mx-auto px-8 py-4">
-          <div className="flex items-center justify-between">
-            <nav className="flex items-center space-x-3 text-sm">
-              <Link href="/" className="flex items-center space-x-2 text-gray-600 hover:text-gray-900 transition-colors">
-                <ArrowLeft className="h-4 w-4" />
-                <span>Back to Marketplace</span>
-              </Link>
-              <ChevronRight className="h-4 w-4 text-gray-400" />
-              <span className="text-gray-900 font-medium">{product.cardName}</span>
-            </nav>
-            
-            <div className="flex items-center space-x-4">
-              <div className="flex items-center space-x-2 text-sm text-gray-500">
-                <Eye className="h-4 w-4" />
-                <span>{viewCount} viewing</span>
-              </div>
-              <div className="flex items-center space-x-2">
-                <Button 
-                  variant="ghost" 
-                  size="sm" 
-                  className="rounded-full hover:bg-gray-100 transition-all duration-200"
-                  onClick={() => setShowRecommendations(!showRecommendations)}
-                >
-                  <Sparkles className="h-4 w-4" />
-                </Button>
-                <Button 
-                  variant="ghost" 
-                  size="sm" 
-                  className="rounded-full hover:bg-gray-100 transition-all duration-200"
-                  onClick={() => {
-                    navigator.share?.({ url: window.location.href, title: product?.cardName });
-                  }}
-                >
-                  <Share2 className="h-4 w-4" />
-                </Button>
-                <Button 
-                  variant="ghost" 
-                  size="sm" 
-                  className="rounded-full hover:bg-gray-100 transition-all duration-200"
-                  onClick={() => setIsWishlisted(!isWishlisted)}
-                >
-                  <Heart className={`h-4 w-4 transition-all duration-300 ${isWishlisted ? 'fill-red-500 text-red-500' : 'text-gray-600'}`} />
-                </Button>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
+
 
       <div className="max-w-7xl mx-auto px-6 py-6 lg:px-8 lg:py-8">
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-16">
