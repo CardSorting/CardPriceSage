@@ -246,6 +246,15 @@ export default function AdminProductEdit() {
     return (salePrice - costBasis).toFixed(2);
   };
 
+  const getBackNavigationPath = () => {
+    if (productData?.userId && productData?.game) {
+      // Navigate to the specific store and category
+      return `/admin/store/${productData.userId}/category/${encodeURIComponent(productData.game)}`;
+    }
+    // Fallback to general admin dashboard
+    return '/admin';
+  };
+
   const getSEOScore = () => {
     const title = form.watch("metaTitle") || "";
     const description = form.watch("metaDescription") || "";
@@ -295,7 +304,7 @@ export default function AdminProductEdit() {
               <Button 
                 variant="ghost" 
                 size="sm"
-                onClick={() => setLocation('/admin')}
+                onClick={() => setLocation(getBackNavigationPath())}
               >
                 <ArrowLeft className="h-4 w-4 mr-2" />
                 Back to Products
