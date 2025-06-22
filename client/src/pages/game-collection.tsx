@@ -619,9 +619,7 @@ function GameCollection() {
       return;
     }
     
-    if (confirm('Are you sure you want to delete this card? This action cannot be undone.')) {
-      deleteCardMutation.mutate(cardId);
-    }
+    deleteCardMutation.mutate(cardId);
   };
 
   if (!isAuthenticated) {

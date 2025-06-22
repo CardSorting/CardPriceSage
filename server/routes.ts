@@ -1900,26 +1900,40 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const deleted = await storage.deleteUserCard(productId, adminUserId);
       
       if (deleted) {
-        // Clear all product-related caches
+        // Clear all product-related caches aggressively
         const { ProductionCache } = await import('./infrastructure/ProductionCache');
+        const { CacheManager } = await import('./infrastructure/CacheManager');
         const cache = ProductionCache.getInstance();
+        const cacheManager = CacheManager.getInstance();
         
         // Clear specific product cache
         await cache.delete(`card_image:${productId}`);
         await cache.delete(`product:${productId}`);
+        await cache.delete(`marketplace:card:${productId}`);
         
-        // Clear general product caches
+        // Clear all general product caches
         await cache.delete('marketplace_cards');
+        await cache.delete('marketplace:listed_cards_v3');
         await cache.delete('all_cards');
         await cache.delete('admin_products');
+        await cache.delete('user_cards');
         
-        // Clear store-specific caches that might contain this product
-        const allKeys = await cache.getAllKeys();
-        for (const key of allKeys) {
-          if (key.includes('store_') || key.includes('category_') || key.includes('cards_')) {
-            await cache.delete(key);
-          }
+        // Clear all marketplace and card-related caches
+        const cacheKeys = [
+          'marketplace_cards', 'marketplace:listed_cards_v3', 'all_cards', 'admin_products',
+          'user_cards', 'cards_data', 'product_list', 'inventory_data', 'listing_data'
+        ];
+        
+        for (const key of cacheKeys) {
+          await cache.delete(key);
         }
+        
+        // Clear CacheManager caches
+        cacheManager.clear('query');
+        cacheManager.clear('result');
+        
+        // Force cache invalidation by clearing the fallback cache entirely
+        await cache.clearAll();
         
         res.json({
           success: true,
