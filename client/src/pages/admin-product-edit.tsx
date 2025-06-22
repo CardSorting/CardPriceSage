@@ -162,7 +162,11 @@ export default function AdminProductEdit() {
 
   useEffect(() => {
     if (productData) {
+      // Determine product type based on existing data
+      const inferredProductType = (productData.cardName || productData.game || productData.condition) ? "card" : "accessory";
+      
       form.reset({
+        productType: productData.productType || inferredProductType,
         cardName: productData.cardName || "",
         setName: productData.setName || "",
         game: productData.game || "",
@@ -333,6 +337,31 @@ export default function AdminProductEdit() {
                   </CardHeader>
                   <CardContent className="space-y-4">
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      <FormField
+                        control={form.control}
+                        name="productType"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Product Type</FormLabel>
+                            <Select onValueChange={field.onChange} defaultValue={field.value}>
+                              <FormControl>
+                                <SelectTrigger>
+                                  <SelectValue placeholder="Select product type" />
+                                </SelectTrigger>
+                              </FormControl>
+                              <SelectContent>
+                                {PRODUCT_TYPE_OPTIONS.map((type) => (
+                                  <SelectItem key={type.value} value={type.value}>
+                                    {type.label}
+                                  </SelectItem>
+                                ))}
+                              </SelectContent>
+                            </Select>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+
                       <FormField
                         control={form.control}
                         name="cardName"
