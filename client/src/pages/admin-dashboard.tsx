@@ -15,8 +15,7 @@ import { Switch } from "@/components/ui/switch";
 import { Badge } from "@/components/ui/badge";
 import { Sheet, SheetContent } from "@/components/ui/sheet";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
-import { Plus, Package, Trash2, Edit3, Edit, Settings, Menu, Shield, Database, Users, BarChart3, DollarSign, ChevronRight } from "lucide-react";
+import { Plus, Package, Trash2, Edit3, Edit, Settings, Menu, Shield, Database, Users, BarChart3, DollarSign } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/hooks/useAuth";
 import { apiRequest } from "@/lib/queryClient";
@@ -47,7 +46,6 @@ interface NavItem {
   id: string;
   label: string;
   icon: string;
-  children?: NavItem[];
 }
 
 const navigationItems: NavItem[] = [
