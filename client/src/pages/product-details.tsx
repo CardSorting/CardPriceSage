@@ -376,9 +376,235 @@ export default function ProductDetails() {
   const savingsPercent = originalPrice ? Math.round((savings / originalPrice) * 100) : 0;
 
   return (
-    <div className="min-h-screen bg-gray-50 lg:pb-32">
-      {/* Enhanced Mobile Header */}
-      <div className="lg:hidden bg-white/95 backdrop-blur-md border-b border-gray-100 sticky top-0 z-50 shadow-sm">
+    <div className="min-h-screen bg-white">
+      {/* Navigation Header */}
+      <nav className="bg-white sticky top-0 z-50 border-b border-gray-100">
+        {/* Mobile Navigation */}
+        <div className="lg:hidden px-4 py-2">
+          <div className="flex items-center justify-between h-12">
+            <div className="flex items-center space-x-2">
+              <Link href="/">
+                <div className="w-8 h-8 bg-gradient-to-r from-blue-600 to-purple-600 rounded-xl flex items-center justify-center">
+                  <Package className="text-white" size={16} />
+                </div>
+              </Link>
+              <span className="text-xl font-bold text-gray-900">PlayMoreTCG</span>
+            </div>
+            <div className="flex items-center space-x-1">
+              {isAuthenticated ? (
+                <>
+                  <Link href="/orders">
+                    <Button variant="ghost" size="sm" className="p-2 rounded-full" title="My Orders">
+                      <ShoppingCart className="h-5 w-5" />
+                    </Button>
+                  </Link>
+                  <Link href="/manage">
+                    <Button variant="ghost" size="sm" className="p-2 rounded-full" title="My Store">
+                      <Package className="h-5 w-5" />
+                    </Button>
+                  </Link>
+                  <Button 
+                    variant="ghost" 
+                    size="sm" 
+                    className="p-2 rounded-full"
+                    onClick={() => window.location.href = "/api/logout"}
+                    title="Sign Out"
+                  >
+                    <User className="h-5 w-5" />
+                  </Button>
+                </>
+              ) : (
+                <Button 
+                  variant="ghost" 
+                  size="sm" 
+                  className="p-2 rounded-full"
+                  onClick={() => window.location.href = "/api/login"}
+                  title="Sign In"
+                >
+                  <User className="h-5 w-5" />
+                </Button>
+              )}
+            </div>
+          </div>
+        </div>
+
+        {/* Desktop Navigation - Amazon-style */}
+        <div className="hidden lg:block">
+          {/* Main Header */}
+          <div className="bg-gray-900 text-white">
+            <div className="max-w-7xl mx-auto px-4">
+              <div className="flex items-center h-16 space-x-4">
+                {/* Logo */}
+                <Link href="/" className="flex items-center space-x-2 flex-shrink-0 mr-2">
+                  <div className="w-8 h-8 bg-gradient-to-r from-orange-500 to-orange-600 rounded-lg flex items-center justify-center">
+                    <Package className="text-white" size={16} />
+                  </div>
+                  <span className="text-lg font-bold text-white">PlayMoreTCG</span>
+                </Link>
+
+                {/* Delivery Location */}
+                <div className="flex items-center text-sm hover:bg-gray-800 px-2 py-1 rounded cursor-pointer">
+                  <div className="mr-2">
+                    <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
+                      <path fillRule="evenodd" d="M5.05 4.05a7 7 0 119.9 9.9L10 18.9l-4.95-4.95a7 7 0 010-9.9zM10 11a2 2 0 100-4 2 2 0 000 4z" clipRule="evenodd" />
+                    </svg>
+                  </div>
+                  <div>
+                    <div className="text-xs text-gray-300">Deliver to</div>
+                    <div className="text-sm font-bold">United States</div>
+                  </div>
+                </div>
+
+                {/* Search Bar */}
+                <div className="flex-1 max-w-2xl flex">
+                  <select 
+                    value=""
+                    onChange={(e) => {
+                      if (e.target.value) {
+                        window.location.href = e.target.value;
+                      }
+                    }}
+                    className="bg-gray-100 text-gray-900 px-3 py-2 rounded-l-md border-0 text-sm font-medium focus:outline-none min-w-[140px]"
+                  >
+                    <option value="">All Categories</option>
+                    <option value="/category/pokemon">Pokémon</option>
+                    <option value="/category/magic-the-gathering">Magic</option>
+                    <option value="/category/yu-gi-oh">Yu-Gi-Oh</option>
+                    <option value="/category/accessories">Accessories</option>
+                  </select>
+                  <div className="flex-1 relative">
+                    <Input
+                      placeholder="Search cards, sets, or games..."
+                      className="w-full py-2 px-4 border-0 text-gray-900 focus:outline-none rounded-none"
+                    />
+                    <Button 
+                      className="absolute right-0 top-0 h-full px-4 bg-orange-400 hover:bg-orange-500 rounded-l-none rounded-r-md border-0"
+                      onClick={() => {/* Handle search */}}
+                    >
+                      <Search className="h-4 w-4" />
+                    </Button>
+                  </div>
+                </div>
+
+                {/* User Actions */}
+                <div className="flex items-center space-x-4 flex-shrink-0">
+                  {/* Sign In/Out */}
+                  {isAuthenticated ? (
+                    <Button 
+                      variant="ghost" 
+                      className="text-white hover:bg-gray-800 px-2 py-1 text-sm"
+                      onClick={() => window.location.href = "/api/logout"}
+                    >
+                      Sign Out
+                    </Button>
+                  ) : (
+                    <Button 
+                      variant="ghost" 
+                      className="text-white hover:bg-gray-800 px-2 py-1 text-sm"
+                      onClick={() => window.location.href = "/api/login"}
+                    >
+                      Sign In
+                    </Button>
+                  )}
+
+                  {/* Orders - Only show for authenticated users */}
+                  {isAuthenticated && (
+                    <Link href="/orders">
+                      <Button variant="ghost" className="text-white hover:bg-gray-800 px-2 py-1 text-sm">
+                        Orders
+                      </Button>
+                    </Link>
+                  )}
+
+                  {/* Cart - Only show for authenticated users */}
+                  {isAuthenticated && (
+                    <Link href="/cart">
+                      <Button variant="ghost" className="text-white hover:bg-gray-800 px-3 py-2 text-sm flex items-center">
+                        <div className="relative">
+                          <ShoppingCart className="h-6 w-6" />
+                        </div>
+                        <div className="text-left ml-1">
+                          <div className="font-bold">Cart</div>
+                        </div>
+                      </Button>
+                    </Link>
+                  )}
+
+                  {/* Store - Only show for authenticated users */}
+                  {isAuthenticated && (
+                    <Link href="/manage">
+                      <Button variant="ghost" className="text-white hover:bg-gray-800 px-2 py-2 text-sm">
+                        <div className="text-center">
+                          <Package className="h-5 w-5 mx-auto" />
+                          <div className="text-xs font-bold">Store</div>
+                        </div>
+                      </Button>
+                    </Link>
+                  )}
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Secondary Navigation */}
+          <div className="bg-gray-800 text-white">
+            <div className="max-w-7xl mx-auto px-4">
+              <div className="flex items-center h-10 space-x-6 text-sm">
+                <Link href="/" className="flex items-center space-x-1 hover:bg-gray-700 px-2 py-1 rounded cursor-pointer">
+                  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" />
+                  </svg>
+                  <span className="font-bold">All Games</span>
+                </Link>
+                
+                <Link href="/category/pokemon" className="hover:bg-gray-700 px-2 py-1 rounded">
+                  Pokémon
+                </Link>
+                <Link href="/category/magic-the-gathering" className="hover:bg-gray-700 px-2 py-1 rounded">
+                  Magic: The Gathering
+                </Link>
+                <Link href="/category/yu-gi-oh" className="hover:bg-gray-700 px-2 py-1 rounded">
+                  Yu-Gi-Oh!
+                </Link>
+                <Link href="/category/flesh-and-blood" className="hover:bg-gray-700 px-2 py-1 rounded">
+                  Flesh and Blood
+                </Link>
+                <Link href="/category/disney-lorcana" className="hover:bg-gray-700 px-2 py-1 rounded">
+                  Disney Lorcana
+                </Link>
+                <Link href="/category/one-piece" className="hover:bg-gray-700 px-2 py-1 rounded">
+                  One Piece
+                </Link>
+                <Link href="/category/accessories" className="hover:bg-gray-700 px-2 py-1 rounded">
+                  Accessories
+                </Link>
+                
+                <div className="ml-auto">
+                  <Link href="/scanner" className="hover:bg-gray-700 px-2 py-1 rounded">Sell Cards</Link>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </nav>
+
+      {/* Breadcrumb Navigation */}
+      <div className="bg-white border-b border-gray-200 px-4 sm:px-6 lg:px-8 py-2">
+        <div className="max-w-7xl mx-auto">
+          <div className="flex items-center text-sm text-gray-500">
+            <Link href="/" className="hover:text-gray-700">Home</Link>
+            <ChevronRight className="h-4 w-4 mx-2" />
+            <Link href={`/category/${product?.game?.toLowerCase().replace(/\s+/g, '-')}`} className="hover:text-gray-700">
+              {product?.game}
+            </Link>
+            <ChevronRight className="h-4 w-4 mx-2" />
+            <span className="text-gray-900 truncate">{product?.cardName}</span>
+          </div>
+        </div>
+      </div>
+
+      {/* Original Mobile Header Section for Product Actions */}
+      <div className="lg:hidden bg-white/95 backdrop-blur-md border-b border-gray-100 sticky top-16 z-40 shadow-sm">
         <div className="flex items-center justify-between px-4 py-3">
           <div className="flex items-center space-x-3">
             <Link href="/">
