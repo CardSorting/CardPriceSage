@@ -198,7 +198,7 @@ export default function AdminProductEdit() {
 
   const updateMutation = useMutation({
     mutationFn: async (data: ProductEditForm) => {
-      return apiRequest(`/api/admin/products/${productId}`, "PUT", data);
+      return apiRequest(`/api/admin/products/${productId}`, "PATCH", data);
     },
     onSuccess: () => {
       toast({
