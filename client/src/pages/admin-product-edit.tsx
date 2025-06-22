@@ -258,7 +258,7 @@ export default function AdminProductEdit() {
     );
   }
 
-  if (!product) {
+  if (!productData) {
     return (
       <div className="container mx-auto p-6">
         <div className="text-center">
@@ -1070,11 +1070,11 @@ export default function AdminProductEdit() {
                 <CardTitle>Product Images</CardTitle>
               </CardHeader>
               <CardContent className="space-y-4">
-                {product.cardImage && (
+                {productData?.cardImage && (
                   <div className="aspect-square bg-gray-100 rounded-lg overflow-hidden">
                     <img 
-                      src={product.cardImage} 
-                      alt={product.cardName}
+                      src={productData.cardImage} 
+                      alt={productData.cardName || "Product"}
                       className="w-full h-full object-cover"
                     />
                   </div>
