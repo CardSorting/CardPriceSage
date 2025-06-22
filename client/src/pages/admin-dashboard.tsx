@@ -487,21 +487,180 @@ export default function AdminDashboard() {
     );
   }
 
+  function ProductCategoriesOverview() {
+    const [searchTerm, setSearchTerm] = useState<string>('');
+
+    // Group products by game/category for overview
+    const categoryStats = Object.entries(
+      products.reduce((acc: any, product: any) => {
+        const game = product.game || 'Unknown';
+        if (!acc[game]) {
+          acc[game] = {
+            total: 0,
+            forSale: 0,
+            totalValue: 0,
+            users: new Set()
+          };
+        }
+        acc[game].total++;
+        if (product.forSale) acc[game].forSale++;
+        if (product.salePrice) acc[game].totalValue += product.salePrice;
+        acc[game].users.add(product.userId);
+        return acc;
+      }, {})
+    ).map(([game, stats]: [string, any]) => ({
+      game,
+      ...stats,
+      users: stats.users.size
+    }));
+
+    // Filter categories based on search
+    const filteredCategories = categoryStats.filter((category: any) => {
+      if (searchTerm && !category.game.toLowerCase().includes(searchTerm.toLowerCase())) return false;
+      return true;
+    });
+
+    return (
+      <div className="space-y-6">
+        <div className="flex items-center justify-between">
+          <div>
+            <h1 className="text-2xl font-bold text-gray-900 dark:text-white">Product Categories Overview</h1>
+            <p className="text-gray-600 dark:text-gray-400">
+              Overview of {filteredCategories.length} product categories
+            </p>
+          </div>
+          <div className="flex gap-2">
+            <Button onClick={() => handleNavigation('products')} variant="outline">
+              View All Products
+            </Button>
+            <Button onClick={() => handleNavigation('add-product')} className="bg-blue-600 hover:bg-blue-700">
+              <Plus className="h-4 w-4 mr-2" />
+              Add Product
+            </Button>
+          </div>
+        </div>
+
+        {/* Search */}
+        <Card>
+          <CardContent className="p-4">
+            <div className="max-w-md">
+              <Label htmlFor="category-search">Search Categories</Label>
+              <Input
+                id="category-search"
+                placeholder="Search by game name..."
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+              />
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Category Overview Cards */}
+        {filteredCategories.length === 0 ? (
+          <div className="text-center py-8 text-gray-500">
+            {categoryStats.length === 0 ? 'No products found.' : 'No categories found matching your search.'}
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            {filteredCategories.map((category: any) => (
+              <Card 
+                key={category.game} 
+                className="cursor-pointer hover:shadow-lg transition-all duration-200 hover:scale-105"
+                onClick={() => {
+                  // Navigate to products filtered by this category
+                  window.location.href = `/admin/products?game=${encodeURIComponent(category.game)}`;
+                }}
+              >
+                <CardContent className="p-6">
+                  <div className="flex items-center gap-4 mb-4">
+                    <div className="w-12 h-12 bg-gradient-to-br from-blue-500 to-purple-600 rounded-lg flex items-center justify-center">
+                      <Package className="h-6 w-6 text-white" />
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <h3 className="text-lg font-semibold text-gray-900 dark:text-white truncate">
+                        {category.game}
+                      </h3>
+                      <p className="text-sm text-gray-600 dark:text-gray-400">
+                        {category.total} product{category.total !== 1 ? 's' : ''}
+                      </p>
+                    </div>
+                  </div>
+                  
+                  <div className="grid grid-cols-2 gap-4 text-sm">
+                    <div className="bg-green-50 dark:bg-green-900/20 rounded-lg p-3">
+                      <div className="text-xs font-medium text-green-600 dark:text-green-400 uppercase tracking-wide">
+                        For Sale
+                      </div>
+                      <div className="text-lg font-semibold text-gray-900 dark:text-white mt-1">
+                        {category.forSale}
+                      </div>
+                    </div>
+                    
+                    <div className="bg-blue-50 dark:bg-blue-900/20 rounded-lg p-3">
+                      <div className="text-xs font-medium text-blue-600 dark:text-blue-400 uppercase tracking-wide">
+                        Sellers
+                      </div>
+                      <div className="text-lg font-semibold text-gray-900 dark:text-white mt-1">
+                        {category.users}
+                      </div>
+                    </div>
+                  </div>
+                  
+                  {category.totalValue > 0 && (
+                    <div className="mt-4 pt-4 border-t border-gray-200 dark:border-gray-700">
+                      <div className="text-xs font-medium text-gray-600 dark:text-gray-400 uppercase tracking-wide">
+                        Total Listed Value
+                      </div>
+                      <div className="text-lg font-semibold text-green-600 mt-1">
+                        ${(category.totalValue / 100).toFixed(2)}
+                      </div>
+                    </div>
+                  )}
+
+                  <div className="mt-4 flex items-center gap-2">
+                    <Badge variant="secondary" className="text-xs">
+                      {category.total} total
+                    </Badge>
+                    {category.forSale > 0 && (
+                      <Badge variant="default" className="text-xs">
+                        {category.forSale} listed
+                      </Badge>
+                    )}
+                  </div>
+                </CardContent>
+              </Card>
+            ))}
+          </div>
+        )}
+      </div>
+    );
+  }
+
   function ProductsManagement() {
     const [filterStatus, setFilterStatus] = useState<string>('all');
     const [filterUser, setFilterUser] = useState<string>('all');
+    const [filterGame, setFilterGame] = useState<string>('all');
     const [searchTerm, setSearchTerm] = useState<string>('');
     const [selectedProducts, setSelectedProducts] = useState<Set<number>>(new Set());
 
-    // Check URL parameters on component mount to pre-filter by user
+    // Check URL parameters on component mount to pre-filter
     useEffect(() => {
       const urlParams = new URLSearchParams(window.location.search);
       const userParam = urlParams.get('user');
+      const gameParam = urlParams.get('game');
+      
       if (userParam) {
         setFilterUser(userParam);
-        // Clear the URL parameter after setting the filter
+      }
+      if (gameParam) {
+        setFilterGame(gameParam);
+      }
+      
+      // Clear the URL parameters after setting the filters
+      if (userParam || gameParam) {
         const newUrl = new URL(window.location.href);
         newUrl.searchParams.delete('user');
+        newUrl.searchParams.delete('game');
         window.history.replaceState({}, '', newUrl.toString());
       }
     }, []);
@@ -513,6 +672,7 @@ export default function AdminDashboard() {
         if (filterStatus === 'not-for-sale' && product.forSale) return false;
       }
       if (filterUser !== 'all' && product.userId !== filterUser) return false;
+      if (filterGame !== 'all' && product.game !== filterGame) return false;
       if (searchTerm && !product.cardName.toLowerCase().includes(searchTerm.toLowerCase())) return false;
       return true;
     });
@@ -523,6 +683,10 @@ export default function AdminDashboard() {
         const user = users.find((u: any) => u.id === userId);
         return { id: userId, name: user?.displayName || user?.email || `User ${userId}` };
       });
+
+    // Get unique games for filter
+    const uniqueGames = Array.from(new Set(products.map((p: any) => p.game).filter(Boolean)))
+      .sort();
 
     const bulkUpdateMutation = useMutation({
       mutationFn: async ({ action, productIds }: { action: string, productIds: number[] }) => {
@@ -585,7 +749,7 @@ export default function AdminDashboard() {
         {/* Filters and Search */}
         <Card>
           <CardContent className="p-4">
-            <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4">
               <div>
                 <Label htmlFor="search">Search Products</Label>
                 <Input
@@ -594,6 +758,22 @@ export default function AdminDashboard() {
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
                 />
+              </div>
+              <div>
+                <Label htmlFor="game-filter">Game</Label>
+                <Select value={filterGame} onValueChange={setFilterGame}>
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">All Games</SelectItem>
+                    {uniqueGames.map((game) => (
+                      <SelectItem key={game} value={game}>
+                        {game}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
               </div>
               <div>
                 <Label htmlFor="status-filter">Status</Label>
@@ -628,6 +808,7 @@ export default function AdminDashboard() {
                 <Button variant="outline" onClick={() => {
                   setFilterStatus('all');
                   setFilterUser('all');
+                  setFilterGame('all');
                   setSearchTerm('');
                 }}>
                   Clear Filters
