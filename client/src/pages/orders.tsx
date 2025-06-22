@@ -221,7 +221,7 @@ export default function OrdersPage() {
         
         {/* Simple Header */}
         <div className="mb-6">
-          <div className="flex items-center justify-between mb-4">
+          <div className="flex items-center mb-4">
             <Button 
               variant="ghost" 
               size="sm" 
@@ -229,14 +229,6 @@ export default function OrdersPage() {
               className="p-2"
             >
               <ArrowLeft className="h-5 w-5" />
-            </Button>
-            <Button 
-              variant="ghost" 
-              size="sm" 
-              onClick={() => refetch()}
-              className="p-2"
-            >
-              <RefreshCw className="h-5 w-5" />
             </Button>
           </div>
           
@@ -261,26 +253,28 @@ export default function OrdersPage() {
             />
           </div>
           
-          <div className="flex items-center gap-2 overflow-x-auto">
-            <Button
-              variant={statusFilter === "all" ? "default" : "outline"}
-              size="sm"
-              onClick={() => setStatusFilter("all")}
-              className="flex-shrink-0"
+          <div className="flex items-center gap-3">
+            <select
+              value={statusFilter}
+              onChange={(e) => setStatusFilter(e.target.value)}
+              className="flex-1 px-3 py-2 border border-gray-200 dark:border-gray-700 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-white text-sm"
             >
-              All
+              <option value="all">All orders</option>
+              {Object.entries(statusConfig).map(([status, config]) => (
+                <option key={status} value={status}>
+                  {config.label}
+                </option>
+              ))}
+            </select>
+            
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => refetch()}
+              className="flex-shrink-0 p-2"
+            >
+              <RefreshCw className="h-4 w-4" />
             </Button>
-            {Object.entries(statusConfig).map(([status, config]) => (
-              <Button
-                key={status}
-                variant={statusFilter === status ? "default" : "outline"}
-                size="sm"
-                onClick={() => setStatusFilter(status)}
-                className="flex-shrink-0"
-              >
-                {config.label}
-              </Button>
-            ))}
           </div>
         </div>
 
