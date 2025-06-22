@@ -35,7 +35,8 @@ import {
   Sparkles,
   Smartphone,
   Store,
-  BadgeCheck
+  BadgeCheck,
+  Search
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -46,6 +47,7 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
+import { useAuth } from '@/hooks/useAuth';
 import { apiRequest } from '@/lib/queryClient';
 import { RecommendationSidebar } from '@/components/recommendation-sidebar';
 import { RecommendationSection } from '@/components/recommendation-section';
@@ -111,6 +113,7 @@ export default function ProductDetails() {
   })();
   const queryClient = useQueryClient();
   const { toast } = useToast();
+  const { isAuthenticated } = useAuth();
   const [quantity, setQuantity] = useState(1);
   const [selectedImage, setSelectedImage] = useState(0);
   const [isWishlisted, setIsWishlisted] = useState(false);
