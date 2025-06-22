@@ -192,6 +192,9 @@ export default function AdminProductEdit() {
           position: 0
         }];
         setProductImages(existingImages);
+      } else {
+        // Clear images if no cardImage in product data
+        setProductImages([]);
       }
     }
   }, [productData, form]);

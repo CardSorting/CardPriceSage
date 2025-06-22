@@ -22,7 +22,7 @@ import {
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useToast } from '@/hooks/use-toast';
-import { apiRequest } from '@/lib/queryClient';
+import { apiRequest, queryClient } from '@/lib/queryClient';
 
 interface ProductImage {
   id: string;
@@ -193,6 +193,12 @@ export function ProductImageGallery({
       // Final update with all successfully uploaded images
       onImagesChange([...images, ...newImages]);
       
+      // Invalidate product query to refetch latest data
+      if (productId && newImages.length > 0) {
+        queryClient.invalidateQueries({ queryKey: [`/api/admin/products/${productId}`] });
+        queryClient.invalidateQueries({ queryKey: ["/api/admin/products"] });
+      }
+      
       if (newImages.length > 0) {
         toast({
           title: "Images Added",
@@ -224,11 +230,15 @@ export function ProductImageGallery({
     if (!imageToRemove) return;
 
     try {
-      // If this is a server-uploaded image and we have a productId, delete from server
-      if (productId && imageToRemove.url.startsWith('data:')) {
-        await fetch(`/api/admin/products/${productId}/images`, {
+      // Always delete from server if we have a productId, regardless of URL format
+      if (productId) {
+        const response = await fetch(`/api/admin/products/${productId}/images`, {
           method: 'DELETE',
         });
+        
+        if (!response.ok) {
+          throw new Error('Failed to delete image from server');
+        }
       }
 
       const updatedImages = images.filter(img => img.id !== imageId);
@@ -242,11 +252,18 @@ export function ProductImageGallery({
       });
       onImagesChange(updatedImages);
 
+      // Invalidate product query to refetch latest data
+      if (productId) {
+        queryClient.invalidateQueries({ queryKey: [`/api/admin/products/${productId}`] });
+        queryClient.invalidateQueries({ queryKey: ["/api/admin/products"] });
+      }
+
       toast({
         title: "Image Removed",
         description: "Image has been successfully removed",
       });
     } catch (error) {
+      console.error('Error removing image:', error);
       toast({
         title: "Error",
         description: "Failed to remove image",
