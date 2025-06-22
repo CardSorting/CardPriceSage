@@ -51,55 +51,24 @@ interface NavItem {
 }
 
 const navigationItems: NavItem[] = [
-  {
-    id: "dashboard",
-    label: "Dashboard",
-    icon: "BarChart3"
-  },
-  {
-    id: "products",
-    label: "Product Management",
-    icon: "Package",
-    children: [
-      { id: "products", label: "All Products", icon: "Package" },
-      { id: "product-categories", label: "Category Overview", icon: "Database" },
-      { id: "add-product", label: "Add Product", icon: "Plus" }
-    ]
-  },
-  {
-    id: "stores",
-    label: "Stores",
-    icon: "Database"
-  },
-  {
-    id: "categories",
-    label: "Categories",
-    icon: "Database"
-  },
-  {
-    id: "users",
-    label: "Users",
-    icon: "Users"
-  },
-  {
-    id: "analytics",
-    label: "Analytics",
-    icon: "BarChart3"
-  }
+  { id: "dashboard", label: "Dashboard", icon: "BarChart3" },
+  { id: "products", label: "All Products", icon: "Package" },
+  { id: "product-categories", label: "Category Overview", icon: "Database" },
+  { id: "add-product", label: "Add Product", icon: "Plus" },
+  { id: "stores", label: "Stores", icon: "Database" },
+  { id: "categories", label: "Categories", icon: "Database" },
+  { id: "users", label: "Users", icon: "Users" },
+  { id: "analytics", label: "Analytics", icon: "BarChart3" }
 ];
 
 function AdminSidebar({
   navigationItems,
   activeSection,
-  expandedSections,
-  onNavigate,
-  onToggleSection
+  onNavigate
 }: {
   navigationItems: NavItem[];
   activeSection: string;
-  expandedSections: Set<string>;
   onNavigate: (sectionId: string) => void;
-  onToggleSection: (sectionId: string) => void;
 }) {
   const getIconComponent = (iconName: string) => {
     const icons: Record<string, any> = {
@@ -124,56 +93,23 @@ function AdminSidebar({
 
       <ScrollArea className="flex-1 px-3 py-4">
         <nav className="space-y-1">
-          {navigationItems.map((section) => {
-            const IconComponent = getIconComponent(section.icon);
-            const isExpanded = expandedSections.has(section.id);
-            const isActive = activeSection === section.id || 
-              (section.children && section.children.some(child => child.id === activeSection));
+          {navigationItems.map((item) => {
+            const IconComponent = getIconComponent(item.icon);
+            const isActive = activeSection === item.id;
 
             return (
-              <div key={section.id}>
-                <button
-                  onClick={() => {
-                    if (section.children) {
-                      onToggleSection(section.id);
-                    } else {
-                      onNavigate(section.id);
-                    }
-                  }}
-                  className={`w-full flex items-center justify-between px-3 py-2 rounded-lg text-sm font-medium transition-colors ${
-                    isActive
-                      ? 'bg-red-50 dark:bg-red-900/20 text-red-700 dark:text-red-300'
-                      : 'text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800'
-                  }`}
-                >
-                  <div className="flex items-center space-x-3">
-                    <IconComponent className="h-5 w-5" />
-                    <span>{section.label}</span>
-                  </div>
-                </button>
-
-                {section.children && isExpanded && (
-                  <div className="ml-6 mt-1 space-y-1">
-                    {section.children.map((child) => {
-                      const ChildIcon = getIconComponent(child.icon);
-                      return (
-                        <button
-                          key={child.id}
-                          onClick={() => onNavigate(child.id)}
-                          className={`w-full flex items-center space-x-3 px-3 py-2 rounded-lg text-sm transition-colors ${
-                            activeSection === child.id
-                              ? 'bg-red-50 dark:bg-red-900/20 text-red-700 dark:text-red-300'
-                              : 'text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-800'
-                          }`}
-                        >
-                          <ChildIcon className="h-4 w-4" />
-                          <span>{child.label}</span>
-                        </button>
-                      );
-                    })}
-                  </div>
-                )}
-              </div>
+              <button
+                key={item.id}
+                onClick={() => onNavigate(item.id)}
+                className={`w-full flex items-center space-x-3 px-3 py-2 rounded-lg text-sm font-medium transition-colors ${
+                  isActive
+                    ? 'bg-red-50 dark:bg-red-900/20 text-red-700 dark:text-red-300'
+                    : 'text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800'
+                }`}
+              >
+                <IconComponent className="h-5 w-5" />
+                <span>{item.label}</span>
+              </button>
             );
           })}
         </nav>
@@ -188,7 +124,7 @@ export default function AdminDashboard() {
   const queryClient = useQueryClient();
   const [location] = useLocation();
   const [sidebarOpen, setSidebarOpen] = useState(false);
-  const [expandedSections, setExpandedSections] = useState<Set<string>>(new Set(['products']));
+
 
   const getCurrentSection = (): string => {
     const pathSegments = location.split('/');
@@ -373,17 +309,7 @@ export default function AdminDashboard() {
     window.dispatchEvent(new PopStateEvent('popstate'));
   };
 
-  const handleToggleSection = (sectionId: string) => {
-    setExpandedSections(prev => {
-      const newSections = new Set(prev);
-      if (newSections.has(sectionId)) {
-        newSections.delete(sectionId);
-      } else {
-        newSections.add(sectionId);
-      }
-      return newSections;
-    });
-  };
+
 
   const gameOptions = [
     "Pokemon",
@@ -2742,9 +2668,7 @@ export default function AdminDashboard() {
           <AdminSidebar
             navigationItems={navigationItems}
             activeSection={activeSection}
-            expandedSections={expandedSections}
             onNavigate={handleNavigation}
-            onToggleSection={handleToggleSection}
           />
         </div>
 
@@ -2754,9 +2678,7 @@ export default function AdminDashboard() {
             <AdminSidebar
               navigationItems={navigationItems}
               activeSection={activeSection}
-              expandedSections={expandedSections}
               onNavigate={handleNavigation}
-              onToggleSection={handleToggleSection}
             />
           </SheetContent>
         </Sheet>
