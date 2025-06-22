@@ -386,6 +386,38 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const cardId = parseInt(req.params.id);
       const userId = req.user.claims.sub;
       const success = await storage.deleteUserCard(cardId, userId);
+      
+      if (success) {
+        // Clear all related caches to ensure UI updates immediately
+        responseCache.flushAll();
+        
+        // Clear image cache if present
+        try {
+          const { ProductionCache } = await import('./infrastructure/ProductionCache');
+          const cache = ProductionCache.getInstance();
+          await cache.delete(`card_image:${cardId}`);
+          await cache.delete(`product:${cardId}`);
+          await cache.delete('marketplace_cards');
+          await cache.delete('all_cards');
+          
+          // Clear user-specific card caches
+          const allKeys = await cache.getAllKeys();
+          for (const key of allKeys) {
+            if (key.includes(`user:${userId}:cards`) || key.includes('cards_') || key.includes('game_')) {
+              await cache.delete(key);
+            }
+          }
+        } catch (cacheError) {
+          console.warn("Cache clearing warning:", cacheError);
+        }
+        
+        res.set({
+          'Cache-Control': 'no-cache, no-store, must-revalidate',
+          'Pragma': 'no-cache',
+          'Expires': '0'
+        });
+      }
+      
       res.json({ success });
     } catch (error: any) {
       console.error("Delete card error:", error);

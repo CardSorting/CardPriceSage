@@ -88,11 +88,12 @@ const cardEditSchema = z.object({
 type CardEditForm = z.infer<typeof cardEditSchema>;
 
 // Expandable Card Management Component
-function HorizontalCardRow({ card, onToggleListing, onUpdateCard, onDeleteCard }: {
+function HorizontalCardRow({ card, onToggleListing, onUpdateCard, onDeleteCard, isDeleting }: {
   card: UserCard;
   onToggleListing: (cardId: number, forSale: boolean) => void;
   onUpdateCard: (cardId: number, updates: Partial<UserCard>) => void;
   onDeleteCard: (cardId: number) => void;
+  isDeleting?: boolean;
 }) {
   const [isExpanded, setIsExpanded] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
@@ -420,10 +421,11 @@ function HorizontalCardRow({ card, onToggleListing, onUpdateCard, onDeleteCard }
                   variant="outline"
                   size="sm"
                   onClick={() => onDeleteCard(card.id)}
-                  className="bg-red-50 text-red-700 border-red-200 hover:bg-red-100"
+                  disabled={isDeleting}
+                  className="bg-red-50 text-red-700 border-red-200 hover:bg-red-100 disabled:opacity-50"
                 >
                   <Trash2 className="h-4 w-4 mr-2" />
-                  Delete
+                  {isDeleting ? 'Deleting...' : 'Delete'}
                 </Button>
               </div>
 
@@ -563,7 +565,27 @@ function GameCollection() {
       return response.json();
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['/api/cards', 'game', currentGame] });
+      // Invalidate all card-related queries to ensure UI updates immediately
+      queryClient.invalidateQueries({ queryKey: ['/api/cards'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/marketplace'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/cart'] });
+      
+      // Also clear any prefetched queries
+      queryClient.removeQueries({ queryKey: ['/api/cards'] });
+      
+      toast({ 
+        title: 'Success', 
+        description: 'Card deleted successfully',
+        duration: 2000
+      });
+    },
+    onError: () => {
+      toast({ 
+        title: 'Error', 
+        description: 'Failed to delete card', 
+        variant: 'destructive',
+        duration: 3000 
+      });
     }
   });
 
@@ -576,7 +598,14 @@ function GameCollection() {
   };
 
   const handleDeleteCard = (cardId: number) => {
-    deleteCardMutation.mutate(cardId);
+    // Prevent multiple deletion attempts
+    if (deleteCardMutation.isPending) {
+      return;
+    }
+    
+    if (confirm('Are you sure you want to delete this card? This action cannot be undone.')) {
+      deleteCardMutation.mutate(cardId);
+    }
   };
 
   if (!isAuthenticated) {
