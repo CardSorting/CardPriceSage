@@ -281,77 +281,82 @@ export default function OrdersPage() {
         ) : (
           <div className="space-y-3">
             {filteredOrders.map((order: Purchase) => (
-              <Card key={order.id} className="border border-gray-200 dark:border-gray-700">
+              <Card key={order.id} className="border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800">
                 <CardContent className="p-4">
-                  <div className="flex items-start justify-between mb-3">
-                    <div className="flex-1 min-w-0">
-                      <div className="flex items-center gap-2 mb-1">
-                        <span className="font-medium text-gray-900 dark:text-white text-sm">
-                          Order #{order.id}
-                        </span>
-                        {getStatusBadge(order.status)}
-                      </div>
-                      <p className="text-gray-600 dark:text-gray-400 text-xs">
-                        {formatDate(order.createdAt)}
-                      </p>
-                    </div>
-                    <div className="text-right flex-shrink-0">
-                      <p className="font-bold text-gray-900 dark:text-white">
-                        {formatPrice(order.purchasePrice)}
-                      </p>
-                      {order.quantity > 1 && (
-                        <p className="text-xs text-gray-500">
-                          Qty: {order.quantity}
-                        </p>
-                      )}
-                    </div>
+                  {/* Status Update - Amazon Style */}
+                  <div className="mb-4">
+                    {getStatusBadge(order.status)}
+                    <p className="text-sm text-gray-600 dark:text-gray-400 mt-1">
+                      {order.status === 'delivered' && 'Order was delivered'}
+                      {order.status === 'shipped' && order.trackingNumber && `Package is in transit • Tracking: ${order.trackingNumber}`}
+                      {order.status === 'shipped' && !order.trackingNumber && 'Package is in transit'}
+                      {order.status === 'confirmed' && 'Order confirmed and preparing for shipment'}
+                      {order.status === 'pending' && 'Order received and being processed'}
+                      {order.status === 'cancelled' && 'Order was cancelled'}
+                    </p>
                   </div>
 
-                  <div className="flex items-center justify-between">
-                    <div className="flex-1 min-w-0">
-                      <p className="font-medium text-gray-900 dark:text-white text-sm truncate">
-                        {order.cardName || 'Card'}
-                      </p>
-                      {order.setName && (
-                        <p className="text-xs text-gray-500 truncate">
-                          {order.setName}
+                  {/* Order Details */}
+                  <div className="space-y-3">
+                    <div className="flex items-start justify-between">
+                      <div className="flex-1 min-w-0">
+                        <h3 className="font-medium text-gray-900 dark:text-white text-base truncate">
+                          {order.cardName || 'Trading Card'}
+                        </h3>
+                        {order.setName && (
+                          <p className="text-sm text-gray-600 dark:text-gray-400 truncate">
+                            {order.setName} • {order.condition || 'Good'}
+                          </p>
+                        )}
+                        {order.quantity > 1 && (
+                          <p className="text-sm text-gray-600 dark:text-gray-400">
+                            Quantity: {order.quantity}
+                          </p>
+                        )}
+                      </div>
+                      <div className="text-right flex-shrink-0 ml-4">
+                        <p className="font-bold text-lg text-gray-900 dark:text-white">
+                          {formatPrice(order.purchasePrice)}
                         </p>
+                      </div>
+                    </div>
+
+                    {/* Order Meta */}
+                    <div className="flex items-center justify-between text-sm text-gray-500 dark:text-gray-400">
+                      <span>Order #{order.id}</span>
+                      <span>{formatDate(order.createdAt)}</span>
+                    </div>
+
+                    {/* Action Buttons */}
+                    <div className="flex items-center gap-2 pt-2">
+                      {order.status === 'delivered' && (
+                        <Button variant="outline" size="sm" className="text-sm">
+                          Leave Review
+                        </Button>
                       )}
                       {order.trackingNumber && (
-                        <p className="text-xs text-blue-600 dark:text-blue-400 font-mono">
-                          Tracking: {order.trackingNumber}
-                        </p>
+                        <Button variant="outline" size="sm" className="text-sm">
+                          Track Package
+                        </Button>
                       )}
-                    </div>
-                    
-                    <Button 
-                      variant="ghost" 
-                      size="sm"
-                      onClick={() => {
-                        setSelectedOrder(order);
-                        // Could open detail view here
-                      }}
-                      className="flex-shrink-0 p-2"
-                    >
-                      <ChevronRight className="h-4 w-4" />
-                    </Button>
-                  </div>
-
-                  {(order.status === 'pending' || order.status === 'confirmed') && (
-                    <div className="mt-3 pt-3 border-t border-gray-100 dark:border-gray-700">
-                      <Button 
-                        variant="outline" 
-                        size="sm"
-                        onClick={() => {
-                          setSelectedOrder(order);
-                          setIsCancelDialogOpen(true);
-                        }}
-                        className="text-red-600 hover:text-red-700 border-red-200 hover:bg-red-50"
-                      >
-                        Cancel Order
+                      {(order.status === 'pending' || order.status === 'confirmed') && (
+                        <Button 
+                          variant="outline" 
+                          size="sm"
+                          onClick={() => {
+                            setSelectedOrder(order);
+                            setIsCancelDialogOpen(true);
+                          }}
+                          className="text-red-600 hover:text-red-700 border-red-200 hover:bg-red-50 text-sm"
+                        >
+                          Cancel Order
+                        </Button>
+                      )}
+                      <Button variant="ghost" size="sm" className="text-sm ml-auto">
+                        View Details
                       </Button>
                     </div>
-                  )}
+                  </div>
                 </CardContent>
               </Card>
             ))}
