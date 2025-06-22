@@ -109,20 +109,27 @@ export function ProductImageGallery({
       throw new Error("Product ID is required for server upload");
     }
 
-    const formData = new FormData();
-    formData.append('image', file);
+    try {
+      const formData = new FormData();
+      formData.append('image', file);
 
-    const response = await fetch(`/api/admin/products/${productId}/images`, {
-      method: 'POST',
-      body: formData,
-    });
+      const response = await fetch(`/api/admin/products/${productId}/images`, {
+        method: 'POST',
+        body: formData,
+        credentials: 'include',
+      });
 
-    if (!response.ok) {
-      throw new Error('Failed to upload image to server');
+      if (!response.ok) {
+        const errorText = await response.text();
+        throw new Error(`Failed to upload image: ${response.status} ${errorText}`);
+      }
+
+      const result = await response.json();
+      return result.imageUrl;
+    } catch (error) {
+      console.error('Upload error:', error);
+      throw error;
     }
-
-    const result = await response.json();
-    return result.imageUrl;
   };
 
   const handleFileSelect = async (files: FileList | null) => {
@@ -226,9 +233,17 @@ export function ProductImageGallery({
     try {
       // If this is a server-uploaded image and we have a productId, delete from server
       if (productId && imageToRemove.url.startsWith('data:')) {
-        await fetch(`/api/admin/products/${productId}/images`, {
+        const response = await fetch(`/api/admin/products/${productId}/images`, {
           method: 'DELETE',
+          credentials: 'include',
+          headers: {
+            'Content-Type': 'application/json',
+          }
         });
+
+        if (!response.ok) {
+          console.warn('Failed to delete image from server:', response.status);
+        }
       }
 
       const updatedImages = images.filter(img => img.id !== imageId);
@@ -247,10 +262,20 @@ export function ProductImageGallery({
         description: "Image has been successfully removed",
       });
     } catch (error) {
+      console.error('Remove image error:', error);
+      // Still remove from UI even if server delete fails
+      const updatedImages = images.filter(img => img.id !== imageId);
+      if (updatedImages.length > 0 && !updatedImages.some(img => img.isPrimary)) {
+        updatedImages[0].isPrimary = true;
+      }
+      updatedImages.forEach((img, index) => {
+        img.position = index;
+      });
+      onImagesChange(updatedImages);
+
       toast({
-        title: "Error",
-        description: "Failed to remove image",
-        variant: "destructive",
+        title: "Image Removed",
+        description: "Image removed from display",
       });
     }
   };

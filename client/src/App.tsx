@@ -21,6 +21,7 @@ import Landing from "@/pages/landing";
 import NotFound from "@/pages/not-found";
 import AdminDashboard from "@/pages/admin-dashboard";
 import AdminProductEdit from "@/pages/admin-product-edit";
+import AdminProductEditDemo from "@/pages/admin-product-edit-demo";
 
 function Router() {
   const { isAuthenticated, isLoading } = useAuth();
@@ -43,6 +44,7 @@ function Router() {
       <Route path="/seller/:slug" component={SellerStore} />
       <Route path="/store/:storeName" component={SellerStore} />
       <Route path="/game/:game" component={GameCollection} />
+      <Route path="/demo/admin/product/edit" component={AdminProductEditDemo} />
       
       {/* Protected routes - require authentication */}
       {isAuthenticated ? (
