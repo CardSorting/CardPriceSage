@@ -100,11 +100,9 @@ export default function OrdersPage() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const [, setLocation] = useLocation();
-  const [statusFilter, setStatusFilter] = useState<string>("all");
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedOrder, setSelectedOrder] = useState<Purchase | null>(null);
   const [isCancelDialogOpen, setIsCancelDialogOpen] = useState(false);
-  const [showFilters, setShowFilters] = useState(false);
 
   useEffect(() => {
     if (!isLoading && !isAuthenticated) {
@@ -121,7 +119,7 @@ export default function OrdersPage() {
   }, [isAuthenticated, isLoading, toast]);
 
   const { data: orders = [], isLoading: ordersLoading, refetch } = useQuery<Purchase[]>({
-    queryKey: ["/api/buyer/orders", statusFilter !== "all" ? statusFilter : undefined],
+    queryKey: ["/api/buyer/orders"],
     enabled: isAuthenticated,
     retry: false,
     refetchInterval: 30000,
@@ -175,11 +173,9 @@ export default function OrdersPage() {
         (order.trackingNumber && order.trackingNumber.toLowerCase().includes(searchTerm.toLowerCase())) ||
         (order.cardName && order.cardName.toLowerCase().includes(searchTerm.toLowerCase()));
       
-      const matchesStatus = statusFilter === "all" || order.status === statusFilter;
-      
-      return matchesSearch && matchesStatus;
+      return matchesSearch;
     }).sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
-  }, [orders, searchTerm, statusFilter]);
+  }, [orders, searchTerm]);
 
   const getStatusBadge = (status: string) => {
     const config = statusConfig[status as keyof typeof statusConfig] || statusConfig.pending;
@@ -236,45 +232,29 @@ export default function OrdersPage() {
             My Orders
           </h1>
           <p className="text-gray-600 dark:text-gray-400 text-sm">
-            {filteredOrders.length} order{filteredOrders.length !== 1 ? 's' : ''}
+            {searchTerm ? `${filteredOrders.length} result${filteredOrders.length !== 1 ? 's' : ''}` : `${filteredOrders.length} order${filteredOrders.length !== 1 ? 's' : ''}`}
           </p>
         </div>
 
-        {/* Simple Search and Filter */}
-        <div className="mb-6 space-y-3">
+        {/* Simple Search Only */}
+        <div className="mb-6">
           <div className="relative">
             <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
             <input
               type="text"
-              placeholder="Search orders..."
+              placeholder="Search your orders..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              className="w-full pl-10 pr-4 py-3 border border-gray-200 dark:border-gray-700 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-white placeholder-gray-500"
+              className="w-full pl-10 pr-10 py-3 border border-gray-200 dark:border-gray-700 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-white placeholder-gray-500"
             />
-          </div>
-          
-          <div className="flex items-center gap-3">
-            <select
-              value={statusFilter}
-              onChange={(e) => setStatusFilter(e.target.value)}
-              className="flex-1 px-3 py-2 border border-gray-200 dark:border-gray-700 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-white text-sm"
-            >
-              <option value="all">All orders</option>
-              {Object.entries(statusConfig).map(([status, config]) => (
-                <option key={status} value={status}>
-                  {config.label}
-                </option>
-              ))}
-            </select>
-            
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => refetch()}
-              className="flex-shrink-0 p-2"
-            >
-              <RefreshCw className="h-4 w-4" />
-            </Button>
+            {searchTerm && (
+              <button
+                onClick={() => setSearchTerm("")}
+                className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-gray-600"
+              >
+                ×
+              </button>
+            )}
           </div>
         </div>
 
@@ -288,11 +268,11 @@ export default function OrdersPage() {
             <CardContent>
               <Package className="h-12 w-12 text-gray-400 mx-auto mb-4" />
               <h3 className="text-lg font-medium text-gray-900 dark:text-white mb-2">
-                {searchTerm || statusFilter !== "all" ? "No matching orders" : "No orders yet"}
+                {searchTerm ? "No matching orders" : "No orders yet"}
               </h3>
               <p className="text-gray-500 dark:text-gray-400 text-sm">
-                {searchTerm || statusFilter !== "all" 
-                  ? "Try adjusting your search or filter"
+                {searchTerm 
+                  ? "Try adjusting your search"
                   : "Start shopping to see your orders here"
                 }
               </p>
