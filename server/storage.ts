@@ -347,6 +347,7 @@ export class DatabaseStorage implements IStorage {
     console.log('Querying database directly for marketplace cards (cache disabled)...');
 
     // Direct database query without caching to avoid encoding issues
+    // Exclude Accessories collection from home page showcase
     const results = await db
       .select({
         id: userCards.id,
@@ -364,7 +365,10 @@ export class DatabaseStorage implements IStorage {
         createdAt: userCards.createdAt
       })
       .from(userCards)
-      .where(eq(userCards.forSale, true))
+      .where(and(
+        eq(userCards.forSale, true),
+        sql`${userCards.game} != 'Accessories'`
+      ))
       .orderBy(desc(userCards.createdAt))
       .limit(30);
 
