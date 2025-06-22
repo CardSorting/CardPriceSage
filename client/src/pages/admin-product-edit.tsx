@@ -186,7 +186,7 @@ export default function AdminProductEdit() {
       if (productData.cardImage) {
         const existingImages = [{
           id: 'existing-image',
-          url: productData.cardImage,
+          url: `/api/cards/${productData.id}/image`,
           alt: productData.cardName || 'Product image',
           isPrimary: true,
           position: 0

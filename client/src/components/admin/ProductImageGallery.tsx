@@ -333,29 +333,7 @@ export function ProductImageGallery({
     return 'Unknown';
   };
 
-  const formatImageUrl = (url: string): string => {
-    // Check if it's already a proper URL (starts with http, https, or data:)
-    if (url.startsWith('http') || url.startsWith('https') || url.startsWith('data:')) {
-      return url;
-    }
-    
-    // Check if it's a base64 string and format it properly
-    if (url.startsWith('/9j/') || url.startsWith('iVBORw0KGgo') || url.startsWith('UklGR')) {
-      // Common base64 image prefixes for JPEG, PNG, WebP
-      let mimeType = 'image/jpeg'; // Default to JPEG
-      
-      if (url.startsWith('iVBORw0KGgo')) {
-        mimeType = 'image/png';
-      } else if (url.startsWith('UklGR')) {
-        mimeType = 'image/webp';
-      }
-      
-      return `data:${mimeType};base64,${url}`;
-    }
-    
-    // If it's a relative path, return as is
-    return url;
-  };
+
 
   return (
     <Card>
@@ -446,7 +424,7 @@ export function ProductImageGallery({
                   {/* Image */}
                   <div className="aspect-square bg-gray-100 relative">
                     <img
-                      src={formatImageUrl(image.url)}
+                      src={image.url}
                       alt={image.alt}
                       className="w-full h-full object-cover"
                     />
@@ -464,7 +442,7 @@ export function ProductImageGallery({
                         <Button
                           size="sm"
                           variant="secondary"
-                          onClick={() => setPreviewImage(formatImageUrl(image.url))}
+                          onClick={() => setPreviewImage(image.url)}
                         >
                           <Eye className="h-4 w-4" />
                         </Button>
