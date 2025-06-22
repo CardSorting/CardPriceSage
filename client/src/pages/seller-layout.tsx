@@ -32,7 +32,6 @@ interface NavItem {
   label: string;
   icon: any;
   badge?: number;
-  children?: NavItem[];
 }
 
 
