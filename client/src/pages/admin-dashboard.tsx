@@ -41,7 +41,7 @@ const addCategorySchema = z.object({
 type AddProductForm = z.infer<typeof addProductSchema>;
 type AddCategoryForm = z.infer<typeof addCategorySchema>;
 
-const ADMIN_SECTIONS = ["dashboard", "products", "add-product", "stores", "categories", "users", "analytics", "store-products", "store-category-products", "product-edit"];
+const ADMIN_SECTIONS = ["dashboard", "products", "product-categories", "add-product", "stores", "categories", "users", "analytics", "store-products", "store-category-products", "product-edit"];
 
 interface NavItem {
   id: string;
@@ -62,6 +62,7 @@ const navigationItems: NavItem[] = [
     icon: "Package",
     children: [
       { id: "products", label: "All Products", icon: "Package" },
+      { id: "product-categories", label: "Category Overview", icon: "Database" },
       { id: "add-product", label: "Add Product", icon: "Plus" }
     ]
   },
@@ -398,6 +399,8 @@ export default function AdminDashboard() {
         return <AdminOverview />;
       case 'products':
         return <ProductsManagement />;
+      case 'product-categories':
+        return <ProductCategoriesOverview />;
       case 'add-product':
         return <AddProductForm />;
       case 'stores':
@@ -694,132 +697,147 @@ export default function AdminDashboard() {
               </Button>
             </div>
             
-            {/* Group products by game/category */}
-            {Object.entries(
-              filteredProducts.reduce((acc: any, product: any) => {
-                const game = product.game || 'Unknown';
-                if (!acc[game]) acc[game] = [];
-                acc[game].push(product);
-                return acc;
-              }, {})
-            ).map(([game, gameProducts]: [string, any]) => (
-              <Collapsible key={game} defaultOpen={true}>
-                <Card>
-                  <CollapsibleTrigger asChild>
-                    <CardHeader className="cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors">
-                      <div className="flex items-center justify-between">
-                        <div className="flex items-center gap-3">
-                          <div className="w-10 h-10 bg-gradient-to-br from-blue-500 to-purple-600 rounded-lg flex items-center justify-center">
-                            <Package className="h-5 w-5 text-white" />
-                          </div>
-                          <div>
-                            <h3 className="text-lg font-semibold text-gray-900 dark:text-white">
-                              {game}
-                            </h3>
-                            <p className="text-sm text-gray-600 dark:text-gray-400">
-                              {gameProducts.length} product{gameProducts.length !== 1 ? 's' : ''} • 
-                              {gameProducts.filter((p: any) => p.forSale).length} for sale
-                            </p>
-                          </div>
-                        </div>
-                        <div className="flex items-center gap-2">
-                          <Badge variant="secondary">
-                            {gameProducts.length}
-                          </Badge>
-                          <ChevronRight className="h-4 w-4 transition-transform group-data-[state=open]:rotate-90" />
-                        </div>
-                      </div>
-                    </CardHeader>
-                  </CollapsibleTrigger>
-                  <CollapsibleContent>
-                    <CardContent className="pt-0">
-                      <div className="grid gap-4">
-                        {gameProducts.map((product: any) => {
-                          const user = users.find((u: any) => u.id === product.userId);
-                          const isSelected = selectedProducts.has(product.id);
-                          
-                          return (
-                            <Card key={product.id} className={`${isSelected ? 'ring-2 ring-blue-500' : ''} bg-gray-50 dark:bg-gray-800`}>
-                              <CardContent className="p-4">
-                                <div className="flex items-start gap-4">
-                                  <input
-                                    type="checkbox"
-                                    checked={isSelected}
-                                    onChange={() => toggleProductSelection(product.id)}
-                                    className="mt-2"
-                                  />
-                                  
-                                  <div className="flex-1">
-                                    <div className="flex items-center gap-2 mb-2">
-                                      <h4 className="font-medium text-gray-900 dark:text-white">
-                                        {product.cardName}
-                                      </h4>
-                                      {product.forSale && (
-                                        <Badge variant="default" className="text-xs">For Sale</Badge>
-                                      )}
-                                    </div>
-                                    
-                                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 text-sm">
-                                      <div>
-                                        <span className="font-medium text-gray-600 dark:text-gray-400">Owner:</span>
-                                        <p className="text-gray-900 dark:text-white">
-                                          {user?.displayName || user?.email || `User ${product.userId}`}
-                                        </p>
-                                        <p className="text-xs text-gray-500">ID: {product.userId}</p>
-                                      </div>
-                                      <div>
-                                        <span className="font-medium text-gray-600 dark:text-gray-400">Details:</span>
-                                        <p className="text-gray-900 dark:text-white">
-                                          {product.condition} • Qty: {product.quantity}
-                                        </p>
-                                        {product.setName && (
-                                          <p className="text-xs text-gray-500">Set: {product.setName}</p>
-                                        )}
-                                      </div>
-                                      <div>
-                                        <span className="font-medium text-gray-600 dark:text-gray-400">Added:</span>
-                                        <p className="text-gray-900 dark:text-white">
-                                          {new Date(product.createdAt).toLocaleDateString()}
-                                        </p>
-                                        {product.salePrice && (
-                                          <p className="text-xs text-green-600 font-medium">
-                                            ${(product.salePrice / 100).toFixed(2)}
-                                          </p>
-                                        )}
-                                      </div>
-                                    </div>
-                                  </div>
-                                  
-                                  <div className="flex items-center gap-2">
-                                    <Button
-                                      variant="outline"
-                                      size="sm"
-                                      onClick={() => {
-                                        window.open(`/product/${product.id}`, '_blank');
-                                      }}
-                                    >
-                                      View
-                                    </Button>
-                                    <Button
-                                      variant="destructive"
-                                      size="sm"
-                                      onClick={() => handleDeleteProduct(product.id)}
-                                      disabled={deleteProductMutation.isPending}
-                                    >
-                                      <Trash2 className="h-4 w-4" />
-                                    </Button>
-                                  </div>
+            {/* Product List Table */}
+            <Card>
+              <CardContent className="p-0">
+                <div className="overflow-x-auto">
+                  <table className="w-full">
+                    <thead className="bg-gray-50 dark:bg-gray-800 border-b">
+                      <tr>
+                        <th className="text-left p-4 font-medium text-gray-900 dark:text-white">
+                          <input
+                            type="checkbox"
+                            checked={selectedProducts.size === filteredProducts.length && filteredProducts.length > 0}
+                            onChange={selectAllFiltered}
+                            className="mr-2"
+                          />
+                          Product
+                        </th>
+                        <th className="text-left p-4 font-medium text-gray-900 dark:text-white">Game</th>
+                        <th className="text-left p-4 font-medium text-gray-900 dark:text-white">Owner</th>
+                        <th className="text-left p-4 font-medium text-gray-900 dark:text-white">Condition</th>
+                        <th className="text-left p-4 font-medium text-gray-900 dark:text-white">Qty</th>
+                        <th className="text-left p-4 font-medium text-gray-900 dark:text-white">Price</th>
+                        <th className="text-left p-4 font-medium text-gray-900 dark:text-white">Status</th>
+                        <th className="text-left p-4 font-medium text-gray-900 dark:text-white">Actions</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {filteredProducts.map((product: any) => {
+                        const user = users.find((u: any) => u.id === product.userId);
+                        const isSelected = selectedProducts.has(product.id);
+                        
+                        return (
+                          <tr key={product.id} className={`border-b hover:bg-gray-50 dark:hover:bg-gray-800 ${isSelected ? 'bg-blue-50 dark:bg-blue-900/20' : ''}`}>
+                            <td className="p-4">
+                              <div className="flex items-center gap-3">
+                                <input
+                                  type="checkbox"
+                                  checked={isSelected}
+                                  onChange={() => toggleProductSelection(product.id)}
+                                />
+                                <div className="min-w-0 flex-1">
+                                  <p className="font-medium text-gray-900 dark:text-white truncate">
+                                    {product.cardName}
+                                  </p>
+                                  {product.setName && (
+                                    <p className="text-xs text-gray-500 truncate">
+                                      {product.setName}
+                                    </p>
+                                  )}
                                 </div>
-                              </CardContent>
-                            </Card>
-                          );
-                        })}
-                      </div>
-                    </CardContent>
-                  </CollapsibleContent>
-                </Card>
-              </Collapsible>
-            ))}
+                              </div>
+                            </td>
+                            <td className="p-4">
+                              <span className="text-sm text-gray-900 dark:text-white">
+                                {product.game || 'Unknown'}
+                              </span>
+                            </td>
+                            <td className="p-4">
+                              <div className="text-sm">
+                                <p className="text-gray-900 dark:text-white">
+                                  {user?.displayName || user?.email || `User ${product.userId}`}
+                                </p>
+                                <p className="text-xs text-gray-500">ID: {product.userId}</p>
+                              </div>
+                            </td>
+                            <td className="p-4">
+                              <span className="text-sm text-gray-900 dark:text-white">
+                                {product.condition}
+                              </span>
+                            </td>
+                            <td className="p-4">
+                              <span className="text-sm text-gray-900 dark:text-white">
+                                {product.quantity}
+                              </span>
+                            </td>
+                            <td className="p-4">
+                              <div className="text-sm">
+                                {product.salePrice ? (
+                                  <span className="text-green-600 font-medium">
+                                    ${(product.salePrice / 100).toFixed(2)}
+                                  </span>
+                                ) : (
+                                  <span className="text-gray-400">-</span>
+                                )}
+                                {product.estimatedValue && (
+                                  <p className="text-xs text-gray-500">
+                                    Est: ${(product.estimatedValue / 100).toFixed(2)}
+                                  </p>
+                                )}
+                              </div>
+                            </td>
+                            <td className="p-4">
+                              {product.forSale ? (
+                                <Badge variant="default" className="text-xs">For Sale</Badge>
+                              ) : (
+                                <Badge variant="secondary" className="text-xs">Not Listed</Badge>
+                              )}
+                            </td>
+                            <td className="p-4">
+                              <div className="flex items-center gap-1">
+                                <Button
+                                  variant="ghost"
+                                  size="sm"
+                                  onClick={() => {
+                                    window.open(`/product/${product.id}`, '_blank');
+                                  }}
+                                  className="h-8 w-8 p-0"
+                                  title="View Product"
+                                >
+                                  <Package className="h-4 w-4" />
+                                </Button>
+                                <Button
+                                  variant="ghost"
+                                  size="sm"
+                                  onClick={() => {
+                                    window.location.href = `/admin/product/edit/${product.id}`;
+                                  }}
+                                  className="h-8 w-8 p-0"
+                                  title="Edit Product"
+                                >
+                                  <Edit className="h-4 w-4" />
+                                </Button>
+                                <Button
+                                  variant="ghost"
+                                  size="sm"
+                                  onClick={() => handleDeleteProduct(product.id)}
+                                  disabled={deleteProductMutation.isPending}
+                                  className="h-8 w-8 p-0 text-red-600 hover:text-red-700 hover:bg-red-50"
+                                  title="Delete Product"
+                                >
+                                  <Trash2 className="h-4 w-4" />
+                                </Button>
+                              </div>
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              </CardContent>
+            </Card>
           </div>
         )}
       </div>
