@@ -4,43 +4,21 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { useRoute } from "wouter";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage, FormDescription } from "@/components/ui/form";
-import { Switch } from "@/components/ui/switch";
-import { Badge } from "@/components/ui/badge";
+import { Form } from "@/components/ui/form";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Separator } from "@/components/ui/separator";
-import { ScrollArea } from "@/components/ui/scroll-area";
-import { 
-  ArrowLeft, 
-  Save, 
-  Eye, 
-  Package, 
-  DollarSign, 
-  BarChart3, 
-  Settings, 
-  Camera, 
-  Upload,
-  X,
-  Plus,
-  Minus,
-  AlertTriangle,
-  CheckCircle,
-  Info,
-  Star,
-  TrendingUp,
-  ShoppingCart,
-  Tag,
-  Globe,
-  Search
-} from "lucide-react";
+import { AlertTriangle, Package, DollarSign, BarChart3, Settings, Search } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/hooks/useAuth";
+
+// Import separated components
+import { ProductEditHeader } from "@/components/admin/product-edit/ProductEditHeader";
+import { ProductStatusSidebar } from "@/components/admin/product-edit/ProductStatusSidebar";
+import { ProductImageManager } from "@/components/admin/product-edit/ProductImageManager";
+import { GeneralInfoTab } from "@/components/admin/product-edit/GeneralInfoTab";
+import { PricingTab } from "@/components/admin/product-edit/PricingTab";
+import { InventoryTab } from "@/components/admin/product-edit/InventoryTab";
+import { SEOTab } from "@/components/admin/product-edit/SEOTab";
+import { AdvancedTab } from "@/components/admin/product-edit/AdvancedTab";
 
 // Enhanced product schema with SEO and additional fields
 const productEditSchema = z.object({
@@ -99,42 +77,6 @@ const productEditSchema = z.object({
 
 type ProductEditForm = z.infer<typeof productEditSchema>;
 
-const CONDITION_OPTIONS = [
-  { value: "Mint", label: "Mint (M)" },
-  { value: "Near Mint", label: "Near Mint (NM)" },
-  { value: "Excellent", label: "Excellent (EX)" },
-  { value: "Good", label: "Good (G)" },
-  { value: "Light Play", label: "Light Play (LP)" },
-  { value: "Moderate Play", label: "Moderate Play (MP)" },
-  { value: "Heavy Play", label: "Heavy Play (HP)" },
-  { value: "Damaged", label: "Damaged (D)" },
-];
-
-const GAME_OPTIONS = [
-  "Pokemon",
-  "Magic: The Gathering",
-  "Yu-Gi-Oh!",
-  "Dragon Ball Super",
-  "One Piece",
-  "Digimon",
-  "Flesh and Blood",
-  "Lorcana",
-  "Other"
-];
-
-const RARITY_OPTIONS = [
-  "Common",
-  "Uncommon", 
-  "Rare",
-  "Super Rare",
-  "Ultra Rare",
-  "Secret Rare",
-  "Mythic Rare",
-  "Legendary",
-  "Promo",
-  "Error/Misprint"
-];
-
 export default function AdminProductEdit() {
   const [match, params] = useRoute("/admin/product/edit/:productId");
   const { toast } = useToast();
@@ -151,11 +93,6 @@ export default function AdminProductEdit() {
   const { data: product, isLoading: productLoading } = useQuery({
     queryKey: ['/api/admin/products', productId],
     enabled: !!productId,
-  });
-
-  // Fetch categories for dropdown
-  const { data: categories = [] } = useQuery({
-    queryKey: ['/api/categories'],
   });
 
   // Fetch users for owner info
@@ -264,15 +201,12 @@ export default function AdminProductEdit() {
     updateProductMutation.mutate({ ...data, tags });
   };
 
-  const addTag = () => {
-    if (newTag.trim() && !tags.includes(newTag.trim())) {
-      setTags([...tags, newTag.trim()]);
-      setNewTag("");
-    }
+  const handleSave = () => {
+    form.handleSubmit(onSubmit)();
   };
 
-  const removeTag = (tagToRemove: string) => {
-    setTags(tags.filter(tag => tag !== tagToRemove));
+  const handleBack = () => {
+    window.history.back();
   };
 
   if (productLoading) {
@@ -291,14 +225,6 @@ export default function AdminProductEdit() {
         <div className="text-center">
           <AlertTriangle className="h-12 w-12 text-red-500 mx-auto mb-4" />
           <div className="text-lg">Product not found</div>
-          <Button 
-            variant="outline" 
-            onClick={() => window.history.back()}
-            className="mt-4"
-          >
-            <ArrowLeft className="h-4 w-4 mr-2" />
-            Go Back
-          </Button>
         </div>
       </div>
     );
@@ -309,51 +235,14 @@ export default function AdminProductEdit() {
 
   return (
     <div className="min-h-screen bg-gray-50 dark:bg-gray-900">
-      {/* Header */}
-      <div className="bg-white dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700 sticky top-0 z-10">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex items-center justify-between h-16">
-            <div className="flex items-center space-x-4">
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={() => window.history.back()}
-                className="text-gray-600 hover:text-gray-900 dark:text-gray-400 dark:hover:text-gray-100"
-              >
-                <ArrowLeft className="h-4 w-4 mr-2" />
-                Back
-              </Button>
-              <div>
-                <h1 className="text-xl font-semibold text-gray-900 dark:text-white">
-                  Edit Product
-                </h1>
-                <p className="text-sm text-gray-500 dark:text-gray-400">
-                  {productData.cardName} • {productOwner?.email || 'Unknown User'}
-                </p>
-              </div>
-            </div>
-            <div className="flex items-center space-x-3">
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => window.open(`/product/${productId}`, '_blank')}
-              >
-                <Eye className="h-4 w-4 mr-2" />
-                Preview
-              </Button>
-              <Button
-                type="submit"
-                form="product-edit-form"
-                disabled={updateProductMutation.isPending}
-                className="bg-blue-600 hover:bg-blue-700 text-white"
-              >
-                <Save className="h-4 w-4 mr-2" />
-                {updateProductMutation.isPending ? "Saving..." : "Save"}
-              </Button>
-            </div>
-          </div>
-        </div>
-      </div>
+      <ProductEditHeader
+        productName={productData.cardName || "Unknown Product"}
+        ownerEmail={productOwner?.email || "Unknown User"}
+        productId={productId || ""}
+        onSave={handleSave}
+        onBack={handleBack}
+        isSaving={updateProductMutation.isPending}
+      />
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         <div className="grid grid-cols-1 lg:grid-cols-4 gap-8">
