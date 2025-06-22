@@ -413,27 +413,42 @@ export async function registerRoutes(app: Express): Promise<Server> {
           }
         }
         
-        // Clear image cache if present
-        try {
-          const { ProductionCache } = await import('./infrastructure/ProductionCache');
-          const cache = ProductionCache.getInstance();
-          await cache.delete(`card_image:${cardId}`);
-          await cache.delete(`product:${cardId}`);
-          await cache.delete('marketplace_cards');
-          await cache.delete('all_cards');
-          
-          // Clear user-specific card caches
-          const allKeys = await cache.getAllKeys();
-          for (const key of allKeys) {
-            if (key.includes(`user:${userId}:cards`) || key.includes('cards_') || key.includes('game_')) {
-              await cache.delete(key);
-            }
-          }
-        } catch (cacheError) {
-          console.warn("Cache clearing warning:", cacheError);
+        // Clear all product-related caches aggressively
+        const { ProductionCache } = await import('./infrastructure/ProductionCache');
+        const { CacheManager } = await import('./infrastructure/CacheManager');
+        const cache = ProductionCache.getInstance();
+        const cacheManager = CacheManager.getInstance();
+        
+        // Clear specific product cache
+        await cache.delete(`card_image:${cardId}`);
+        await cache.delete(`product:${cardId}`);
+        await cache.delete(`marketplace:card:${cardId}`);
+        
+        // Clear all general product caches
+        await cache.delete('marketplace_cards');
+        await cache.delete('marketplace:listed_cards_v3');
+        await cache.delete('all_cards');
+        await cache.delete('admin_products');
+        await cache.delete('user_cards');
+        
+        // Clear all marketplace and card-related caches
+        const cacheKeys = [
+          'marketplace_cards', 'marketplace:listed_cards_v3', 'all_cards', 'admin_products',
+          'user_cards', 'cards_data', 'product_list', 'inventory_data', 'listing_data'
+        ];
+        
+        for (const key of cacheKeys) {
+          await cache.delete(key);
         }
         
-        console.log(`Successfully deleted card ${cardId} for user ${userId}`);
+        // Clear CacheManager caches
+        cacheManager.clear('query');
+        cacheManager.clear('result');
+        
+        // Force cache invalidation by clearing the fallback cache entirely
+        await cache.flush();
+        
+        console.log(`Successfully deleted card ${cardId} for user ${userId} with comprehensive cache invalidation`);
         
         res.set({
           'Cache-Control': 'no-cache, no-store, must-revalidate',
