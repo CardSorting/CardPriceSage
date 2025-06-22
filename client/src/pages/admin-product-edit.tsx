@@ -34,6 +34,7 @@ import {
   CheckCircle,
   Info
 } from "lucide-react";
+import { ProductImageGallery } from "@/components/admin/ProductImageGallery";
 
 const CONDITION_OPTIONS = [
   { value: "Mint", label: "Mint (M)" },
@@ -108,6 +109,7 @@ export default function AdminProductEdit() {
   const { user } = useAuth();
   const [tags, setTags] = useState<string[]>([]);
   const [newTag, setNewTag] = useState("");
+  const [productImages, setProductImages] = useState<any[]>([]);
 
   const productId = params?.productId ? parseInt(params.productId) : null;
 
@@ -179,6 +181,18 @@ export default function AdminProductEdit() {
         allowBackorders: false,
         lowStockThreshold: 5,
       });
+
+      // Initialize product images from existing data
+      if (productData.cardImage) {
+        const existingImages = [{
+          id: 'existing-image',
+          url: productData.cardImage,
+          alt: productData.cardName || 'Product image',
+          isPrimary: true,
+          position: 0
+        }];
+        setProductImages(existingImages);
+      }
     }
   }, [productData, form]);
 
@@ -203,7 +217,13 @@ export default function AdminProductEdit() {
   });
 
   const onSubmit = (data: ProductEditForm) => {
-    updateMutation.mutate(data);
+    // Include image data in the submission
+    const formDataWithImages = {
+      ...data,
+      images: productImages,
+      primaryImage: productImages.find(img => img.isPrimary)?.url || productImages[0]?.url || null
+    };
+    updateMutation.mutate(formDataWithImages);
   };
 
   const addTag = () => {
@@ -324,6 +344,15 @@ export default function AdminProductEdit() {
           <div className="lg:col-span-3">
             <Form {...form}>
               <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+                {/* Product Images Section */}
+                <ProductImageGallery
+                  productId={productId || undefined}
+                  images={productImages}
+                  onImagesChange={setProductImages}
+                  maxImages={10}
+                  maxFileSize={10}
+                />
+
                 {/* Basic Information Section */}
                 <Card>
                   <CardHeader>

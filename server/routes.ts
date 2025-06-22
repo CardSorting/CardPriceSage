@@ -1705,7 +1705,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
         updates.salePrice = updates.salePrice ? Math.round(updates.salePrice * 100) : null;
       }
 
-      const updatedProduct = await storage.updateUserCard(productId, updates);
+      // Handle image updates
+      if (updates.primaryImage) {
+        updates.cardImage = updates.primaryImage;
+      }
+
+      // Remove non-database fields before updating
+      const { images, primaryImage, ...dbUpdates } = updates;
+
+      const updatedProduct = await storage.updateUserCard(productId, dbUpdates);
       
       res.json({
         success: true,
@@ -1715,6 +1723,50 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error: any) {
       console.error("Admin update product error:", error);
       res.status(500).json({ error: "Failed to update product" });
+    }
+  });
+
+  // Admin: Upload product image
+  app.post("/api/admin/products/:productId/images", isAuthenticated, isAdmin, upload.single('image'), async (req: any, res) => {
+    try {
+      const productId = parseInt(req.params.productId);
+      
+      if (!req.file) {
+        return res.status(400).json({ error: "No image file provided" });
+      }
+
+      // Convert image to base64
+      const base64Image = `data:${req.file.mimetype};base64,${req.file.buffer.toString('base64')}`;
+      
+      // Update product with new image
+      await storage.updateUserCard(productId, { cardImage: base64Image });
+      
+      res.json({
+        success: true,
+        imageUrl: base64Image,
+        message: "Image uploaded successfully"
+      });
+    } catch (error: any) {
+      console.error("Image upload error:", error);
+      res.status(500).json({ error: "Failed to upload image" });
+    }
+  });
+
+  // Admin: Delete product image
+  app.delete("/api/admin/products/:productId/images", isAuthenticated, isAdmin, async (req: any, res) => {
+    try {
+      const productId = parseInt(req.params.productId);
+      
+      // Remove image from product
+      await storage.updateUserCard(productId, { cardImage: null });
+      
+      res.json({
+        success: true,
+        message: "Image deleted successfully"
+      });
+    } catch (error: any) {
+      console.error("Image delete error:", error);
+      res.status(500).json({ error: "Failed to delete image" });
     }
   });
 
