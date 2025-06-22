@@ -567,8 +567,9 @@ export default function AdminDashboard() {
                 key={category.game} 
                 className="cursor-pointer hover:shadow-lg transition-all duration-200 hover:scale-105"
                 onClick={() => {
-                  // Navigate to products filtered by this category
-                  window.location.href = `/admin/products?game=${encodeURIComponent(category.game)}`;
+                  // Navigate to products page with game filter applied
+                  window.history.pushState({}, '', `/admin/products?game=${encodeURIComponent(category.game)}`);
+                  window.dispatchEvent(new PopStateEvent('popstate'));
                 }}
               >
                 <CardContent className="p-6">
@@ -762,7 +763,7 @@ export default function AdminDashboard() {
               <div>
                 <Label htmlFor="game-filter">Game</Label>
                 <Select value={filterGame} onValueChange={setFilterGame}>
-                  <SelectTrigger>
+                  <SelectTrigger data-game-filter>
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
