@@ -20,6 +20,7 @@ import Checkout from "@/pages/checkout";
 import Landing from "@/pages/landing";
 import NotFound from "@/pages/not-found";
 import AdminDashboard from "@/pages/admin-dashboard";
+import AdminProductEdit from "@/pages/admin-product-edit";
 
 function Router() {
   const { isAuthenticated, isLoading } = useAuth();
@@ -55,7 +56,7 @@ function Router() {
           <Route path="/manage/product/:id" component={ProductDetails} />
           <Route path="/manage" component={SellerLayout} />
           <Route path="/manage/:section" component={SellerLayout} />
-          <Route path="/admin/product/edit/:productId" component={AdminDashboard} />
+          <Route path="/admin/product/edit/:productId" component={AdminProductEdit} />
           <Route path="/admin/store/:userId/category/:category" component={AdminDashboard} />
           <Route path="/admin/store/:userId" component={AdminDashboard} />
           <Route path="/admin/:section" component={AdminDashboard} />
