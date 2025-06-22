@@ -730,8 +730,8 @@ export default function AdminProductEdit() {
                               <div>
                                 <p className="text-gray-600 dark:text-gray-400">Markup</p>
                                 <p className="font-medium">
-                                  {form.watch("costPrice") ? 
-                                    (((form.watch("salePrice") || 0) - form.watch("costPrice")) / form.watch("costPrice") * 100).toFixed(1) + '%'
+                                  {(form.watch("costPrice") && form.watch("costPrice") > 0) ? 
+                                    (((form.watch("salePrice") || 0) - form.watch("costPrice")!) / form.watch("costPrice")! * 100).toFixed(1) + '%'
                                     : '0%'
                                   }
                                 </p>
