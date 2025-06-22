@@ -474,13 +474,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const cardId = parseInt(req.params.id);
       const cacheKey = `card_image:${cardId}`;
       
-      // Set aggressive cache headers for images
-      res.set({
-        'Cache-Control': 'public, max-age=31536000, immutable',
-        'ETag': `"card-image-${cardId}"`,
-        'Vary': 'Accept-Encoding',
-      });
-
       // Check production cache first
       const { ProductionCache } = await import('./infrastructure/ProductionCache');
       const cache = ProductionCache.getInstance();
@@ -488,11 +481,26 @@ export async function registerRoutes(app: Express): Promise<Server> {
       let cachedImage = await cache.get(cacheKey);
       
       if (cachedImage) {
-        // Cache hit - serve from cache
+        // Check if this is a deletion marker
+        if (cachedImage.deleted) {
+          res.set({
+            'Cache-Control': 'no-cache, no-store, must-revalidate',
+            'Pragma': 'no-cache',
+            'Expires': '0'
+          });
+          return res.status(404).json({ error: "Image not found" });
+        }
+        
+        // Cache hit - serve from cache with dynamic ETag
         const imageBuffer = Buffer.from(cachedImage.data, 'base64');
+        const etag = `"card-image-${cardId}-${cachedImage.timestamp || Date.now()}"`;
+        
         res.set({
           'Content-Type': cachedImage.mimeType || 'image/jpeg',
           'Content-Length': imageBuffer.length,
+          'Cache-Control': 'public, max-age=300', // 5 minutes instead of 1 year
+          'ETag': etag,
+          'Vary': 'Accept-Encoding',
         });
         
         const responseTime = Date.now() - startTime;
@@ -504,6 +512,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const imageData = await storage.getCardImage(cardId);
       
       if (!imageData) {
+        // Set no-cache headers for missing images to prevent caching 404s
+        res.set({
+          'Cache-Control': 'no-cache, no-store, must-revalidate',
+          'Pragma': 'no-cache',
+          'Expires': '0'
+        });
         return res.status(404).json({ error: "Image not found" });
       }
 
@@ -520,17 +534,23 @@ export async function registerRoutes(app: Express): Promise<Server> {
         base64Data = imageData;
       }
       
-      // Cache the image data for 30 minutes
+      const timestamp = Date.now();
+      // Cache the image data for 30 minutes with timestamp
       await cache.set(cacheKey, {
         data: base64Data,
-        mimeType: mimeType
+        mimeType: mimeType,
+        timestamp: timestamp
       }, 1800);
       
       // Convert base64 to buffer and serve
       const imageBuffer = Buffer.from(base64Data, 'base64');
+      const etag = `"card-image-${cardId}-${timestamp}"`;
       res.set({
         'Content-Type': mimeType,
         'Content-Length': imageBuffer.length,
+        'Cache-Control': 'public, max-age=300', // 5 minutes
+        'ETag': etag,
+        'Vary': 'Accept-Encoding',
       });
       
       const responseTime = Date.now() - startTime;
@@ -1749,11 +1769,29 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Update product with new image
       await storage.updateUserCard(productId, { cardImage: base64Image });
       
-      // Clear image cache to force refresh
+      // Clear image cache and set new cache entry with updated timestamp
       const { ProductionCache } = await import('./infrastructure/ProductionCache');
       const cache = ProductionCache.getInstance();
       const cacheKey = `card_image:${productId}`;
       await cache.delete(cacheKey);
+      
+      // Cache the new image with fresh timestamp for proper browser cache busting
+      if (base64Image) {
+        let mimeType = 'image/jpeg';
+        let base64Data = base64Image;
+        
+        if (base64Image.startsWith('data:')) {
+          const [header, data] = base64Image.split(',');
+          mimeType = header.match(/data:([^;]+)/)?.[1] || 'image/jpeg';
+          base64Data = data;
+        }
+        
+        await cache.set(cacheKey, {
+          data: base64Data,
+          mimeType: mimeType,
+          timestamp: Date.now()
+        }, 1800);
+      }
       
       res.json({
         success: true,
@@ -1774,11 +1812,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Remove image from product
       await storage.updateUserCard(productId, { cardImage: null });
       
-      // Clear image cache
+      // Clear image cache completely for deleted images
       const { ProductionCache } = await import('./infrastructure/ProductionCache');
       const cache = ProductionCache.getInstance();
       const cacheKey = `card_image:${productId}`;
       await cache.delete(cacheKey);
+      
+      // Also clear any browser cache by setting a "deleted" marker with timestamp
+      await cache.set(cacheKey, {
+        deleted: true,
+        timestamp: Date.now()
+      }, 300); // Short TTL for deletion marker
       
       res.json({
         success: true,
