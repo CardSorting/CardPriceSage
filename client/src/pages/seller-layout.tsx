@@ -60,14 +60,6 @@ const VALID_SECTIONS = ['games', 'orders', 'balance', 'settings'];
 
 const navigationItems: NavItem[] = [
   {
-    id: 'store',
-    label: 'Store',
-    icon: Package,
-    children: [
-      { id: 'view-store', label: 'View My Store', icon: ArrowRight }
-    ]
-  },
-  {
     id: 'inventory',
     label: 'Inventory',
     icon: Package,
