@@ -13,9 +13,7 @@ import {
   Package, 
   ShoppingCart, 
   Settings, 
-  Menu, 
-  ChevronRight, 
-  ChevronDown,
+  Menu,
   Grid3X3,
   List,
   ArrowRight,
@@ -59,56 +57,24 @@ interface UserCard {
 const VALID_SECTIONS = ['games', 'orders', 'balance', 'settings'];
 
 const navigationItems: NavItem[] = [
-  {
-    id: 'inventory',
-    label: 'Inventory',
-    icon: Package,
-    children: [
-      { id: 'games', label: 'Game Collections', icon: Package }
-    ]
-  },
-  {
-    id: 'sales',
-    label: 'Sales',
-    icon: ShoppingCart,
-    children: [
-      { id: 'orders', label: 'Orders', icon: ShoppingCart }
-    ]
-  },
-  {
-    id: 'earnings',
-    label: 'Earnings',
-    icon: DollarSign,
-    children: [
-      { id: 'balance', label: 'Balance & Payouts', icon: DollarSign }
-    ]
-  },
-  {
-    id: 'settings',
-    label: 'Settings',
-    icon: Settings,
-    children: [
-      { id: 'settings', label: 'Settings', icon: Settings }
-    ]
-  }
+  { id: 'games', label: 'Game Collections', icon: Package },
+  { id: 'orders', label: 'Orders', icon: ShoppingCart },
+  { id: 'balance', label: 'Balance & Payouts', icon: DollarSign },
+  { id: 'settings', label: 'Settings', icon: Settings }
 ];
 
 function SellerSidebar({
   navigationItems,
   activeSection,
-  expandedSections,
   metrics,
   user,
-  onNavigate,
-  onToggleSection
+  onNavigate
 }: {
   navigationItems: NavItem[];
   activeSection: string;
-  expandedSections: Set<string>;
   metrics: any;
   user: any;
   onNavigate: (sectionId: string) => void;
-  onToggleSection: (sectionId: string) => void;
 }) {
   return (
     <div className="h-full flex flex-col bg-white dark:bg-gray-900">
@@ -157,58 +123,27 @@ function SellerSidebar({
           </div>
         )}
         
-        {navigationItems
-          .map((section) => {
-          const IconComponent = section.icon;
-          const isExpanded = expandedSections.has(section.id);
-          const hasActiveChild = section.children?.some((child: any) => child.id === activeSection);
+        {navigationItems.map((item) => {
+          const IconComponent = item.icon;
+          const isActive = activeSection === item.id;
 
           return (
-            <div key={section.id}>
-              <Button
-                variant={hasActiveChild ? "secondary" : "ghost"}
-                className="w-full justify-between text-left font-normal"
-                onClick={() => onToggleSection(section.id)}
-              >
-                <div className="flex items-center space-x-3">
-                  <IconComponent className="h-4 w-4" />
-                  <span>{section.label}</span>
-                  {section.id === 'inventory' && metrics.lowStockCards > 0 && (
-                    <Badge variant="destructive" className="ml-auto">
-                      {metrics.lowStockCards}
-                    </Badge>
-                  )}
-                </div>
-                {section.children && (
-                  <div className="ml-auto">
-                    {isExpanded ? (
-                      <ChevronDown className="h-4 w-4" />
-                    ) : (
-                      <ChevronRight className="h-4 w-4" />
-                    )}
-                  </div>
+            <Button
+              key={item.id}
+              variant={isActive ? "secondary" : "ghost"}
+              className="w-full justify-start text-left font-normal"
+              onClick={() => onNavigate(item.id)}
+            >
+              <div className="flex items-center space-x-3">
+                <IconComponent className="h-4 w-4" />
+                <span>{item.label}</span>
+                {item.id === 'games' && metrics.lowStockCards > 0 && (
+                  <Badge variant="destructive" className="ml-auto">
+                    {metrics.lowStockCards}
+                  </Badge>
                 )}
-              </Button>
-
-              {isExpanded && section.children && (
-                <div className="ml-6 mt-2 space-y-1">
-                  {section.children.map((child: any) => {
-                    const ChildIcon = child.icon;
-                    return (
-                      <Button
-                        key={child.id}
-                        variant={activeSection === child.id ? "secondary" : "ghost"}
-                        className="w-full justify-start text-sm font-normal"
-                        onClick={() => onNavigate(child.id)}
-                      >
-                        <ChildIcon className="h-4 w-4 mr-3" />
-                        {child.label}
-                      </Button>
-                    );
-                  })}
-                </div>
-              )}
-            </div>
+              </div>
+            </Button>
           );
         })}
       </div>
@@ -248,7 +183,7 @@ export default function SellerLayout() {
 
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
-  const [expandedSections, setExpandedSections] = useState<Set<string>>(new Set(['inventory', 'sales', 'earnings', 'settings']));
+
 
 
 
@@ -295,15 +230,7 @@ export default function SellerLayout() {
     setSidebarOpen(false);
   };
 
-  const handleToggleSection = (sectionId: string) => {
-    const newExpanded = new Set(expandedSections);
-    if (newExpanded.has(sectionId)) {
-      newExpanded.delete(sectionId);
-    } else {
-      newExpanded.add(sectionId);
-    }
-    setExpandedSections(newExpanded);
-  };
+
 
   const metrics = {
     totalCards: userCards.length,
@@ -330,11 +257,9 @@ export default function SellerLayout() {
           <SellerSidebar
             navigationItems={navigationItems}
             activeSection={activeSection}
-            expandedSections={expandedSections}
             metrics={metrics}
             user={user}
             onNavigate={handleNavigation}
-            onToggleSection={handleToggleSection}
           />
         </div>
 
@@ -344,11 +269,9 @@ export default function SellerLayout() {
             <SellerSidebar
               navigationItems={navigationItems}
               activeSection={activeSection}
-              expandedSections={expandedSections}
               metrics={metrics}
               user={user}
               onNavigate={handleNavigation}
-              onToggleSection={handleToggleSection}
             />
           </SheetContent>
         </Sheet>
