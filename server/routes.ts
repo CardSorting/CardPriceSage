@@ -1843,6 +1843,27 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const deleted = await storage.deleteUserCard(productId, adminUserId);
       
       if (deleted) {
+        // Clear all product-related caches
+        const { ProductionCache } = await import('./infrastructure/ProductionCache');
+        const cache = ProductionCache.getInstance();
+        
+        // Clear specific product cache
+        await cache.delete(`card_image:${productId}`);
+        await cache.delete(`product:${productId}`);
+        
+        // Clear general product caches
+        await cache.delete('marketplace_cards');
+        await cache.delete('all_cards');
+        await cache.delete('admin_products');
+        
+        // Clear store-specific caches that might contain this product
+        const allKeys = await cache.getAllKeys();
+        for (const key of allKeys) {
+          if (key.includes('store_') || key.includes('category_') || key.includes('cards_')) {
+            await cache.delete(key);
+          }
+        }
+        
         res.json({
           success: true,
           message: "Product deleted successfully"

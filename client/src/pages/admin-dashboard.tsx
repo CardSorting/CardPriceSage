@@ -315,7 +315,20 @@ export default function AdminDashboard() {
     },
     onSuccess: () => {
       toast({ title: "Product deleted successfully!" });
+      // Invalidate all product-related queries
       queryClient.invalidateQueries({ queryKey: ['/api/admin/products'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/admin/analytics'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/marketplace'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/cards'] });
+      // Invalidate all store-specific queries
+      queryClient.invalidateQueries({ 
+        predicate: (query) => {
+          const key = query.queryKey[0] as string;
+          return key?.includes('/api/admin/products') || 
+                 key?.includes('/api/cards') || 
+                 key?.includes('/api/marketplace');
+        }
+      });
     },
     onError: (error: any) => {
       toast({ title: "Error deleting product", description: error.message, variant: "destructive" });

@@ -95,6 +95,17 @@ export class ProductionCache {
     }
   }
 
+  async getAllKeys(): Promise<string[]> {
+    try {
+      if (this.redis) {
+        return await this.redis.keys('*');
+      }
+    } catch (error) {
+      // Fall back to memory cache keys
+    }
+    return Array.from(this.fallbackCache.keys());
+  }
+
   async getStats() {
     try {
       const info = await this.redis.info('memory');
