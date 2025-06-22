@@ -61,7 +61,7 @@ export class ProductionCache {
     if (this.fallbackCache.size > 500) {
       const now = Date.now();
       const keysToDelete: string[] = [];
-      for (const [k, v] of this.fallbackCache.entries()) {
+      for (const [k, v] of Array.from(this.fallbackCache.entries())) {
         if (v.expires <= now) {
           keysToDelete.push(k);
         }
@@ -93,6 +93,17 @@ export class ProductionCache {
     } catch (error) {
       this.fallbackCache.clear();
     }
+  }
+
+  async clearAll(): Promise<void> {
+    try {
+      if (this.redis) {
+        await this.redis.flushdb();
+      }
+    } catch (error) {
+      // Silent fallback
+    }
+    this.fallbackCache.clear();
   }
 
   async getAllKeys(): Promise<string[]> {

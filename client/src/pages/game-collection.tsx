@@ -481,12 +481,11 @@ function GameCollection() {
         }
       });
       if (!response.ok) throw new Error('Failed to fetch cards');
-      const allCards = await response.json();
+      const allCards: UserCard[] = await response.json();
       return allCards.filter((card: UserCard) => card.game === currentGame);
     },
     enabled: isAuthenticated,
-    staleTime: 0, // Always refetch
-    cacheTime: 0  // Don't cache results
+    staleTime: 0 // Always refetch
   });
 
   // Calculate metrics for this game

@@ -1933,7 +1933,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         cacheManager.clear('result');
         
         // Force cache invalidation by clearing the fallback cache entirely
-        await cache.clearAll();
+        await cache.flush();
         
         res.json({
           success: true,

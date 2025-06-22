@@ -2688,7 +2688,7 @@ export default function AdminDashboard() {
                         <div 
                           className="bg-blue-600 h-2 rounded-full" 
                           style={{ 
-                            width: `${((count as number) / Math.max(...Object.values(distributions.games || {})) * 100)}%` 
+                            width: `${((count as number) / Math.max(...Object.values(distributions.games || {}).map(v => v as number)) * 100)}%` 
                           }}
                         />
                       </div>
@@ -2716,7 +2716,7 @@ export default function AdminDashboard() {
                         <div 
                           className="bg-green-600 h-2 rounded-full" 
                           style={{ 
-                            width: `${((count as number) / Math.max(...Object.values(distributions.conditions || {})) * 100)}%` 
+                            width: `${((count as number) / Math.max(1, ...Object.values(distributions.conditions || {}).map(v => Number(v))) * 100)}%` 
                           }}
                         />
                       </div>
