@@ -55,7 +55,7 @@ export interface IStorage {
   getUserCards(userId: string): Promise<UserCard[]>;
   getUserCardsWithImages(userId: string): Promise<UserCard[]>;
   getAllMarketplaceCards(): Promise<UserCard[]>;
-  getMarketplaceListedCards(): Promise<UserCard[]>;
+  getMarketplaceListedCards(includeAccessories?: boolean): Promise<UserCard[]>;
   getMarketplaceCard(cardId: number): Promise<UserCard | undefined>;
   addUserCard(card: InsertUserCard): Promise<UserCard>;
   updateUserCard(id: number, updates: Partial<InsertUserCard>): Promise<UserCard>;
@@ -343,11 +343,17 @@ export class DatabaseStorage implements IStorage {
     );
   }
 
-  async getMarketplaceListedCards(): Promise<UserCard[]> {
+  async getMarketplaceListedCards(includeAccessories: boolean = false): Promise<UserCard[]> {
     console.log('Querying database directly for marketplace cards (cache disabled)...');
 
     // Direct database query without caching to avoid encoding issues
-    // Exclude Accessories collection from home page showcase
+    // Exclude Accessories collection from home page showcase unless specifically requested
+    const whereConditions = [eq(userCards.forSale, true)];
+    
+    if (!includeAccessories) {
+      whereConditions.push(sql`${userCards.game} != 'Accessories'`);
+    }
+
     const results = await db
       .select({
         id: userCards.id,
@@ -365,10 +371,7 @@ export class DatabaseStorage implements IStorage {
         createdAt: userCards.createdAt
       })
       .from(userCards)
-      .where(and(
-        eq(userCards.forSale, true),
-        sql`${userCards.game} != 'Accessories'`
-      ))
+      .where(and(...whereConditions))
       .orderBy(desc(userCards.createdAt))
       .limit(30);
 

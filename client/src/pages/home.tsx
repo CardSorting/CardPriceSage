@@ -85,7 +85,14 @@ export default function Home() {
   });
 
   const { data: marketplaceItems = [], isLoading } = useQuery<MarketplaceItem[]>({
-    queryKey: ['/api/marketplace'],
+    queryKey: ['/api/marketplace', selectedGame],
+    queryFn: async () => {
+      const includeAccessories = selectedGame === 'Accessories' || selectedGame === 'all';
+      const url = `/api/marketplace${includeAccessories ? '?includeAccessories=true' : ''}`;
+      const response = await fetch(url);
+      if (!response.ok) throw new Error('Failed to fetch marketplace items');
+      return response.json();
+    },
   });
 
   // Fetch cart data to show item count
@@ -241,6 +248,7 @@ export default function Home() {
                     <option value="Pokemon">Pokémon</option>
                     <option value="Magic: The Gathering">Magic</option>
                     <option value="Yu-Gi-Oh!">Yu-Gi-Oh</option>
+                    <option value="Accessories">Accessories</option>
                   </select>
                   <div className="flex-1 relative">
                     <Input
@@ -375,6 +383,12 @@ export default function Home() {
                 >
                   One Piece
                 </span>
+                <span 
+                  className="hover:bg-gray-700 px-2 py-1 rounded cursor-pointer"
+                  onClick={() => setSelectedGame('Accessories')}
+                >
+                  Accessories
+                </span>
                 
                 <div className="ml-auto">
                   <Link href="/scanner" className="hover:bg-gray-700 px-2 py-1 rounded">Sell Cards</Link>
@@ -440,7 +454,8 @@ export default function Home() {
               { key: 'Yu-Gi-Oh!', label: 'Yu-Gi-Oh' },
               { key: 'Flesh and Blood', label: 'FAB' },
               { key: 'Disney Lorcana', label: 'Lorcana' },
-              { key: 'One Piece', label: 'One Piece' }
+              { key: 'One Piece', label: 'One Piece' },
+              { key: 'Accessories', label: 'Accessories' }
             ].map(({ key, label }) => (
               <button
                 key={key}
@@ -491,7 +506,8 @@ export default function Home() {
                     { key: 'Yu-Gi-Oh!', label: 'Yu-Gi-Oh!' },
                     { key: 'Flesh and Blood', label: 'Flesh and Blood' },
                     { key: 'Disney Lorcana', label: 'Disney Lorcana' },
-                    { key: 'One Piece', label: 'One Piece' }
+                    { key: 'One Piece', label: 'One Piece' },
+                    { key: 'Accessories', label: 'Accessories' }
                   ].map(({ key, label }) => (
                     <label key={key} className="flex items-center group cursor-pointer">
                       <input

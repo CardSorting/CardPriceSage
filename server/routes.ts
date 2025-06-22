@@ -344,7 +344,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
         'Content-Type': 'application/json',
       });
 
-      const cards = await storage.getMarketplaceListedCards();
+      const includeAccessories = req.query.includeAccessories === 'true';
+      const cards = await storage.getMarketplaceListedCards(includeAccessories);
       console.log(`Marketplace endpoint: found ${cards.length} cards for sale`);
       
       res.json(cards);
