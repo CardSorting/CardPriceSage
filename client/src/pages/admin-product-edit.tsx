@@ -117,6 +117,8 @@ export default function AdminProductEdit() {
     enabled: !!productId,
   });
 
+  const productData = product as any;
+
   const form = useForm<ProductEditForm>({
     resolver: zodResolver(productEditSchema),
     defaultValues: {
@@ -148,42 +150,39 @@ export default function AdminProductEdit() {
   });
 
   useEffect(() => {
-    if (product) {
+    if (productData) {
       form.reset({
-        cardName: product.cardName || "",
-        setName: product.setName || "",
-        game: product.game || "",
-        condition: product.condition || "",
-        rarity: product.rarity || "",
-        cardNumber: product.cardNumber || "",
-        description: product.notes || "",
-        quantity: product.quantity || 1,
-        salePrice: product.salePrice || 0,
-        compareAtPrice: product.compareAtPrice || 0,
-        costBasis: product.costBasis || 0,
-        forSale: product.forSale ?? true,
+        cardName: productData.cardName || "",
+        setName: productData.setName || "",
+        game: productData.game || "",
+        condition: productData.condition || "",
+        rarity: productData.rarity || "",
+        cardNumber: productData.cardNumber || "",
+        description: productData.notes || "",
+        quantity: productData.quantity || 1,
+        salePrice: productData.salePrice || 0,
+        compareAtPrice: productData.compareAtPrice || 0,
+        costBasis: productData.costBasis || 0,
+        forSale: productData.forSale ?? true,
         trackInventory: true,
         continueSellingWhenOutOfStock: false,
-        metaTitle: product.metaTitle || "",
-        metaDescription: product.metaDescription || "",
-        searchEngineHandle: product.searchEngineHandle || "",
-        weight: product.weight || 0,
-        length: product.length || 0,
-        width: product.width || 0,
-        height: product.height || 0,
-        internalNotes: product.internalNotes || "",
+        metaTitle: productData.metaTitle || "",
+        metaDescription: productData.metaDescription || "",
+        searchEngineHandle: productData.searchEngineHandle || "",
+        weight: productData.weight || 0,
+        length: productData.length || 0,
+        width: productData.width || 0,
+        height: productData.height || 0,
+        internalNotes: productData.internalNotes || "",
         allowBackorders: false,
         lowStockThreshold: 5,
       });
     }
-  }, [product, form]);
+  }, [productData, form]);
 
   const updateMutation = useMutation({
     mutationFn: async (data: ProductEditForm) => {
-      return apiRequest(`/api/admin/products/${productId}`, {
-        method: "PUT",
-        body: JSON.stringify(data),
-      });
+      return apiRequest(`/api/admin/products/${productId}`, "PUT", data);
     },
     onSuccess: () => {
       toast({
@@ -282,8 +281,8 @@ export default function AdminProductEdit() {
                 Back to Products
               </Button>
               <div>
-                <h1 className="text-2xl font-bold text-gray-900">{product.cardName}</h1>
-                <p className="text-sm text-gray-500">{product.setName} • {product.game}</p>
+                <h1 className="text-2xl font-bold text-gray-900">{productData?.cardName || "Product"}</h1>
+                <p className="text-sm text-gray-500">{productData?.setName || ""} • {productData?.game || ""}</p>
               </div>
             </div>
             <div className="flex items-center space-x-3">
@@ -782,7 +781,7 @@ export default function AdminProductEdit() {
                           <span>Search Engine Optimization</span>
                           <div className="flex items-center space-x-2">
                             <span className="text-sm text-gray-600">SEO Score:</span>
-                            <Badge variant={getSEOScore() >= 80 ? "success" : getSEOScore() >= 60 ? "warning" : "destructive"}>
+                            <Badge variant={getSEOScore() >= 80 ? "default" : getSEOScore() >= 60 ? "secondary" : "destructive"}>
                               {getSEOScore()}/100
                             </Badge>
                           </div>
@@ -864,7 +863,7 @@ export default function AdminProductEdit() {
                           <h4 className="font-medium text-gray-900 mb-3">Search Preview</h4>
                           <div className="space-y-1">
                             <div className="text-blue-600 hover:underline cursor-pointer text-lg">
-                              {form.watch("metaTitle") || product.cardName || "Product Title"}
+                              {form.watch("metaTitle") || productData?.cardName || "Product Title"}
                             </div>
                             <div className="text-green-700 text-sm">
                               yourstore.com/products/{form.watch("searchEngineHandle") || "product-handle"}
@@ -883,21 +882,21 @@ export default function AdminProductEdit() {
                           </h4>
                           <div className="space-y-2 text-sm">
                             <div className="flex items-center space-x-2">
-                              {form.watch("metaTitle")?.length >= 30 && form.watch("metaTitle")?.length <= 60 ? 
+                              {(form.watch("metaTitle") || "").length >= 30 && (form.watch("metaTitle") || "").length <= 60 ? 
                                 <CheckCircle className="h-4 w-4 text-green-500" /> : 
                                 <AlertCircle className="h-4 w-4 text-yellow-500" />
                               }
                               <span>Page title length (30-60 characters)</span>
                             </div>
                             <div className="flex items-center space-x-2">
-                              {form.watch("metaDescription")?.length >= 120 && form.watch("metaDescription")?.length <= 160 ? 
+                              {(form.watch("metaDescription") || "").length >= 120 && (form.watch("metaDescription") || "").length <= 160 ? 
                                 <CheckCircle className="h-4 w-4 text-green-500" /> : 
                                 <AlertCircle className="h-4 w-4 text-yellow-500" />
                               }
                               <span>Meta description length (120-160 characters)</span>
                             </div>
                             <div className="flex items-center space-x-2">
-                              {form.watch("searchEngineHandle")?.length > 3 ? 
+                              {(form.watch("searchEngineHandle") || "").length > 3 ? 
                                 <CheckCircle className="h-4 w-4 text-green-500" /> : 
                                 <AlertCircle className="h-4 w-4 text-yellow-500" />
                               }
@@ -1050,26 +1049,18 @@ export default function AdminProductEdit() {
                 <CardTitle>Product Status</CardTitle>
               </CardHeader>
               <CardContent className="space-y-4">
-                <FormField
-                  control={form.control}
-                  name="forSale"
-                  render={({ field }) => (
-                    <FormItem className="flex flex-row items-center justify-between rounded-lg border p-3">
-                      <div className="space-y-0.5">
-                        <FormLabel className="text-sm">Available for Sale</FormLabel>
-                        <FormDescription className="text-xs">
-                          Product is visible in marketplace
-                        </FormDescription>
-                      </div>
-                      <FormControl>
-                        <Switch
-                          checked={field.value}
-                          onCheckedChange={field.onChange}
-                        />
-                      </FormControl>
-                    </FormItem>
-                  )}
-                />
+                <div className="flex flex-row items-center justify-between rounded-lg border p-3">
+                  <div className="space-y-0.5">
+                    <Label className="text-sm">Available for Sale</Label>
+                    <p className="text-xs text-gray-600">
+                      Product is visible in marketplace
+                    </p>
+                  </div>
+                  <Switch
+                    checked={form.watch("forSale")}
+                    onCheckedChange={(value) => form.setValue("forSale", value)}
+                  />
+                </div>
               </CardContent>
             </Card>
 
