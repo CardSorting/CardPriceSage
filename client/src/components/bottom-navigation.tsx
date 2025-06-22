@@ -30,12 +30,6 @@ export function BottomNavigation() {
       active: location === "/scanner",
     },
     {
-      href: "/collection",
-      icon: Package,
-      label: "Collection",
-      active: location === "/collection",
-    },
-    {
       href: "/orders",
       icon: ClipboardList,
       label: "Orders",
