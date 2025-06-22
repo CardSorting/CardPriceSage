@@ -10,7 +10,6 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
 import { Switch } from "@/components/ui/switch";
 import { Separator } from "@/components/ui/separator";
@@ -108,7 +107,6 @@ export default function AdminProductEdit() {
   const { user } = useAuth();
   const [tags, setTags] = useState<string[]>([]);
   const [newTag, setNewTag] = useState("");
-  const [activeTab, setActiveTab] = useState("general");
 
   const productId = params?.productId ? parseInt(params.productId) : null;
 
@@ -281,8 +279,8 @@ export default function AdminProductEdit() {
                 Back to Products
               </Button>
               <div>
-                <h1 className="text-2xl font-bold text-gray-900">{product?.cardName || "Product"}</h1>
-                <p className="text-sm text-gray-500">{product?.setName || ""} • {product?.game || ""}</p>
+                <h1 className="text-2xl font-bold text-gray-900">{productData?.cardName || "Product"}</h1>
+                <p className="text-sm text-gray-500">{productData?.setName || ""} • {productData?.game || ""}</p>
               </div>
             </div>
             <div className="flex items-center space-x-3">
@@ -309,506 +307,522 @@ export default function AdminProductEdit() {
           <div className="lg:col-span-3">
             <Form {...form}>
               <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
-                <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-                  <TabsList className="grid w-full grid-cols-5">
-                    <TabsTrigger value="general" className="flex items-center space-x-2">
-                      <Info className="h-4 w-4" />
-                      <span>General</span>
-                    </TabsTrigger>
-                    <TabsTrigger value="pricing" className="flex items-center space-x-2">
-                      <DollarSign className="h-4 w-4" />
-                      <span>Pricing</span>
-                    </TabsTrigger>
-                    <TabsTrigger value="inventory" className="flex items-center space-x-2">
-                      <Package className="h-4 w-4" />
-                      <span>Inventory</span>
-                    </TabsTrigger>
-                    <TabsTrigger value="seo" className="flex items-center space-x-2">
-                      <Search className="h-4 w-4" />
-                      <span>SEO</span>
-                    </TabsTrigger>
-                    <TabsTrigger value="advanced" className="flex items-center space-x-2">
-                      <Settings className="h-4 w-4" />
-                      <span>Advanced</span>
-                    </TabsTrigger>
-                  </TabsList>
+                {/* Basic Information Section */}
+                <Card>
+                  <CardHeader>
+                    <CardTitle className="flex items-center">
+                      <Info className="h-5 w-5 mr-2" />
+                      Basic Information
+                    </CardTitle>
+                    <CardDescription>
+                      Essential product details and specifications
+                    </CardDescription>
+                  </CardHeader>
+                  <CardContent className="space-y-4">
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      <FormField
+                        control={form.control}
+                        name="cardName"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Card Name</FormLabel>
+                            <FormControl>
+                              <Input placeholder="Enter card name" {...field} />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
 
-                  {/* General Tab */}
-                  <TabsContent value="general" className="space-y-6">
-                    <Card>
-                      <CardHeader>
-                        <CardTitle>Basic Information</CardTitle>
-                        <CardDescription>
-                          Essential product details and specifications
-                        </CardDescription>
-                      </CardHeader>
-                      <CardContent className="space-y-4">
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                          <FormField
-                            control={form.control}
-                            name="cardName"
-                            render={({ field }) => (
-                              <FormItem>
-                                <FormLabel>Card Name</FormLabel>
-                                <FormControl>
-                                  <Input
-                                    placeholder="Enter card name"
-                                    {...field}
-                                  />
-                                </FormControl>
-                                <FormMessage />
-                              </FormItem>
-                            )}
-                          />
+                      <FormField
+                        control={form.control}
+                        name="setName"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Set Name</FormLabel>
+                            <FormControl>
+                              <Input placeholder="Enter set name" {...field} />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
 
-                          <FormField
-                            control={form.control}
-                            name="setName"
-                            render={({ field }) => (
-                              <FormItem>
-                                <FormLabel>Set Name</FormLabel>
-                                <FormControl>
-                                  <Input
-                                    placeholder="Enter set name"
-                                    {...field}
-                                  />
-                                </FormControl>
-                                <FormMessage />
-                              </FormItem>
-                            )}
-                          />
-
-                          <FormField
-                            control={form.control}
-                            name="game"
-                            render={({ field }) => (
-                              <FormItem>
-                                <FormLabel>Game</FormLabel>
-                                <Select onValueChange={field.onChange} defaultValue={field.value}>
-                                  <FormControl>
-                                    <SelectTrigger>
-                                      <SelectValue placeholder="Select game" />
-                                    </SelectTrigger>
-                                  </FormControl>
-                                  <SelectContent>
-                                    {GAME_OPTIONS.map((game) => (
-                                      <SelectItem key={game} value={game}>
-                                        {game}
-                                      </SelectItem>
-                                    ))}
-                                  </SelectContent>
-                                </Select>
-                                <FormMessage />
-                              </FormItem>
-                            )}
-                          />
-
-                          <FormField
-                            control={form.control}
-                            name="condition"
-                            render={({ field }) => (
-                              <FormItem>
-                                <FormLabel>Condition</FormLabel>
-                                <Select onValueChange={field.onChange} defaultValue={field.value}>
-                                  <FormControl>
-                                    <SelectTrigger>
-                                      <SelectValue placeholder="Select condition" />
-                                    </SelectTrigger>
-                                  </FormControl>
-                                  <SelectContent>
-                                    {CONDITION_OPTIONS.map((condition) => (
-                                      <SelectItem key={condition.value} value={condition.value}>
-                                        {condition.label}
-                                      </SelectItem>
-                                    ))}
-                                  </SelectContent>
-                                </Select>
-                                <FormMessage />
-                              </FormItem>
-                            )}
-                          />
-
-                          <FormField
-                            control={form.control}
-                            name="rarity"
-                            render={({ field }) => (
-                              <FormItem>
-                                <FormLabel>Rarity</FormLabel>
-                                <Select onValueChange={field.onChange} defaultValue={field.value}>
-                                  <FormControl>
-                                    <SelectTrigger>
-                                      <SelectValue placeholder="Select rarity" />
-                                    </SelectTrigger>
-                                  </FormControl>
-                                  <SelectContent>
-                                    {RARITY_OPTIONS.map((rarity) => (
-                                      <SelectItem key={rarity} value={rarity}>
-                                        {rarity}
-                                      </SelectItem>
-                                    ))}
-                                  </SelectContent>
-                                </Select>
-                                <FormMessage />
-                              </FormItem>
-                            )}
-                          />
-
-                          <FormField
-                            control={form.control}
-                            name="cardNumber"
-                            render={({ field }) => (
-                              <FormItem>
-                                <FormLabel>Card Number</FormLabel>
-                                <FormControl>
-                                  <Input
-                                    placeholder="e.g., 001/264"
-                                    {...field}
-                                  />
-                                </FormControl>
-                                <FormDescription>
-                                  Include set number if available
-                                </FormDescription>
-                                <FormMessage />
-                              </FormItem>
-                            )}
-                          />
-                        </div>
-
-                        <FormField
-                          control={form.control}
-                          name="description"
-                          render={({ field }) => (
-                            <FormItem>
-                              <FormLabel>Description</FormLabel>
+                      <FormField
+                        control={form.control}
+                        name="game"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Game</FormLabel>
+                            <Select onValueChange={field.onChange} defaultValue={field.value}>
                               <FormControl>
-                                <Textarea
-                                  placeholder="Describe the card condition, notable features, or defects..."
-                                  className="min-h-[100px]"
-                                  {...field}
-                                />
+                                <SelectTrigger>
+                                  <SelectValue placeholder="Select game" />
+                                </SelectTrigger>
                               </FormControl>
-                              <FormDescription>
-                                Provide detailed information about the card's condition and any notable features
-                              </FormDescription>
-                              <FormMessage />
-                            </FormItem>
-                          )}
-                        />
+                              <SelectContent>
+                                {GAME_OPTIONS.map((game) => (
+                                  <SelectItem key={game} value={game}>
+                                    {game}
+                                  </SelectItem>
+                                ))}
+                              </SelectContent>
+                            </Select>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
 
-                        {/* Tags Section */}
-                        <div className="space-y-2">
-                          <Label>Product Tags</Label>
-                          <div className="flex flex-wrap gap-2 mb-2">
-                            {tags.map((tag) => (
-                              <Badge key={tag} variant="secondary" className="flex items-center space-x-1">
-                                <span>{tag}</span>
-                                <button
-                                  type="button"
-                                  onClick={() => removeTag(tag)}
-                                  className="ml-1 hover:text-red-500"
-                                >
-                                  <X className="h-3 w-3" />
-                                </button>
-                              </Badge>
-                            ))}
-                          </div>
-                          <div className="flex space-x-2">
-                            <Input
-                              placeholder="Add a tag"
-                              value={newTag}
-                              onChange={(e) => setNewTag(e.target.value)}
-                              onKeyPress={(e) => e.key === 'Enter' && (e.preventDefault(), addTag())}
+                      <FormField
+                        control={form.control}
+                        name="condition"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Condition</FormLabel>
+                            <Select onValueChange={field.onChange} defaultValue={field.value}>
+                              <FormControl>
+                                <SelectTrigger>
+                                  <SelectValue placeholder="Select condition" />
+                                </SelectTrigger>
+                              </FormControl>
+                              <SelectContent>
+                                {CONDITION_OPTIONS.map((condition) => (
+                                  <SelectItem key={condition.value} value={condition.value}>
+                                    {condition.label}
+                                  </SelectItem>
+                                ))}
+                              </SelectContent>
+                            </Select>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+
+                      <FormField
+                        control={form.control}
+                        name="rarity"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Rarity</FormLabel>
+                            <Select onValueChange={field.onChange} defaultValue={field.value}>
+                              <FormControl>
+                                <SelectTrigger>
+                                  <SelectValue placeholder="Select rarity" />
+                                </SelectTrigger>
+                              </FormControl>
+                              <SelectContent>
+                                {RARITY_OPTIONS.map((rarity) => (
+                                  <SelectItem key={rarity} value={rarity}>
+                                    {rarity}
+                                  </SelectItem>
+                                ))}
+                              </SelectContent>
+                            </Select>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+
+                      <FormField
+                        control={form.control}
+                        name="cardNumber"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Card Number</FormLabel>
+                            <FormControl>
+                              <Input placeholder="e.g., 001/264" {...field} />
+                            </FormControl>
+                            <FormDescription>
+                              Include set number if available
+                            </FormDescription>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                    </div>
+
+                    <FormField
+                      control={form.control}
+                      name="description"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Description</FormLabel>
+                          <FormControl>
+                            <Textarea
+                              placeholder="Describe the card condition, notable features, or defects..."
+                              className="min-h-[100px]"
+                              {...field}
                             />
-                            <Button type="button" onClick={addTag} variant="outline" size="sm">
-                              <Plus className="h-4 w-4" />
-                            </Button>
-                          </div>
+                          </FormControl>
+                          <FormDescription>
+                            Provide detailed information about the card's condition and any notable features
+                          </FormDescription>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+
+                    {/* Tags Section */}
+                    <div className="space-y-2">
+                      <Label>Product Tags</Label>
+                      <div className="flex flex-wrap gap-2 mb-2">
+                        {tags.map((tag) => (
+                          <Badge key={tag} variant="secondary" className="flex items-center space-x-1">
+                            <span>{tag}</span>
+                            <button
+                              type="button"
+                              onClick={() => removeTag(tag)}
+                              className="ml-1 hover:text-red-500"
+                            >
+                              <X className="h-3 w-3" />
+                            </button>
+                          </Badge>
+                        ))}
+                      </div>
+                      <div className="flex space-x-2">
+                        <Input
+                          placeholder="Add a tag"
+                          value={newTag}
+                          onChange={(e) => setNewTag(e.target.value)}
+                          onKeyPress={(e) => e.key === 'Enter' && (e.preventDefault(), addTag())}
+                        />
+                        <Button type="button" onClick={addTag} variant="outline" size="sm">
+                          <Plus className="h-4 w-4" />
+                        </Button>
+                      </div>
+                    </div>
+                  </CardContent>
+                </Card>
+
+                {/* Pricing Section */}
+                <Card>
+                  <CardHeader>
+                    <CardTitle className="flex items-center">
+                      <DollarSign className="h-5 w-5 mr-2" />
+                      Pricing & Profit Analysis
+                    </CardTitle>
+                    <CardDescription>
+                      Set competitive pricing and track profitability
+                    </CardDescription>
+                  </CardHeader>
+                  <CardContent className="space-y-6">
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                      <FormField
+                        control={form.control}
+                        name="salePrice"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Sale Price</FormLabel>
+                            <FormControl>
+                              <div className="relative">
+                                <DollarSign className="absolute left-3 top-3 h-4 w-4 text-gray-400" />
+                                <Input
+                                  type="number"
+                                  step="0.01"
+                                  min="0"
+                                  className="pl-9"
+                                  placeholder="0.00"
+                                  {...field}
+                                  onChange={(e) => field.onChange(parseFloat(e.target.value) || 0)}
+                                />
+                              </div>
+                            </FormControl>
+                            <FormDescription>Current selling price</FormDescription>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+
+                      <FormField
+                        control={form.control}
+                        name="compareAtPrice"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Compare At Price</FormLabel>
+                            <FormControl>
+                              <div className="relative">
+                                <DollarSign className="absolute left-3 top-3 h-4 w-4 text-gray-400" />
+                                <Input
+                                  type="number"
+                                  step="0.01"
+                                  min="0"
+                                  className="pl-9"
+                                  placeholder="0.00"
+                                  {...field}
+                                  onChange={(e) => field.onChange(parseFloat(e.target.value) || 0)}
+                                />
+                              </div>
+                            </FormControl>
+                            <FormDescription>Original or MSRP price for reference</FormDescription>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+
+                      <FormField
+                        control={form.control}
+                        name="costBasis"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Cost Basis</FormLabel>
+                            <FormControl>
+                              <div className="relative">
+                                <DollarSign className="absolute left-3 top-3 h-4 w-4 text-gray-400" />
+                                <Input
+                                  type="number"
+                                  step="0.01"
+                                  min="0"
+                                  className="pl-9"
+                                  placeholder="0.00"
+                                  {...field}
+                                  onChange={(e) => field.onChange(parseFloat(e.target.value) || 0)}
+                                />
+                              </div>
+                            </FormControl>
+                            <FormDescription>What you paid for this card</FormDescription>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                    </div>
+
+                    {/* Profit Analysis */}
+                    <div className="bg-gray-50 p-4 rounded-lg">
+                      <h4 className="font-medium text-gray-900 mb-3 flex items-center">
+                        <TrendingUp className="h-4 w-4 mr-2" />
+                        Profit Analysis
+                      </h4>
+                      <div className="grid grid-cols-2 gap-4">
+                        <div>
+                          <p className="text-sm text-gray-600">Profit Margin</p>
+                          <p className="text-2xl font-bold text-green-600">{calculateProfitMargin()}%</p>
                         </div>
-                      </CardContent>
-                    </Card>
-                  </TabsContent>
-
-                  {/* Pricing Tab */}
-                  <TabsContent value="pricing" className="space-y-6">
-                    <Card>
-                      <CardHeader>
-                        <CardTitle>Pricing & Profit Analysis</CardTitle>
-                        <CardDescription>
-                          Set competitive pricing and track profitability
-                        </CardDescription>
-                      </CardHeader>
-                      <CardContent className="space-y-6">
-                        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                          <FormField
-                            control={form.control}
-                            name="salePrice"
-                            render={({ field }) => (
-                              <FormItem>
-                                <FormLabel>Sale Price</FormLabel>
-                                <FormControl>
-                                  <div className="relative">
-                                    <DollarSign className="absolute left-3 top-3 h-4 w-4 text-gray-400" />
-                                    <Input
-                                      type="number"
-                                      step="0.01"
-                                      min="0"
-                                      className="pl-9"
-                                      placeholder="0.00"
-                                      {...field}
-                                      onChange={(e) => field.onChange(parseFloat(e.target.value) || 0)}
-                                    />
-                                  </div>
-                                </FormControl>
-                                <FormDescription>
-                                  Current selling price
-                                </FormDescription>
-                                <FormMessage />
-                              </FormItem>
-                            )}
-                          />
-
-                          <FormField
-                            control={form.control}
-                            name="compareAtPrice"
-                            render={({ field }) => (
-                              <FormItem>
-                                <FormLabel>Compare At Price</FormLabel>
-                                <FormControl>
-                                  <div className="relative">
-                                    <DollarSign className="absolute left-3 top-3 h-4 w-4 text-gray-400" />
-                                    <Input
-                                      type="number"
-                                      step="0.01"
-                                      min="0"
-                                      className="pl-9"
-                                      placeholder="0.00"
-                                      {...field}
-                                      onChange={(e) => field.onChange(parseFloat(e.target.value) || 0)}
-                                    />
-                                  </div>
-                                </FormControl>
-                                <FormDescription>
-                                  Original or MSRP price for reference
-                                </FormDescription>
-                                <FormMessage />
-                              </FormItem>
-                            )}
-                          />
-
-                          <FormField
-                            control={form.control}
-                            name="costBasis"
-                            render={({ field }) => (
-                              <FormItem>
-                                <FormLabel>Cost Basis</FormLabel>
-                                <FormControl>
-                                  <div className="relative">
-                                    <DollarSign className="absolute left-3 top-3 h-4 w-4 text-gray-400" />
-                                    <Input
-                                      type="number"
-                                      step="0.01"
-                                      min="0"
-                                      className="pl-9"
-                                      placeholder="0.00"
-                                      {...field}
-                                      onChange={(e) => field.onChange(parseFloat(e.target.value) || 0)}
-                                    />
-                                  </div>
-                                </FormControl>
-                                <FormDescription>
-                                  What you paid for this card
-                                </FormDescription>
-                                <FormMessage />
-                              </FormItem>
-                            )}
-                          />
+                        <div>
+                          <p className="text-sm text-gray-600">Profit per Unit</p>
+                          <p className="text-2xl font-bold text-green-600">${calculateProfit()}</p>
                         </div>
+                      </div>
+                    </div>
+                  </CardContent>
+                </Card>
 
-                        {/* Profit Analysis */}
-                        <div className="bg-gray-50 p-4 rounded-lg">
-                          <h4 className="font-medium text-gray-900 mb-3 flex items-center">
-                            <TrendingUp className="h-4 w-4 mr-2" />
-                            Profit Analysis
-                          </h4>
-                          <div className="grid grid-cols-2 gap-4">
-                            <div>
-                              <p className="text-sm text-gray-600">Profit Margin</p>
-                              <p className="text-2xl font-bold text-green-600">{calculateProfitMargin()}%</p>
+                {/* Inventory Section */}
+                <Card>
+                  <CardHeader>
+                    <CardTitle className="flex items-center">
+                      <Package className="h-5 w-5 mr-2" />
+                      Inventory Management
+                    </CardTitle>
+                    <CardDescription>
+                      Track stock levels and inventory settings
+                    </CardDescription>
+                  </CardHeader>
+                  <CardContent className="space-y-6">
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                      <FormField
+                        control={form.control}
+                        name="quantity"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Stock Quantity</FormLabel>
+                            <FormControl>
+                              <Input
+                                type="number"
+                                min="0"
+                                placeholder="0"
+                                {...field}
+                                onChange={(e) => field.onChange(parseInt(e.target.value) || 0)}
+                              />
+                            </FormControl>
+                            <FormDescription>Current inventory count</FormDescription>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+
+                      <FormField
+                        control={form.control}
+                        name="lowStockThreshold"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Low Stock Alert</FormLabel>
+                            <FormControl>
+                              <Input
+                                type="number"
+                                min="0"
+                                placeholder="5"
+                                {...field}
+                                onChange={(e) => field.onChange(parseInt(e.target.value) || 0)}
+                              />
+                            </FormControl>
+                            <FormDescription>Get notified when stock falls below this level</FormDescription>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                    </div>
+
+                    <Separator />
+
+                    <div className="space-y-4">
+                      <FormField
+                        control={form.control}
+                        name="trackInventory"
+                        render={({ field }) => (
+                          <FormItem className="flex flex-row items-center justify-between rounded-lg border p-4">
+                            <div className="space-y-0.5">
+                              <FormLabel className="text-base">Track Inventory</FormLabel>
+                              <FormDescription>
+                                Enable automatic inventory tracking for this product
+                              </FormDescription>
                             </div>
-                            <div>
-                              <p className="text-sm text-gray-600">Profit per Unit</p>
-                              <p className="text-2xl font-bold text-green-600">${calculateProfit()}</p>
+                            <FormControl>
+                              <Switch
+                                checked={field.value}
+                                onCheckedChange={field.onChange}
+                              />
+                            </FormControl>
+                          </FormItem>
+                        )}
+                      />
+
+                      <FormField
+                        control={form.control}
+                        name="continueSellingWhenOutOfStock"
+                        render={({ field }) => (
+                          <FormItem className="flex flex-row items-center justify-between rounded-lg border p-4">
+                            <div className="space-y-0.5">
+                              <FormLabel className="text-base">Continue selling when out of stock</FormLabel>
+                              <FormDescription>
+                                Allow customers to purchase this product when inventory reaches zero
+                              </FormDescription>
                             </div>
-                          </div>
+                            <FormControl>
+                              <Switch
+                                checked={field.value}
+                                onCheckedChange={field.onChange}
+                              />
+                            </FormControl>
+                          </FormItem>
+                        )}
+                      />
+                    </div>
+                  </CardContent>
+                </Card>
+
+                {/* SEO Section */}
+                <Card>
+                  <CardHeader>
+                    <CardTitle className="flex items-center justify-between">
+                      <div className="flex items-center">
+                        <Search className="h-5 w-5 mr-2" />
+                        Search Engine Optimization
+                      </div>
+                      <div className="flex items-center space-x-2">
+                        <span className="text-sm text-gray-600">SEO Score:</span>
+                        <Badge variant={getSEOScore() >= 80 ? "default" : getSEOScore() >= 60 ? "secondary" : "destructive"}>
+                          {getSEOScore()}/100
+                        </Badge>
+                      </div>
+                    </CardTitle>
+                    <CardDescription>
+                      Optimize your product for search engines and improve visibility
+                    </CardDescription>
+                  </CardHeader>
+                  <CardContent className="space-y-6">
+                    <FormField
+                      control={form.control}
+                      name="metaTitle"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel className="flex items-center justify-between">
+                            <span>Page Title</span>
+                            <span className="text-xs text-gray-500">{field.value?.length || 0}/60</span>
+                          </FormLabel>
+                          <FormControl>
+                            <Input placeholder="Enter SEO-friendly page title" {...field} />
+                          </FormControl>
+                          <FormDescription>
+                            Appears in search results and browser tabs (30-60 characters recommended)
+                          </FormDescription>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+
+                    <FormField
+                      control={form.control}
+                      name="metaDescription"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel className="flex items-center justify-between">
+                            <span>Meta Description</span>
+                            <span className="text-xs text-gray-500">{field.value?.length || 0}/160</span>
+                          </FormLabel>
+                          <FormControl>
+                            <Textarea
+                              placeholder="Write a compelling description for search results"
+                              className="min-h-[80px]"
+                              {...field}
+                            />
+                          </FormControl>
+                          <FormDescription>
+                            Shows up in search results below the title (120-160 characters recommended)
+                          </FormDescription>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+
+                    {/* SEO Preview */}
+                    <div className="bg-gray-50 p-4 rounded-lg">
+                      <h4 className="font-medium text-gray-900 mb-3">Search Preview</h4>
+                      <div className="space-y-1">
+                        <div className="text-blue-600 hover:underline cursor-pointer text-lg">
+                          {form.watch("metaTitle") || productData?.cardName || "Product Title"}
                         </div>
-                      </CardContent>
-                    </Card>
-                  </TabsContent>
-
-                  {/* Inventory Tab */}
-                  <TabsContent value="inventory" className="space-y-6">
-                    <Card>
-                      <CardHeader>
-                        <CardTitle>Inventory Management</CardTitle>
-                        <CardDescription>
-                          Track stock levels and inventory settings
-                        </CardDescription>
-                      </CardHeader>
-                      <CardContent className="space-y-6">
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                          <FormField
-                            control={form.control}
-                            name="quantity"
-                            render={({ field }) => (
-                              <FormItem>
-                                <FormLabel>Stock Quantity</FormLabel>
-                                <FormControl>
-                                  <Input
-                                    type="number"
-                                    min="0"
-                                    placeholder="0"
-                                    {...field}
-                                    onChange={(e) => field.onChange(parseInt(e.target.value) || 0)}
-                                  />
-                                </FormControl>
-                                <FormDescription>
-                                  Current inventory count
-                                </FormDescription>
-                                <FormMessage />
-                              </FormItem>
-                            )}
-                          />
-
-                          <FormField
-                            control={form.control}
-                            name="lowStockThreshold"
-                            render={({ field }) => (
-                              <FormItem>
-                                <FormLabel>Low Stock Alert</FormLabel>
-                                <FormControl>
-                                  <Input
-                                    type="number"
-                                    min="0"
-                                    placeholder="5"
-                                    {...field}
-                                    onChange={(e) => field.onChange(parseInt(e.target.value) || 0)}
-                                  />
-                                </FormControl>
-                                <FormDescription>
-                                  Get notified when stock falls below this level
-                                </FormDescription>
-                                <FormMessage />
-                              </FormItem>
-                            )}
-                          />
+                        <div className="text-green-700 text-sm">
+                          yourstore.com/products/{form.watch("searchEngineHandle") || "product-handle"}
                         </div>
-
-                        <Separator />
-
-                        <div className="space-y-4">
-                          <FormField
-                            control={form.control}
-                            name="trackInventory"
-                            render={({ field }) => (
-                              <FormItem className="flex flex-row items-center justify-between rounded-lg border p-4">
-                                <div className="space-y-0.5">
-                                  <FormLabel className="text-base">Track Inventory</FormLabel>
-                                  <FormDescription>
-                                    Enable automatic inventory tracking for this product
-                                  </FormDescription>
-                                </div>
-                                <FormControl>
-                                  <Switch
-                                    checked={field.value}
-                                    onCheckedChange={field.onChange}
-                                  />
-                                </FormControl>
-                              </FormItem>
-                            )}
-                          />
-
-                          <FormField
-                            control={form.control}
-                            name="continueSellingWhenOutOfStock"
-                            render={({ field }) => (
-                              <FormItem className="flex flex-row items-center justify-between rounded-lg border p-4">
-                                <div className="space-y-0.5">
-                                  <FormLabel className="text-base">Continue selling when out of stock</FormLabel>
-                                  <FormDescription>
-                                    Allow customers to purchase this product when inventory reaches zero
-                                  </FormDescription>
-                                </div>
-                                <FormControl>
-                                  <Switch
-                                    checked={field.value}
-                                    onCheckedChange={field.onChange}
-                                  />
-                                </FormControl>
-                              </FormItem>
-                            )}
-                          />
-
-                          <FormField
-                            control={form.control}
-                            name="allowBackorders"
-                            render={({ field }) => (
-                              <FormItem className="flex flex-row items-center justify-between rounded-lg border p-4">
-                                <div className="space-y-0.5">
-                                  <FormLabel className="text-base">Allow Backorders</FormLabel>
-                                  <FormDescription>
-                                    Accept orders for items that are temporarily out of stock
-                                  </FormDescription>
-                                </div>
-                                <FormControl>
-                                  <Switch
-                                    checked={field.value}
-                                    onCheckedChange={field.onChange}
-                                  />
-                                </FormControl>
-                              </FormItem>
-                            )}
-                          />
+                        <div className="text-gray-600 text-sm">
+                          {form.watch("metaDescription") || "Product description will appear here..."}
                         </div>
-                      </CardContent>
-                    </Card>
-                  </TabsContent>
+                      </div>
+                    </div>
+                  </CardContent>
+                </Card>
 
-                  {/* SEO Tab */}
-                  <TabsContent value="seo" className="space-y-6">
-                    <Card>
-                      <CardHeader>
-                        <CardTitle className="flex items-center justify-between">
-                          <span>Search Engine Optimization</span>
-                          <div className="flex items-center space-x-2">
-                            <span className="text-sm text-gray-600">SEO Score:</span>
-                            <Badge variant={getSEOScore() >= 80 ? "default" : getSEOScore() >= 60 ? "secondary" : "destructive"}>
-                              {getSEOScore()}/100
-                            </Badge>
-                          </div>
-                        </CardTitle>
-                        <CardDescription>
-                          Optimize your product for search engines and improve visibility
-                        </CardDescription>
-                      </CardHeader>
-                      <CardContent className="space-y-6">
+                {/* Advanced Section */}
+                <Card>
+                  <CardHeader>
+                    <CardTitle className="flex items-center">
+                      <Settings className="h-5 w-5 mr-2" />
+                      Advanced Settings
+                    </CardTitle>
+                    <CardDescription>
+                      Shipping dimensions and internal notes
+                    </CardDescription>
+                  </CardHeader>
+                  <CardContent className="space-y-6">
+                    <div>
+                      <h4 className="font-medium text-gray-900 mb-4">Shipping & Dimensions</h4>
+                      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
                         <FormField
                           control={form.control}
-                          name="metaTitle"
+                          name="weight"
                           render={({ field }) => (
                             <FormItem>
-                              <FormLabel className="flex items-center justify-between">
-                                <span>Page Title</span>
-                                <span className="text-xs text-gray-500">{field.value?.length || 0}/60</span>
-                              </FormLabel>
+                              <FormLabel>Weight (oz)</FormLabel>
                               <FormControl>
                                 <Input
-                                  placeholder="Enter SEO-friendly page title"
+                                  type="number"
+                                  step="0.01"
+                                  min="0"
+                                  placeholder="0.0"
                                   {...field}
+                                  onChange={(e) => field.onChange(parseFloat(e.target.value) || 0)}
                                 />
                               </FormControl>
-                              <FormDescription>
-                                Appears in search results and browser tabs (30-60 characters recommended)
-                              </FormDescription>
                               <FormMessage />
                             </FormItem>
                           )}
@@ -816,227 +830,93 @@ export default function AdminProductEdit() {
 
                         <FormField
                           control={form.control}
-                          name="metaDescription"
+                          name="length"
                           render={({ field }) => (
                             <FormItem>
-                              <FormLabel className="flex items-center justify-between">
-                                <span>Meta Description</span>
-                                <span className="text-xs text-gray-500">{field.value?.length || 0}/160</span>
-                              </FormLabel>
-                              <FormControl>
-                                <Textarea
-                                  placeholder="Write a compelling description for search results"
-                                  className="min-h-[80px]"
-                                  {...field}
-                                />
-                              </FormControl>
-                              <FormDescription>
-                                Shows up in search results below the title (120-160 characters recommended)
-                              </FormDescription>
-                              <FormMessage />
-                            </FormItem>
-                          )}
-                        />
-
-                        <FormField
-                          control={form.control}
-                          name="searchEngineHandle"
-                          render={({ field }) => (
-                            <FormItem>
-                              <FormLabel>URL Handle</FormLabel>
+                              <FormLabel>Length (in)</FormLabel>
                               <FormControl>
                                 <Input
-                                  placeholder="product-url-slug"
+                                  type="number"
+                                  step="0.1"
+                                  min="0"
+                                  placeholder="0.0"
                                   {...field}
+                                  onChange={(e) => field.onChange(parseFloat(e.target.value) || 0)}
                                 />
                               </FormControl>
-                              <FormDescription>
-                                Custom URL path for this product (use hyphens, no spaces)
-                              </FormDescription>
                               <FormMessage />
                             </FormItem>
                           )}
                         />
 
-                        {/* SEO Preview */}
-                        <div className="bg-gray-50 p-4 rounded-lg">
-                          <h4 className="font-medium text-gray-900 mb-3">Search Preview</h4>
-                          <div className="space-y-1">
-                            <div className="text-blue-600 hover:underline cursor-pointer text-lg">
-                              {form.watch("metaTitle") || productData?.cardName || "Product Title"}
-                            </div>
-                            <div className="text-green-700 text-sm">
-                              yourstore.com/products/{form.watch("searchEngineHandle") || "product-handle"}
-                            </div>
-                            <div className="text-gray-600 text-sm">
-                              {form.watch("metaDescription") || "Product description will appear here..."}
-                            </div>
-                          </div>
-                        </div>
-
-                        {/* SEO Health Check */}
-                        <div className="bg-blue-50 p-4 rounded-lg">
-                          <h4 className="font-medium text-blue-900 mb-3 flex items-center">
-                            <CheckCircle className="h-4 w-4 mr-2" />
-                            SEO Health Check
-                          </h4>
-                          <div className="space-y-2 text-sm">
-                            <div className="flex items-center space-x-2">
-                              {(form.watch("metaTitle") || "").length >= 30 && (form.watch("metaTitle") || "").length <= 60 ? 
-                                <CheckCircle className="h-4 w-4 text-green-500" /> : 
-                                <AlertCircle className="h-4 w-4 text-yellow-500" />
-                              }
-                              <span>Page title length (30-60 characters)</span>
-                            </div>
-                            <div className="flex items-center space-x-2">
-                              {(form.watch("metaDescription") || "").length >= 120 && (form.watch("metaDescription") || "").length <= 160 ? 
-                                <CheckCircle className="h-4 w-4 text-green-500" /> : 
-                                <AlertCircle className="h-4 w-4 text-yellow-500" />
-                              }
-                              <span>Meta description length (120-160 characters)</span>
-                            </div>
-                            <div className="flex items-center space-x-2">
-                              {(form.watch("searchEngineHandle") || "").length > 3 ? 
-                                <CheckCircle className="h-4 w-4 text-green-500" /> : 
-                                <AlertCircle className="h-4 w-4 text-yellow-500" />
-                              }
-                              <span>URL handle is defined</span>
-                            </div>
-                          </div>
-                        </div>
-                      </CardContent>
-                    </Card>
-                  </TabsContent>
-
-                  {/* Advanced Tab */}
-                  <TabsContent value="advanced" className="space-y-6">
-                    <Card>
-                      <CardHeader>
-                        <CardTitle>Shipping & Dimensions</CardTitle>
-                        <CardDescription>
-                          Physical properties for accurate shipping calculations
-                        </CardDescription>
-                      </CardHeader>
-                      <CardContent className="space-y-4">
-                        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-                          <FormField
-                            control={form.control}
-                            name="weight"
-                            render={({ field }) => (
-                              <FormItem>
-                                <FormLabel>Weight (oz)</FormLabel>
-                                <FormControl>
-                                  <Input
-                                    type="number"
-                                    step="0.01"
-                                    min="0"
-                                    placeholder="0.0"
-                                    {...field}
-                                    onChange={(e) => field.onChange(parseFloat(e.target.value) || 0)}
-                                  />
-                                </FormControl>
-                                <FormMessage />
-                              </FormItem>
-                            )}
-                          />
-
-                          <FormField
-                            control={form.control}
-                            name="length"
-                            render={({ field }) => (
-                              <FormItem>
-                                <FormLabel>Length (in)</FormLabel>
-                                <FormControl>
-                                  <Input
-                                    type="number"
-                                    step="0.1"
-                                    min="0"
-                                    placeholder="0.0"
-                                    {...field}
-                                    onChange={(e) => field.onChange(parseFloat(e.target.value) || 0)}
-                                  />
-                                </FormControl>
-                                <FormMessage />
-                              </FormItem>
-                            )}
-                          />
-
-                          <FormField
-                            control={form.control}
-                            name="width"
-                            render={({ field }) => (
-                              <FormItem>
-                                <FormLabel>Width (in)</FormLabel>
-                                <FormControl>
-                                  <Input
-                                    type="number"
-                                    step="0.1"
-                                    min="0"
-                                    placeholder="0.0"
-                                    {...field}
-                                    onChange={(e) => field.onChange(parseFloat(e.target.value) || 0)}
-                                  />
-                                </FormControl>
-                                <FormMessage />
-                              </FormItem>
-                            )}
-                          />
-
-                          <FormField
-                            control={form.control}
-                            name="height"
-                            render={({ field }) => (
-                              <FormItem>
-                                <FormLabel>Height (in)</FormLabel>
-                                <FormControl>
-                                  <Input
-                                    type="number"
-                                    step="0.1"
-                                    min="0"
-                                    placeholder="0.0"
-                                    {...field}
-                                    onChange={(e) => field.onChange(parseFloat(e.target.value) || 0)}
-                                  />
-                                </FormControl>
-                                <FormMessage />
-                              </FormItem>
-                            )}
-                          />
-                        </div>
-                      </CardContent>
-                    </Card>
-
-                    <Card>
-                      <CardHeader>
-                        <CardTitle>Internal Notes</CardTitle>
-                        <CardDescription>
-                          Private notes for internal use only
-                        </CardDescription>
-                      </CardHeader>
-                      <CardContent>
                         <FormField
                           control={form.control}
-                          name="internalNotes"
+                          name="width"
                           render={({ field }) => (
                             <FormItem>
+                              <FormLabel>Width (in)</FormLabel>
                               <FormControl>
-                                <Textarea
-                                  placeholder="Add internal notes, purchase history, or other private information..."
-                                  className="min-h-[100px]"
+                                <Input
+                                  type="number"
+                                  step="0.1"
+                                  min="0"
+                                  placeholder="0.0"
                                   {...field}
+                                  onChange={(e) => field.onChange(parseFloat(e.target.value) || 0)}
                                 />
                               </FormControl>
-                              <FormDescription>
-                                These notes are only visible to you and other administrators
-                              </FormDescription>
                               <FormMessage />
                             </FormItem>
                           )}
                         />
-                      </CardContent>
-                    </Card>
-                  </TabsContent>
-                </Tabs>
+
+                        <FormField
+                          control={form.control}
+                          name="height"
+                          render={({ field }) => (
+                            <FormItem>
+                              <FormLabel>Height (in)</FormLabel>
+                              <FormControl>
+                                <Input
+                                  type="number"
+                                  step="0.1"
+                                  min="0"
+                                  placeholder="0.0"
+                                  {...field}
+                                  onChange={(e) => field.onChange(parseFloat(e.target.value) || 0)}
+                                />
+                              </FormControl>
+                              <FormMessage />
+                            </FormItem>
+                          )}
+                        />
+                      </div>
+                    </div>
+
+                    <Separator />
+
+                    <FormField
+                      control={form.control}
+                      name="internalNotes"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Internal Notes</FormLabel>
+                          <FormControl>
+                            <Textarea
+                              placeholder="Add internal notes, purchase history, or other private information..."
+                              className="min-h-[100px]"
+                              {...field}
+                            />
+                          </FormControl>
+                          <FormDescription>
+                            These notes are only visible to you and other administrators
+                          </FormDescription>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                  </CardContent>
+                </Card>
               </form>
             </Form>
           </div>
@@ -1089,10 +969,6 @@ export default function AdminProductEdit() {
                     Camera
                   </Button>
                 </div>
-                <Button variant="outline" size="sm" className="w-full">
-                  <Upload className="h-4 w-4 mr-2" />
-                  Add More Images
-                </Button>
               </CardContent>
             </Card>
 
