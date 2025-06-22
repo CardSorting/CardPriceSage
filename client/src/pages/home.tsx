@@ -42,7 +42,6 @@ interface MarketplaceItem {
 export default function Home() {
   const [, setLocation] = useLocation();
   const [searchQuery, setSearchQuery] = useState('');
-  const [selectedGame, setSelectedGame] = useState('all');
   const [sortBy, setSortBy] = useState('newest');
   const { isAuthenticated, user } = useAuth();
   const { toast } = useToast();
@@ -85,14 +84,7 @@ export default function Home() {
   });
 
   const { data: marketplaceItems = [], isLoading } = useQuery<MarketplaceItem[]>({
-    queryKey: ['/api/marketplace', selectedGame],
-    queryFn: async () => {
-      const includeAccessories = selectedGame === 'Accessories' || selectedGame === 'all';
-      const url = `/api/marketplace${includeAccessories ? '?includeAccessories=true' : ''}`;
-      const response = await fetch(url);
-      if (!response.ok) throw new Error('Failed to fetch marketplace items');
-      return response.json();
-    },
+    queryKey: ['/api/marketplace'],
   });
 
   // Fetch cart data to show item count
@@ -112,8 +104,7 @@ export default function Home() {
                          item.cardName.toLowerCase().includes(searchLower) ||
                          (item.setName && item.setName.toLowerCase().includes(searchLower)) ||
                          item.game.toLowerCase().includes(searchLower);
-    const matchesGame = selectedGame === 'all' || item.game === selectedGame;
-    return matchesSearch && matchesGame;
+    return matchesSearch;
   });
 
   const sortedItems = [...filteredItems].sort((a, b) => {
@@ -240,15 +231,19 @@ export default function Home() {
                 {/* Search Bar */}
                 <div className="flex-1 max-w-2xl flex">
                   <select 
-                    value={selectedGame}
-                    onChange={(e) => setSelectedGame(e.target.value)}
+                    value=""
+                    onChange={(e) => {
+                      if (e.target.value) {
+                        setLocation(e.target.value);
+                      }
+                    }}
                     className="bg-gray-100 text-gray-900 px-3 py-2 rounded-l-md border-0 text-sm font-medium focus:outline-none min-w-[140px]"
                   >
-                    <option value="all">All Categories</option>
-                    <option value="Pokemon">Pokémon</option>
-                    <option value="Magic: The Gathering">Magic</option>
-                    <option value="Yu-Gi-Oh!">Yu-Gi-Oh</option>
-                    <option value="Accessories">Accessories</option>
+                    <option value="">All Categories</option>
+                    <option value="/category/pokemon">Pokémon</option>
+                    <option value="/category/magic-the-gathering">Magic</option>
+                    <option value="/category/yu-gi-oh">Yu-Gi-Oh</option>
+                    <option value="/category/accessories">Accessories</option>
                   </select>
                   <div className="flex-1 relative">
                     <Input
@@ -339,10 +334,7 @@ export default function Home() {
                   <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" />
                   </svg>
-                  <span 
-                    className="font-bold cursor-pointer"
-                    onClick={() => setSelectedGame('all')}
-                  >
+                  <span className="font-bold">
                     All Games
                   </span>
                 </div>
