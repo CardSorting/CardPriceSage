@@ -1664,6 +1664,33 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Admin: Get individual product
+  app.get("/api/admin/products/:productId", isAuthenticated, isAdmin, async (req: any, res) => {
+    try {
+      const productId = parseInt(req.params.productId);
+      const product = await storage.getMarketplaceCard(productId);
+      
+      if (!product) {
+        return res.status(404).json({ error: "Product not found" });
+      }
+      
+      // Convert cents to dollars for API response
+      const response = {
+        ...product,
+        estimatedValue: product.estimatedValue ? product.estimatedValue / 100 : 0,
+        salePrice: product.salePrice ? product.salePrice / 100 : 0,
+        notes: product.description || "",
+        rarity: product.rarity || "",
+        cardNumber: product.cardNumber || "",
+      };
+      
+      res.json(response);
+    } catch (error: any) {
+      console.error("Admin get product error:", error);
+      res.status(500).json({ error: "Failed to fetch product" });
+    }
+  });
+
   // Admin: Update product
   app.patch("/api/admin/products/:productId", isAuthenticated, isAdmin, async (req: any, res) => {
     try {

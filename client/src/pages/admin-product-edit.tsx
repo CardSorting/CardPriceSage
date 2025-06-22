@@ -113,7 +113,7 @@ export default function AdminProductEdit() {
   const productId = params?.productId ? parseInt(params.productId) : null;
 
   const { data: product, isLoading } = useQuery({
-    queryKey: ["/api/admin/products", productId],
+    queryKey: [`/api/admin/products/${productId}`],
     enabled: !!productId,
   });
 
@@ -158,7 +158,7 @@ export default function AdminProductEdit() {
         condition: productData.condition || "",
         rarity: productData.rarity || "",
         cardNumber: productData.cardNumber || "",
-        description: productData.notes || "",
+        description: productData.notes || productData.description || "",
         quantity: productData.quantity || 1,
         salePrice: productData.salePrice || 0,
         compareAtPrice: productData.compareAtPrice || 0,
@@ -281,8 +281,8 @@ export default function AdminProductEdit() {
                 Back to Products
               </Button>
               <div>
-                <h1 className="text-2xl font-bold text-gray-900">{productData?.cardName || "Product"}</h1>
-                <p className="text-sm text-gray-500">{productData?.setName || ""} • {productData?.game || ""}</p>
+                <h1 className="text-2xl font-bold text-gray-900">{product?.cardName || "Product"}</h1>
+                <p className="text-sm text-gray-500">{product?.setName || ""} • {product?.game || ""}</p>
               </div>
             </div>
             <div className="flex items-center space-x-3">
