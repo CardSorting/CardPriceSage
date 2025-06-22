@@ -78,7 +78,7 @@ export function BottomNavigation() {
     <nav className="md:hidden fixed bottom-0 left-0 right-0 bg-white border-t border-gray-200 z-50">
       <div className={cn(
         "grid h-16",
-        isAuthenticated ? (isAdmin ? "grid-cols-6" : "grid-cols-5") : "grid-cols-3"
+        isAuthenticated ? (isAdmin ? "grid-cols-5" : "grid-cols-4") : "grid-cols-3"
       )}>
         {navItems.map((item) => {
           if (item.onClick) {
