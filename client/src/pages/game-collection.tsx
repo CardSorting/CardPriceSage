@@ -473,12 +473,20 @@ function GameCollection() {
   const { data: gameCards = [], isLoading } = useQuery<UserCard[]>({
     queryKey: ['/api/cards', 'game', currentGame],
     queryFn: async () => {
-      const response = await fetch(`/api/cards?game=${encodeURIComponent(currentGame)}`);
+      const timestamp = Date.now();
+      const response = await fetch(`/api/cards?game=${encodeURIComponent(currentGame)}&_t=${timestamp}`, {
+        headers: {
+          'Cache-Control': 'no-cache',
+          'Pragma': 'no-cache'
+        }
+      });
       if (!response.ok) throw new Error('Failed to fetch cards');
       const allCards = await response.json();
       return allCards.filter((card: UserCard) => card.game === currentGame);
     },
-    enabled: isAuthenticated
+    enabled: isAuthenticated,
+    staleTime: 0, // Always refetch
+    cacheTime: 0  // Don't cache results
   });
 
   // Calculate metrics for this game
@@ -559,19 +567,27 @@ function GameCollection() {
   const deleteCardMutation = useMutation({
     mutationFn: async (cardId: number) => {
       const response = await fetch(`/api/cards/${cardId}`, {
-        method: 'DELETE'
+        method: 'DELETE',
+        headers: {
+          'Cache-Control': 'no-cache',
+          'Pragma': 'no-cache'
+        }
       });
       if (!response.ok) throw new Error('Failed to delete card');
       return response.json();
     },
     onSuccess: () => {
-      // Invalidate all card-related queries to ensure UI updates immediately
+      // Force immediate refetch by removing all cached data
+      queryClient.removeQueries({ queryKey: ['/api/cards'] });
+      queryClient.removeQueries({ queryKey: ['/api/marketplace'] });
+      queryClient.removeQueries({ queryKey: ['/api/cart'] });
+      
+      // Invalidate to trigger fresh fetch
       queryClient.invalidateQueries({ queryKey: ['/api/cards'] });
       queryClient.invalidateQueries({ queryKey: ['/api/marketplace'] });
-      queryClient.invalidateQueries({ queryKey: ['/api/cart'] });
       
-      // Also clear any prefetched queries
-      queryClient.removeQueries({ queryKey: ['/api/cards'] });
+      // Force immediate refetch of current game cards
+      queryClient.refetchQueries({ queryKey: ['/api/cards', 'game', currentGame] });
       
       toast({ 
         title: 'Success', 

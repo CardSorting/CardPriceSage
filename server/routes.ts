@@ -42,6 +42,12 @@ const responseCache = new NodeCache({
   maxKeys: 500,
 });
 
+// Track recent deletions to bypass cache
+const recentDeletions = new NodeCache({
+  stdTTL: 30, // 30 seconds
+  checkperiod: 10,
+});
+
 // Initialize ultra-fast query optimizer
 const queryOptimizer = QueryOptimizer.getInstance();
 
@@ -327,6 +333,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.get("/api/cards", isAuthenticated, async (req: any, res) => {
     try {
       const userId = req.user.claims.sub;
+      
+      // Always set no-cache headers for cards endpoint to ensure fresh data
+      res.set({
+        'Cache-Control': 'no-cache, no-store, must-revalidate',
+        'Pragma': 'no-cache',
+        'Expires': '0'
+      });
+      
       const cards = await storage.getUserCardsWithImages(userId);
       res.json(cards);
     } catch (error: any) {
@@ -388,8 +402,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const success = await storage.deleteUserCard(cardId, userId);
       
       if (success) {
-        // Clear all related caches to ensure UI updates immediately
-        responseCache.flushAll();
+        // Track this deletion to bypass cache for this user
+        recentDeletions.set(`user:${userId}`, true);
+        
+        // Clear all response cache keys related to this user and cards
+        const allCacheKeys = responseCache.keys();
+        for (const key of allCacheKeys) {
+          if (key.includes(`${userId}`) || key.includes('/api/cards') || key.includes('/api/marketplace')) {
+            responseCache.del(key);
+          }
+        }
         
         // Clear image cache if present
         try {
@@ -410,6 +432,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
         } catch (cacheError) {
           console.warn("Cache clearing warning:", cacheError);
         }
+        
+        console.log(`Successfully deleted card ${cardId} for user ${userId}`);
         
         res.set({
           'Cache-Control': 'no-cache, no-store, must-revalidate',
