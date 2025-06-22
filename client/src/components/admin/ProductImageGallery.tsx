@@ -22,6 +22,7 @@ import {
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useToast } from '@/hooks/use-toast';
+import { apiRequest } from '@/lib/queryClient';
 
 interface ProductImage {
   id: string;
@@ -103,6 +104,27 @@ export function ProductImageGallery({
     });
   };
 
+  const uploadImageToServer = async (file: File): Promise<string> => {
+    if (!productId) {
+      throw new Error("Product ID is required for server upload");
+    }
+
+    const formData = new FormData();
+    formData.append('image', file);
+
+    const response = await fetch(`/api/admin/products/${productId}/images`, {
+      method: 'POST',
+      body: formData,
+    });
+
+    if (!response.ok) {
+      throw new Error('Failed to upload image to server');
+    }
+
+    const result = await response.json();
+    return result.imageUrl;
+  };
+
   const handleFileSelect = async (files: FileList | null) => {
     if (!files) return;
 
@@ -129,21 +151,58 @@ export function ProductImageGallery({
     try {
       const newImages: ProductImage[] = [];
       
-      for (const file of validFiles) {
-        const processedImage = await processFile(file);
-        newImages.push(processedImage);
+      for (let i = 0; i < validFiles.length; i++) {
+        const file = validFiles[i];
+        
+        // Create temporary image for immediate display
+        const tempImage = await processFile(file);
+        tempImage.uploadProgress = 0;
+        
+        // Add to images array immediately for UI feedback
+        const currentImages = [...images, ...newImages, tempImage];
+        onImagesChange(currentImages);
+        
+        try {
+          // Update progress
+          tempImage.uploadProgress = 50;
+          onImagesChange([...images, ...newImages, tempImage]);
+          
+          // Upload to server if productId exists
+          if (productId) {
+            const serverImageUrl = await uploadImageToServer(file);
+            tempImage.url = serverImageUrl;
+          }
+          
+          // Complete upload
+          tempImage.uploadProgress = 100;
+          delete tempImage.uploadProgress;
+          
+          newImages.push(tempImage);
+        } catch (uploadError) {
+          toast({
+            title: "Upload Error",
+            description: `Failed to upload ${file.name}`,
+            variant: "destructive",
+          });
+          // Remove failed upload from display
+          const filteredImages = currentImages.filter(img => img.id !== tempImage.id);
+          onImagesChange(filteredImages);
+        }
       }
       
+      // Final update with all successfully uploaded images
       onImagesChange([...images, ...newImages]);
       
-      toast({
-        title: "Images Added",
-        description: `Successfully added ${newImages.length} image(s)`,
-      });
+      if (newImages.length > 0) {
+        toast({
+          title: "Images Added",
+          description: `Successfully added ${newImages.length} image(s)`,
+        });
+      }
     } catch (error) {
       toast({
         title: "Upload Error",
-        description: "Failed to process some images",
+        description: "Failed to process images",
         variant: "destructive",
       });
     } finally {
@@ -160,17 +219,40 @@ export function ProductImageGallery({
     e.preventDefault();
   }, []);
 
-  const removeImage = (imageId: string) => {
-    const updatedImages = images.filter(img => img.id !== imageId);
-    // If removed image was primary, make first image primary
-    if (updatedImages.length > 0 && !updatedImages.some(img => img.isPrimary)) {
-      updatedImages[0].isPrimary = true;
+  const removeImage = async (imageId: string) => {
+    const imageToRemove = images.find(img => img.id === imageId);
+    if (!imageToRemove) return;
+
+    try {
+      // If this is a server-uploaded image and we have a productId, delete from server
+      if (productId && imageToRemove.url.startsWith('data:')) {
+        await fetch(`/api/admin/products/${productId}/images`, {
+          method: 'DELETE',
+        });
+      }
+
+      const updatedImages = images.filter(img => img.id !== imageId);
+      // If removed image was primary, make first image primary
+      if (updatedImages.length > 0 && !updatedImages.some(img => img.isPrimary)) {
+        updatedImages[0].isPrimary = true;
+      }
+      // Reorder positions
+      updatedImages.forEach((img, index) => {
+        img.position = index;
+      });
+      onImagesChange(updatedImages);
+
+      toast({
+        title: "Image Removed",
+        description: "Image has been successfully removed",
+      });
+    } catch (error) {
+      toast({
+        title: "Error",
+        description: "Failed to remove image",
+        variant: "destructive",
+      });
     }
-    // Reorder positions
-    updatedImages.forEach((img, index) => {
-      img.position = index;
-    });
-    onImagesChange(updatedImages);
   };
 
   const setPrimaryImage = (imageId: string) => {
