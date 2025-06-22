@@ -1715,6 +1715,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       const updatedProduct = await storage.updateUserCard(productId, dbUpdates);
       
+      // Clear image cache if cardImage was updated
+      if (dbUpdates.cardImage !== undefined) {
+        const { ProductionCache } = await import('./infrastructure/ProductionCache');
+        const cache = ProductionCache.getInstance();
+        const cacheKey = `card_image:${productId}`;
+        await cache.delete(cacheKey);
+      }
+      
       res.json({
         success: true,
         product: updatedProduct,
@@ -1741,6 +1749,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Update product with new image
       await storage.updateUserCard(productId, { cardImage: base64Image });
       
+      // Clear image cache to force refresh
+      const { ProductionCache } = await import('./infrastructure/ProductionCache');
+      const cache = ProductionCache.getInstance();
+      const cacheKey = `card_image:${productId}`;
+      await cache.delete(cacheKey);
+      
       res.json({
         success: true,
         imageUrl: base64Image,
@@ -1759,6 +1773,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       // Remove image from product
       await storage.updateUserCard(productId, { cardImage: null });
+      
+      // Clear image cache
+      const { ProductionCache } = await import('./infrastructure/ProductionCache');
+      const cache = ProductionCache.getInstance();
+      const cacheKey = `card_image:${productId}`;
+      await cache.delete(cacheKey);
       
       res.json({
         success: true,
