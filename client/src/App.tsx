@@ -6,6 +6,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { BottomNavigation } from "@/components/bottom-navigation";
 import { useAuth } from "@/hooks/useAuth";
 import Home from "@/pages/home";
+import Category from "@/pages/category";
 import Scanner from "@/pages/scanner";
 import Collection from "@/pages/collection";
 import BuyerDashboard from "@/pages/buyer-dashboard";
@@ -39,6 +40,7 @@ function Router() {
     <Switch>
       {/* Public routes - accessible without authentication */}
       <Route path="/" component={Home} />
+      <Route path="/category/:category" component={Category} />
       <Route path="/product/:slug" component={ProductDetails} />
       <Route path="/seller/:slug" component={SellerStore} />
       <Route path="/store/:storeName" component={SellerStore} />

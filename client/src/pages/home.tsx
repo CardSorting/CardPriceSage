@@ -347,48 +347,27 @@ export default function Home() {
                   </span>
                 </div>
                 
-                <span 
-                  className="hover:bg-gray-700 px-2 py-1 rounded cursor-pointer"
-                  onClick={() => setSelectedGame('Pokemon')}
-                >
+                <Link href="/category/pokemon" className="hover:bg-gray-700 px-2 py-1 rounded">
                   Pokémon
-                </span>
-                <span 
-                  className="hover:bg-gray-700 px-2 py-1 rounded cursor-pointer"
-                  onClick={() => setSelectedGame('Magic: The Gathering')}
-                >
+                </Link>
+                <Link href="/category/magic-the-gathering" className="hover:bg-gray-700 px-2 py-1 rounded">
                   Magic: The Gathering
-                </span>
-                <span 
-                  className="hover:bg-gray-700 px-2 py-1 rounded cursor-pointer"
-                  onClick={() => setSelectedGame('Yu-Gi-Oh!')}
-                >
+                </Link>
+                <Link href="/category/yu-gi-oh" className="hover:bg-gray-700 px-2 py-1 rounded">
                   Yu-Gi-Oh!
-                </span>
-                <span 
-                  className="hover:bg-gray-700 px-2 py-1 rounded cursor-pointer"
-                  onClick={() => setSelectedGame('Flesh and Blood')}
-                >
+                </Link>
+                <Link href="/category/flesh-and-blood" className="hover:bg-gray-700 px-2 py-1 rounded">
                   Flesh and Blood
-                </span>
-                <span 
-                  className="hover:bg-gray-700 px-2 py-1 rounded cursor-pointer"
-                  onClick={() => setSelectedGame('Disney Lorcana')}
-                >
+                </Link>
+                <Link href="/category/disney-lorcana" className="hover:bg-gray-700 px-2 py-1 rounded">
                   Disney Lorcana
-                </span>
-                <span 
-                  className="hover:bg-gray-700 px-2 py-1 rounded cursor-pointer"
-                  onClick={() => setSelectedGame('One Piece')}
-                >
+                </Link>
+                <Link href="/category/one-piece" className="hover:bg-gray-700 px-2 py-1 rounded">
                   One Piece
-                </span>
-                <span 
-                  className="hover:bg-gray-700 px-2 py-1 rounded cursor-pointer"
-                  onClick={() => setSelectedGame('Accessories')}
-                >
+                </Link>
+                <Link href="/category/accessories" className="hover:bg-gray-700 px-2 py-1 rounded">
                   Accessories
-                </span>
+                </Link>
                 
                 <div className="ml-auto">
                   <Link href="/scanner" className="hover:bg-gray-700 px-2 py-1 rounded">Sell Cards</Link>
@@ -448,26 +427,22 @@ export default function Home() {
         <div className="lg:hidden mb-4">
           <div className="flex overflow-x-auto pb-3 gap-2 scrollbar-hide px-4 -mx-4">
             {[
-              { key: 'all', label: 'All' },
-              { key: 'Pokemon', label: 'Pokémon' },
-              { key: 'Magic: The Gathering', label: 'Magic' },
-              { key: 'Yu-Gi-Oh!', label: 'Yu-Gi-Oh' },
-              { key: 'Flesh and Blood', label: 'FAB' },
-              { key: 'Disney Lorcana', label: 'Lorcana' },
-              { key: 'One Piece', label: 'One Piece' },
-              { key: 'Accessories', label: 'Accessories' }
-            ].map(({ key, label }) => (
-              <button
-                key={key}
-                onClick={() => setSelectedGame(key)}
-                className={`flex-shrink-0 px-6 py-3 text-sm font-medium rounded-full transition-all duration-200 touch-target ${
-                  selectedGame === key
-                    ? 'bg-orange-500 text-white shadow-md'
-                    : 'bg-white text-gray-700 border border-gray-200 hover:border-gray-300'
-                }`}
+              { slug: '', label: 'All' },
+              { slug: 'pokemon', label: 'Pokémon' },
+              { slug: 'magic-the-gathering', label: 'Magic' },
+              { slug: 'yu-gi-oh', label: 'Yu-Gi-Oh' },
+              { slug: 'flesh-and-blood', label: 'FAB' },
+              { slug: 'disney-lorcana', label: 'Lorcana' },
+              { slug: 'one-piece', label: 'One Piece' },
+              { slug: 'accessories', label: 'Accessories' }
+            ].map(({ slug, label }) => (
+              <Link
+                key={slug || 'all'}
+                href={slug ? `/category/${slug}` : '/'}
+                className="flex-shrink-0 px-6 py-3 text-sm font-medium rounded-full transition-all duration-200 touch-target bg-white text-gray-700 border border-gray-200 hover:border-gray-300"
               >
                 {label}
-              </button>
+              </Link>
             ))}
           </div>
           
@@ -500,28 +475,24 @@ export default function Home() {
                 <h4 className="text-sm font-medium text-gray-900 mb-4">Game</h4>
                 <div className="space-y-3">
                   {[
-                    { key: 'all', label: 'All Games' },
-                    { key: 'Pokemon', label: 'Pokémon' },
-                    { key: 'Magic: The Gathering', label: 'Magic: The Gathering' },
-                    { key: 'Yu-Gi-Oh!', label: 'Yu-Gi-Oh!' },
-                    { key: 'Flesh and Blood', label: 'Flesh and Blood' },
-                    { key: 'Disney Lorcana', label: 'Disney Lorcana' },
-                    { key: 'One Piece', label: 'One Piece' },
-                    { key: 'Accessories', label: 'Accessories' }
-                  ].map(({ key, label }) => (
-                    <label key={key} className="flex items-center group cursor-pointer">
-                      <input
-                        type="radio"
-                        name="game"
-                        value={key}
-                        checked={selectedGame === key}
-                        onChange={(e) => setSelectedGame(e.target.value)}
-                        className="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 rounded"
-                      />
-                      <span className="ml-3 text-sm text-gray-700 group-hover:text-gray-900 transition-colors">
+                    { slug: '', label: 'All Games' },
+                    { slug: 'pokemon', label: 'Pokémon' },
+                    { slug: 'magic-the-gathering', label: 'Magic: The Gathering' },
+                    { slug: 'yu-gi-oh', label: 'Yu-Gi-Oh!' },
+                    { slug: 'flesh-and-blood', label: 'Flesh and Blood' },
+                    { slug: 'disney-lorcana', label: 'Disney Lorcana' },
+                    { slug: 'one-piece', label: 'One Piece' },
+                    { slug: 'accessories', label: 'Accessories' }
+                  ].map(({ slug, label }) => (
+                    <Link 
+                      key={slug || 'all'} 
+                      href={slug ? `/category/${slug}` : '/'}
+                      className="flex items-center group cursor-pointer hover:bg-gray-50 p-2 rounded-md transition-colors"
+                    >
+                      <span className="text-sm text-gray-700 group-hover:text-gray-900 transition-colors">
                         {label}
                       </span>
-                    </label>
+                    </Link>
                   ))}
                 </div>
               </div>
