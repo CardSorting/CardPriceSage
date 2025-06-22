@@ -71,15 +71,7 @@ const RARITY_OPTIONS = [
   "Promo"
 ];
 
-const PRODUCT_TYPE_OPTIONS = [
-  { value: "card", label: "Trading Card" },
-  { value: "accessory", label: "Accessory" },
-  { value: "sealed", label: "Sealed Product" },
-  { value: "supply", label: "Gaming Supply" },
-];
-
 const productEditSchema = z.object({
-  productType: z.string().min(1, "Product type is required"),
   cardName: z.string().min(1, "Product name is required"),
   setName: z.string().optional(),
   game: z.string().optional(),
@@ -129,7 +121,6 @@ export default function AdminProductEdit() {
   const form = useForm<ProductEditForm>({
     resolver: zodResolver(productEditSchema),
     defaultValues: {
-      productType: "",
       cardName: "",
       setName: "",
       game: "",
@@ -157,17 +148,12 @@ export default function AdminProductEdit() {
     },
   });
 
-  // Check if this is a trading card based on form selection or existing data
-  const selectedProductType = form.watch("productType");
-  const isCard = selectedProductType === "card" || (!selectedProductType && (productData?.cardName || productData?.game || productData?.condition));
+  // Determine if this is a trading card based on existing data or game category
+  const isCard = productData?.game && GAME_OPTIONS.includes(productData.game);
 
   useEffect(() => {
     if (productData) {
-      // Determine product type based on existing data
-      const inferredProductType = (productData.cardName || productData.game || productData.condition) ? "card" : "accessory";
-      
       form.reset({
-        productType: productData.productType || inferredProductType,
         cardName: productData.cardName || "",
         setName: productData.setName || "",
         game: productData.game || "",
@@ -351,31 +337,6 @@ export default function AdminProductEdit() {
                   </CardHeader>
                   <CardContent className="space-y-4">
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                      <FormField
-                        control={form.control}
-                        name="productType"
-                        render={({ field }) => (
-                          <FormItem>
-                            <FormLabel>Product Type</FormLabel>
-                            <Select onValueChange={field.onChange} defaultValue={field.value}>
-                              <FormControl>
-                                <SelectTrigger>
-                                  <SelectValue placeholder="Select product type" />
-                                </SelectTrigger>
-                              </FormControl>
-                              <SelectContent>
-                                {PRODUCT_TYPE_OPTIONS.map((type) => (
-                                  <SelectItem key={type.value} value={type.value}>
-                                    {type.label}
-                                  </SelectItem>
-                                ))}
-                              </SelectContent>
-                            </Select>
-                            <FormMessage />
-                          </FormItem>
-                        )}
-                      />
-
                       <FormField
                         control={form.control}
                         name="cardName"
