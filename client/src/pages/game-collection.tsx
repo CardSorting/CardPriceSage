@@ -914,6 +914,7 @@ function GameCollection() {
                       onToggleListing={handleQuickToggleListing}
                       onUpdateCard={handleUpdateCard}
                       onDeleteCard={handleDeleteCard}
+                      isDeleting={deleteCardMutation.isPending}
                     />
                   </div>
                 ))}
