@@ -376,7 +376,7 @@ export default function ProductDetails() {
   const savingsPercent = originalPrice ? Math.round((savings / originalPrice) * 100) : 0;
 
   return (
-    <div className="min-h-screen bg-white">
+    <div className="min-h-screen bg-white pb-32">
       {/* Navigation Header */}
       <nav className="bg-white sticky top-0 z-50 border-b border-gray-100">
         {/* Mobile Navigation */}
