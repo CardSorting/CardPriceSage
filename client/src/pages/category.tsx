@@ -172,58 +172,270 @@ export default function Category() {
 
   return (
     <div className="min-h-screen bg-white">
-      {/* Header */}
-      <div className="bg-white border-b border-gray-200 sticky top-0 z-50">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex items-center justify-between h-16">
-            <div className="flex items-center space-x-4">
+      {/* Navigation Header */}
+      <nav className="bg-white sticky top-0 z-50 border-b border-gray-100">
+        {/* Mobile Navigation */}
+        <div className="lg:hidden px-4 py-2">
+          <div className="flex items-center justify-between h-12">
+            <div className="flex items-center space-x-2">
               <Link href="/">
-                <Button variant="ghost" size="sm" className="p-2">
-                  <ArrowLeft className="h-4 w-4 mr-2" />
-                  Back to Home
-                </Button>
+                <div className="w-8 h-8 bg-gradient-to-r from-blue-600 to-purple-600 rounded-xl flex items-center justify-center">
+                  <Package className="text-white" size={16} />
+                </div>
               </Link>
+              <span className="text-xl font-bold text-gray-900">PlayMoreTCG</span>
+            </div>
+            <div className="flex items-center space-x-1">
+              {isAuthenticated ? (
+                <>
+                  <Link href="/orders">
+                    <Button variant="ghost" size="sm" className="p-2 rounded-full" title="My Orders">
+                      <ShoppingCart className="h-5 w-5" />
+                    </Button>
+                  </Link>
+                  <Link href="/manage">
+                    <Button variant="ghost" size="sm" className="p-2 rounded-full" title="My Store">
+                      <Package className="h-5 w-5" />
+                    </Button>
+                  </Link>
+                  <Button 
+                    variant="ghost" 
+                    size="sm" 
+                    className="p-2 rounded-full"
+                    onClick={() => window.location.href = "/api/logout"}
+                    title="Sign Out"
+                  >
+                    <User className="h-5 w-5" />
+                  </Button>
+                </>
+              ) : (
+                <Button 
+                  variant="ghost" 
+                  size="sm" 
+                  className="p-2 rounded-full"
+                  onClick={() => window.location.href = "/api/login"}
+                  title="Sign In"
+                >
+                  <User className="h-5 w-5" />
+                </Button>
+              )}
+            </div>
+          </div>
+          <div className="mt-3 mb-2">
+            <div className="relative">
+              <Search className="absolute left-4 top-1/2 transform -translate-y-1/2 text-gray-400 h-5 w-5" />
+              <Input
+                placeholder={`Search ${displayName.toLowerCase()}...`}
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                className="pl-12 pr-4 py-3 w-full bg-gray-100 border-0 rounded-2xl text-lg placeholder:text-gray-500 focus:bg-white focus:ring-2 focus:ring-blue-500"
+              />
+            </div>
+          </div>
+        </div>
+
+        {/* Desktop Navigation - Amazon-style */}
+        <div className="hidden lg:block">
+          {/* Main Header */}
+          <div className="bg-gray-900 text-white">
+            <div className="max-w-7xl mx-auto px-4">
+              <div className="flex items-center h-16 space-x-4">
+                {/* Logo */}
+                <Link href="/" className="flex items-center space-x-2 flex-shrink-0 mr-2">
+                  <div className="w-8 h-8 bg-gradient-to-r from-orange-500 to-orange-600 rounded-lg flex items-center justify-center">
+                    <Package className="text-white" size={16} />
+                  </div>
+                  <span className="text-lg font-bold text-white">PlayMoreTCG</span>
+                </Link>
+
+                {/* Delivery Location */}
+                <div className="flex items-center text-sm hover:bg-gray-800 px-2 py-1 rounded cursor-pointer">
+                  <div className="mr-2">
+                    <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
+                      <path fillRule="evenodd" d="M5.05 4.05a7 7 0 119.9 9.9L10 18.9l-4.95-4.95a7 7 0 010-9.9zM10 11a2 2 0 100-4 2 2 0 000 4z" clipRule="evenodd" />
+                    </svg>
+                  </div>
+                  <div>
+                    <div className="text-xs text-gray-300">Deliver to</div>
+                    <div className="text-sm font-bold">United States</div>
+                  </div>
+                </div>
+
+                {/* Search Bar */}
+                <div className="flex-1 max-w-2xl flex">
+                  <select 
+                    value=""
+                    onChange={(e) => {
+                      if (e.target.value) {
+                        window.location.href = e.target.value;
+                      }
+                    }}
+                    className="bg-gray-100 text-gray-900 px-3 py-2 rounded-l-md border-0 text-sm font-medium focus:outline-none min-w-[140px]"
+                  >
+                    <option value="">All Categories</option>
+                    <option value="/category/pokemon">Pokémon</option>
+                    <option value="/category/magic-the-gathering">Magic</option>
+                    <option value="/category/yu-gi-oh">Yu-Gi-Oh</option>
+                    <option value="/category/accessories">Accessories</option>
+                  </select>
+                  <div className="flex-1 relative">
+                    <Input
+                      placeholder={`Search ${displayName}`}
+                      value={searchQuery}
+                      onChange={(e) => setSearchQuery(e.target.value)}
+                      className="w-full py-2 px-4 border-0 text-gray-900 focus:outline-none rounded-none"
+                    />
+                    <Button 
+                      className="absolute right-0 top-0 h-full px-4 bg-orange-400 hover:bg-orange-500 rounded-l-none rounded-r-md border-0"
+                      onClick={() => {/* Handle search */}}
+                    >
+                      <Search className="h-4 w-4" />
+                    </Button>
+                  </div>
+                </div>
+
+                {/* User Actions */}
+                <div className="flex items-center space-x-4 flex-shrink-0">
+                  {/* Sign In/Out */}
+                  {isAuthenticated ? (
+                    <Button 
+                      variant="ghost" 
+                      className="text-white hover:bg-gray-800 px-2 py-1 text-sm"
+                      onClick={() => window.location.href = "/api/logout"}
+                    >
+                      Sign Out
+                    </Button>
+                  ) : (
+                    <Button 
+                      variant="ghost" 
+                      className="text-white hover:bg-gray-800 px-2 py-1 text-sm"
+                      onClick={() => window.location.href = "/api/login"}
+                    >
+                      Sign In
+                    </Button>
+                  )}
+
+                  {/* Orders - Only show for authenticated users */}
+                  {isAuthenticated && (
+                    <Link href="/orders">
+                      <Button variant="ghost" className="text-white hover:bg-gray-800 px-2 py-1 text-sm">
+                        Orders
+                      </Button>
+                    </Link>
+                  )}
+
+                  {/* Cart - Only show for authenticated users */}
+                  {isAuthenticated && (
+                    <Link href="/cart">
+                      <Button variant="ghost" className="text-white hover:bg-gray-800 px-3 py-2 text-sm flex items-center">
+                        <div className="relative">
+                          <ShoppingCart className="h-6 w-6" />
+                          {cartItemCount > 0 && (
+                            <span className="absolute -top-1 -right-1 bg-orange-500 text-white text-xs rounded-full h-4 w-4 flex items-center justify-center">
+                              {cartItemCount}
+                            </span>
+                          )}
+                        </div>
+                        <div className="text-left ml-1">
+                          <div className="font-bold">Cart</div>
+                        </div>
+                      </Button>
+                    </Link>
+                  )}
+
+                  {/* Store - Only show for authenticated users */}
+                  {isAuthenticated && (
+                    <Link href="/manage">
+                      <Button variant="ghost" className="text-white hover:bg-gray-800 px-2 py-2 text-sm">
+                        <div className="text-center">
+                          <Package className="h-5 w-5 mx-auto" />
+                          <div className="text-xs font-bold">Store</div>
+                        </div>
+                      </Button>
+                    </Link>
+                  )}
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Secondary Navigation */}
+          <div className="bg-gray-800 text-white">
+            <div className="max-w-7xl mx-auto px-4">
+              <div className="flex items-center h-10 space-x-6 text-sm">
+                <Link href="/" className="flex items-center space-x-1 hover:bg-gray-700 px-2 py-1 rounded cursor-pointer">
+                  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" />
+                  </svg>
+                  <span className="font-bold">All Games</span>
+                </Link>
+                
+                <Link href="/category/pokemon" className="hover:bg-gray-700 px-2 py-1 rounded">
+                  Pokémon
+                </Link>
+                <Link href="/category/magic-the-gathering" className="hover:bg-gray-700 px-2 py-1 rounded">
+                  Magic: The Gathering
+                </Link>
+                <Link href="/category/yu-gi-oh" className="hover:bg-gray-700 px-2 py-1 rounded">
+                  Yu-Gi-Oh!
+                </Link>
+                <Link href="/category/flesh-and-blood" className="hover:bg-gray-700 px-2 py-1 rounded">
+                  Flesh and Blood
+                </Link>
+                <Link href="/category/disney-lorcana" className="hover:bg-gray-700 px-2 py-1 rounded">
+                  Disney Lorcana
+                </Link>
+                <Link href="/category/one-piece" className="hover:bg-gray-700 px-2 py-1 rounded">
+                  One Piece
+                </Link>
+                <Link href="/category/accessories" className="hover:bg-gray-700 px-2 py-1 rounded">
+                  Accessories
+                </Link>
+                
+                <div className="ml-auto">
+                  <Link href="/scanner" className="hover:bg-gray-700 px-2 py-1 rounded">Sell Cards</Link>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </nav>
+
+      {/* Category Header */}
+      <div className="bg-white border-b border-gray-200">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center space-x-4">
               <h1 className="text-2xl font-bold text-gray-900">{displayName}</h1>
               <Badge variant="secondary" className="bg-blue-100 text-blue-800">
                 {sortedItems.length} items available
               </Badge>
             </div>
-            <div className="flex items-center space-x-4">
-              {isAuthenticated && (
-                <>
-                  <Link href="/cart">
-                    <Button variant="outline" size="sm">
-                      <ShoppingCart className="h-4 w-4 mr-2" />
-                      Cart {cartItemCount > 0 && `(${cartItemCount})`}
-                    </Button>
-                  </Link>
-                  <Link href="/manage">
-                    <Button variant="outline" size="sm">
-                      <Package className="h-4 w-4 mr-2" />
-                      My Store
-                    </Button>
-                  </Link>
-                </>
-              )}
-            </div>
           </div>
         </div>
       </div>
 
-      {/* Search and Filters */}
-      <div className="bg-gray-50 border-b border-gray-200">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
-          <div className="flex flex-col sm:flex-row gap-4">
-            <div className="flex-1">
-              <div className="relative">
-                <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-4 w-4" />
-                <Input
-                  placeholder={`Search ${displayName.toLowerCase()}...`}
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  className="pl-10"
-                />
-              </div>
+      {/* Mobile Search - Only show on mobile */}
+      <div className="lg:hidden px-4 py-3 bg-gray-50 border-b border-gray-200">
+        <div className="relative">
+          <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-4 w-4" />
+          <Input
+            placeholder={`Search ${displayName.toLowerCase()}...`}
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            className="pl-10 bg-white"
+          />
+        </div>
+      </div>
+
+      {/* Filters Bar */}
+      <div className="bg-white px-4 sm:px-6 lg:px-8 py-4 border-b border-gray-200">
+        <div className="max-w-7xl mx-auto">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center space-x-4">
+              <span className="text-sm text-gray-600">
+                {sortedItems.length} results
+              </span>
             </div>
             <div className="flex gap-2">
               <Select value={sortBy} onValueChange={setSortBy}>
