@@ -71,11 +71,19 @@ const RARITY_OPTIONS = [
   "Promo"
 ];
 
+const PRODUCT_TYPE_OPTIONS = [
+  { value: "card", label: "Trading Card" },
+  { value: "accessory", label: "Accessory" },
+  { value: "sealed", label: "Sealed Product" },
+  { value: "supply", label: "Gaming Supply" },
+];
+
 const productEditSchema = z.object({
-  cardName: z.string().min(1, "Card name is required"),
-  setName: z.string().min(1, "Set name is required"),
-  game: z.string().min(1, "Game is required"),
-  condition: z.string().min(1, "Condition is required"),
+  productType: z.string().min(1, "Product type is required"),
+  cardName: z.string().min(1, "Product name is required"),
+  setName: z.string().optional(),
+  game: z.string().optional(),
+  condition: z.string().optional(),
   rarity: z.string().optional(),
   cardNumber: z.string().optional(),
   description: z.string().optional(),
@@ -120,6 +128,7 @@ export default function AdminProductEdit() {
   const form = useForm<ProductEditForm>({
     resolver: zodResolver(productEditSchema),
     defaultValues: {
+      productType: "",
       cardName: "",
       setName: "",
       game: "",
@@ -146,6 +155,10 @@ export default function AdminProductEdit() {
       lowStockThreshold: 5,
     },
   });
+
+  // Check if this is a trading card based on form selection or existing data
+  const selectedProductType = form.watch("productType");
+  const isCard = selectedProductType === "card" || (!selectedProductType && (productData?.cardName || productData?.game || productData?.condition));
 
   useEffect(() => {
     if (productData) {
@@ -325,120 +338,130 @@ export default function AdminProductEdit() {
                         name="cardName"
                         render={({ field }) => (
                           <FormItem>
-                            <FormLabel>Card Name</FormLabel>
+                            <FormLabel>{isCard ? "Card Name" : "Product Name"}</FormLabel>
                             <FormControl>
-                              <Input placeholder="Enter card name" {...field} />
+                              <Input placeholder={isCard ? "Enter card name" : "Enter product name"} {...field} />
                             </FormControl>
                             <FormMessage />
                           </FormItem>
                         )}
                       />
 
-                      <FormField
-                        control={form.control}
-                        name="setName"
-                        render={({ field }) => (
-                          <FormItem>
-                            <FormLabel>Set Name</FormLabel>
-                            <FormControl>
-                              <Input placeholder="Enter set name" {...field} />
-                            </FormControl>
-                            <FormMessage />
-                          </FormItem>
-                        )}
-                      />
-
-                      <FormField
-                        control={form.control}
-                        name="game"
-                        render={({ field }) => (
-                          <FormItem>
-                            <FormLabel>Game</FormLabel>
-                            <Select onValueChange={field.onChange} defaultValue={field.value}>
+                      {isCard && (
+                        <FormField
+                          control={form.control}
+                          name="setName"
+                          render={({ field }) => (
+                            <FormItem>
+                              <FormLabel>Set Name</FormLabel>
                               <FormControl>
-                                <SelectTrigger>
-                                  <SelectValue placeholder="Select game" />
-                                </SelectTrigger>
+                                <Input placeholder="Enter set name" {...field} />
                               </FormControl>
-                              <SelectContent>
-                                {GAME_OPTIONS.map((game) => (
-                                  <SelectItem key={game} value={game}>
-                                    {game}
-                                  </SelectItem>
-                                ))}
-                              </SelectContent>
-                            </Select>
-                            <FormMessage />
-                          </FormItem>
-                        )}
-                      />
+                              <FormMessage />
+                            </FormItem>
+                          )}
+                        />
+                      )}
 
-                      <FormField
-                        control={form.control}
-                        name="condition"
-                        render={({ field }) => (
-                          <FormItem>
-                            <FormLabel>Condition</FormLabel>
-                            <Select onValueChange={field.onChange} defaultValue={field.value}>
+                      {isCard && (
+                        <FormField
+                          control={form.control}
+                          name="game"
+                          render={({ field }) => (
+                            <FormItem>
+                              <FormLabel>Game</FormLabel>
+                              <Select onValueChange={field.onChange} defaultValue={field.value}>
+                                <FormControl>
+                                  <SelectTrigger>
+                                    <SelectValue placeholder="Select game" />
+                                  </SelectTrigger>
+                                </FormControl>
+                                <SelectContent>
+                                  {GAME_OPTIONS.map((game) => (
+                                    <SelectItem key={game} value={game}>
+                                      {game}
+                                    </SelectItem>
+                                  ))}
+                                </SelectContent>
+                              </Select>
+                              <FormMessage />
+                            </FormItem>
+                          )}
+                        />
+                      )}
+
+                      {isCard && (
+                        <FormField
+                          control={form.control}
+                          name="condition"
+                          render={({ field }) => (
+                            <FormItem>
+                              <FormLabel>Condition</FormLabel>
+                              <Select onValueChange={field.onChange} defaultValue={field.value}>
+                                <FormControl>
+                                  <SelectTrigger>
+                                    <SelectValue placeholder="Select condition" />
+                                  </SelectTrigger>
+                                </FormControl>
+                                <SelectContent>
+                                  {CONDITION_OPTIONS.map((condition) => (
+                                    <SelectItem key={condition.value} value={condition.value}>
+                                      {condition.label}
+                                    </SelectItem>
+                                  ))}
+                                </SelectContent>
+                              </Select>
+                              <FormMessage />
+                            </FormItem>
+                          )}
+                        />
+                      )}
+
+                      {isCard && (
+                        <FormField
+                          control={form.control}
+                          name="rarity"
+                          render={({ field }) => (
+                            <FormItem>
+                              <FormLabel>Rarity</FormLabel>
+                              <Select onValueChange={field.onChange} defaultValue={field.value}>
+                                <FormControl>
+                                  <SelectTrigger>
+                                    <SelectValue placeholder="Select rarity" />
+                                  </SelectTrigger>
+                                </FormControl>
+                                <SelectContent>
+                                  {RARITY_OPTIONS.map((rarity) => (
+                                    <SelectItem key={rarity} value={rarity}>
+                                      {rarity}
+                                    </SelectItem>
+                                  ))}
+                                </SelectContent>
+                              </Select>
+                              <FormMessage />
+                            </FormItem>
+                          )}
+                        />
+                      )}
+
+                      {isCard && (
+                        <FormField
+                          control={form.control}
+                          name="cardNumber"
+                          render={({ field }) => (
+                            <FormItem>
+                              <FormLabel>Card Number</FormLabel>
                               <FormControl>
-                                <SelectTrigger>
-                                  <SelectValue placeholder="Select condition" />
-                                </SelectTrigger>
+                                <Input placeholder="e.g., 001/264" {...field} />
                               </FormControl>
-                              <SelectContent>
-                                {CONDITION_OPTIONS.map((condition) => (
-                                  <SelectItem key={condition.value} value={condition.value}>
-                                    {condition.label}
-                                  </SelectItem>
-                                ))}
-                              </SelectContent>
-                            </Select>
-                            <FormMessage />
-                          </FormItem>
-                        )}
-                      />
-
-                      <FormField
-                        control={form.control}
-                        name="rarity"
-                        render={({ field }) => (
-                          <FormItem>
-                            <FormLabel>Rarity</FormLabel>
-                            <Select onValueChange={field.onChange} defaultValue={field.value}>
-                              <FormControl>
-                                <SelectTrigger>
-                                  <SelectValue placeholder="Select rarity" />
-                                </SelectTrigger>
-                              </FormControl>
-                              <SelectContent>
-                                {RARITY_OPTIONS.map((rarity) => (
-                                  <SelectItem key={rarity} value={rarity}>
-                                    {rarity}
-                                  </SelectItem>
-                                ))}
-                              </SelectContent>
-                            </Select>
-                            <FormMessage />
-                          </FormItem>
-                        )}
-                      />
-
-                      <FormField
-                        control={form.control}
-                        name="cardNumber"
-                        render={({ field }) => (
-                          <FormItem>
-                            <FormLabel>Card Number</FormLabel>
-                            <FormControl>
-                              <Input placeholder="e.g., 001/264" {...field} />
-                            </FormControl>
-                            <FormDescription>
-                              Include set number if available
-                            </FormDescription>
-                            <FormMessage />
-                          </FormItem>
-                        )}
-                      />
+                              <FormDescription>
+                                Include set number if available
+                              </FormDescription>
+                              <FormMessage />
+                            </FormItem>
+                          )}
+                        />
+                      )}
                     </div>
 
                     <FormField
